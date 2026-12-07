@@ -48,3 +48,29 @@
 
 ### Next task
 - G1.2: discover ready-made local/self-hosted platforms for two autonomous role-configured agents. Evaluate against Windows 10 and the known target PC (Xeon E5-2670 v3, 16 GB RAM, Radeon RX 6600).
+
+## 2026-12-07 — G1 local orchestration platform discovery
+
+### Candidates reviewed
+- n8n: self-hosted Agent Builder, Message an Agent node/tool, Ollama integration, Sustainable Use License.
+- AgentLoop: local multi-agent web application with Ollama support.
+- Open Multi-Agent (OMA): self-hosted TypeScript multi-agent runtime supporting Ollama-compatible local endpoints.
+- Open WebUI: local model UI with parent-to-subagent delegation.
+- Flowise Agentflow V2: supervisor/worker multi-agent workflows and Ollama integration.
+
+### Findings
+- n8n is the strongest first candidate based on explicit agent-to-agent messaging and persistent sessions. Its new Agents feature is in Preview; self-hosted support is documented from v2.32.3.
+- AgentLoop is a direct local-first candidate but has low public adoption signals at inspection (0 stars, 0 forks).
+- OMA is a framework with a scaffolded dashboard, not yet proven as a drop-in platform for ChatPair.
+- Open WebUI's sub-agent mechanism is parent/child delegation, not reciprocal peer-agent exchange.
+- Flowise's upstream repository was archived 2026-08-13 and is excluded despite strong feature fit.
+- Ollama officially supports Windows 10 22H2+; official Windows ROCm support does not list RX 6600. Vulkan is the likely first acceleration path, with CPU fallback to be measured.
+
+### Not performed
+- No candidate was cloned, installed, or executed.
+- No local model downloaded or benchmarked.
+- No Windows build/version or GPU backend was checked on the actual PC.
+- No candidate has been adopted.
+
+### Next task
+- Verify n8n's local Ollama path and agent-to-agent semantics; compare with AgentLoop install/security/maturity. Select one candidate for a bounded smoke test.
