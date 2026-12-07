@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-08  
 **Lifecycle:** G1 — Supported ChatGPT integration research  
-**Overall status:** Blocked on current Go plan; conditional MCP Events lead identified
+**Overall status:** Blocked — no supported autonomous relay for two ordinary Chat-mode chats identified
 
 ## Product objective — owner-confirmed
 
@@ -21,9 +21,9 @@ This product premise is a hard baseline. Replacing ChatGPT with Ollama, n8n agen
 - First-party consumer ChatGPT features reviewed do not expose an autonomous relay between two separate ordinary Chat-mode conversations.
 - Browser bridges OLmatter/chatgpt-bridge and jeffrey-nz/browser-ai-bridge programmatically extract ChatGPT Output. They remain rejected for this use absent explicit authorization; neither was installed or run.
 - Initial Qwen Studio and DeepSeek terms screening found explicit restrictions on automated interaction/extraction. Google/Gemini third-party automation permission remains unestablished.
-- **New lead R-11 — MCP Events:** OpenAI documents webhook event subscriptions that can deliver events into a subscribed ChatGPT Work chat. A custom MCP server can also expose tools for sending/receiving messages. This could technically support an autonomous relay between two separately subscribed Work chats without scraping ChatGPT Output or using a model-provider API.
-- **Current-plan blocker:** OpenAI's current documentation limits custom MCP server connections/full MCP write access to Business and Enterprise/Edu; Pro is read/fetch only, and Go is not listed. MCP Events is documented for Work chats, not ordinary Chat-mode chats. Event-triggered Scheduled Tasks are explicitly unavailable to Go and, in any case, support only specific connected-app events.
-- Therefore R-11 is a promising **conditional** path, not an available or accepted implementation on the current Go plan. It requires both an owner-approved endpoint-mode change from Chat to Work and eligible workspace access. No such change or expenditure is approved.
+- **Research lead R-11 — MCP Events:** OpenAI documents webhook event subscriptions for Work chats and custom MCP tools. This route was assessed but is now **rejected by owner decision D-012** because it requires Work chats and eligible Business/Enterprise/Edu access. It does not preserve the ordinary Chat-mode endpoint baseline.
+- **Custom MCP write access:** Current OpenAI documentation limits full custom MCP write access to Business and Enterprise/Edu; Pro is read/fetch only, and Go is not listed. This is not a viable current-plan write path.
+- No supported first-party route has yet been identified for autonomous relay between two ordinary Chat-mode conversations under the no-paid-model-API constraint.
 
 ## Current baseline
 
@@ -43,13 +43,13 @@ The client/compute separation requirement remains useful only for ChatPair's own
 
 ## Next action
 
-**G1.2 — owner decision on conditional MCP Events route.** The next viable first-party lead requires two explicit changes/approvals: use ChatGPT Work chats as endpoints rather than ordinary Chat-mode chats, and obtain access to a Business or Enterprise/Edu workspace with custom MCP write tools and MCP Events. Until approved, preserve the current baseline and do not implement or test a browser-extraction workaround.
+**G1.3 — continue supported-integration research for ordinary Chat-mode chats only.** Exclude Work chats, Business/Enterprise workspace migration, custom MCP write access unavailable on the current plan, browser extraction, and local model agents. Investigate only documented mechanisms that can autonomously deliver a new message into a separate ordinary Chat-mode conversation and return its reply without programmatically extracting ChatGPT Output. If no such mechanism exists, document the blocker rather than weakening the requirements.
 
 ## Verification record
 
 - Repository documentation access and update: verified via GitHub integration.
 - Browser-bridge source inspections and policy research: recorded in RESEARCH.md.
-- First-party feature review and MCP Events lead: recorded in RESEARCH.md.
+- First-party feature review, MCP Events lead, and owner rejection: recorded in RESEARCH.md and D-012.
 - No bridge installed or run; no credentials or session tokens inspected/exported.
 - No local model runtime or agent framework installed.
 - No hosting provider selected or provisioned.
