@@ -220,3 +220,82 @@ Assess actual Windows 10 support, AMD GPU acceleration, CPU fallback, memory/VRA
 ### Next research task
 
 G1.2 — identify at least three credible ready-made local/self-hosted agent platforms (or document why fewer qualify), then compare them against the criteria above. In parallel, shortlist local model runtimes suitable for Windows 10 and AMD RX 6600. Do not install multiple stacks indiscriminately: select one leading candidate for a bounded smoke test after desk research.
+
+## First local orchestration platform scan — 2026-12-07
+
+This is a desk-research shortlist, not an adoption decision. No candidate has been installed or run.
+
+### R-05 — n8n (primary candidate for bounded smoke test)
+
+- Project: https://github.com/n8n-io/n8n
+- Official agent docs: https://docs.n8n.io/build/build-and-manage-agents/
+- Official docs describe standalone agents with independent instructions, model, tools, skills, memory, and persistent sessions.
+- The built-in Message an Agent workflow node can send a message to a published agent, reuse its session, and return its reply. The Message an Agent Tool can be connected to an AI Agent so it can delegate work to another agent.
+- Agents are documented as available in self-hosted n8n from version 2.32.3. The feature is currently Preview, and self-hosted agents have operational limitations (queue mode not supported).
+- n8n documentation lists an Ollama Chat Model integration and Ollama credentials. Need a focused check that the new standalone Agent Builder accepts the local Ollama provider directly; if not, test the supported workflow AI Agent node path or an OpenAI-compatible local endpoint.
+- Self-hosted Community use is free for personal/internal use under the Sustainable Use License, but this is fair-code/source-available, not OSI open source. License is not an obstacle for private personal use based on the published FAQ; reassess if project distribution or third-party hosting enters scope.
+- Fit: strongest currently identified candidate because it combines a visual workflow engine, persistent agent sessions, direct agent-to-agent messaging, and a local model integration.
+- Risks / unknowns: Preview status, local Ollama compatibility in the new Agent Builder, message loop and bounded-turn behavior, Windows 10 install path, and memory/CPU overhead.
+- Status: PRIMARY CANDIDATE — validate documentation/configuration and then run one bounded smoke test if it meets prerequisites.
+
+### R-06 — AgentLoop
+
+- Project: https://github.com/TraceRt314/agentloop
+- README describes a local-first multi-agent team platform, role-configured agents, task chaining, a web UI, and Ollama as the default local model backend.
+- Quick start requires Python 3.12+, Node.js 20+ with pnpm, and Ollama; Docker Compose is also offered.
+- GitHub metadata at inspection: MIT license, 52 commits, 0 stars, 0 forks. This suggests an early/small project despite a fairly complete feature description.
+- Fit: closer to a ready-made local multi-agent app than a framework; direct role/team collaboration is promising.
+- Risks / unknowns: maturity, tests, security, actual Windows compatibility, whether the orchestration pattern supports the exact reciprocal A↔B dialogue and bounded stopping required by ChatPair.
+- Status: SECONDARY CANDIDATE — inspect code/tests and maturity before considering installation.
+
+### R-07 — Open Multi-Agent (OMA)
+
+- Project: https://github.com/open-multi-agent/open-multi-agent
+- README describes a self-hosted TypeScript agent runtime with task graphs, dynamic multi-agent coordination, approval gates, and offline run inspection.
+- Local providers include Ollama, vLLM, llama-server, and other OpenAI-compatible endpoints.
+- GitHub metadata at inspection: MIT license, approximately 7.1k stars, 2.4k forks, 695 commits. Current setup requires Node.js 22+.
+- The quick-start scaffolder creates an app and offline dashboard, but OMA is fundamentally an embeddable runtime/library; it is not as turnkey as a packaged no-code platform.
+- Fit: mature-looking framework with local model support and useful governance features.
+- Risks / unknowns: likely requires writing/maintaining application glue; verify how much scaffolding is needed to get persistent two-agent back-and-forth and a usable UI.
+- Status: FRAMEWORK FALLBACK — retain if n8n/AgentLoop cannot meet requirements without substantial adaptation.
+
+### R-08 — Open WebUI sub-agents
+
+- Project/docs: https://docs.openwebui.com/features/chat-conversations/chat-features/subagents/
+- Open WebUI is a mature self-hosted local-model interface supporting Ollama.
+- Its sub-agent feature delegates a focused task from a parent model to a child agent and returns the child's result. The child inherits the parent setup and runs as a delegated task; this is not the same as two peer agents with separate independent role prompts conducting a reciprocal dialogue.
+- Status: NOT A DIRECT MATCH for the ChatPair MVP. Could remain useful as a local model UI, but not selected as the coordinator.
+
+### R-09 — Flowise / Agentflow V2
+
+- Project/docs: https://github.com/FlowiseAI/Flowise and https://docs.flowiseai.com/using-flowise/agentflowv2
+- Agentflow V2 documentation describes Supervisor-to-Worker agent communication, shared flow state, loops with a maximum loop count, checkpoints, and Ollama chat-model integration.
+- Critical finding: the upstream GitHub repository was archived by its owner on 2026-08-13 and is read-only. This fails the maintenance criterion for a new ChatPair dependency.
+- Status: REJECT — archived upstream, despite strong functional fit.
+
+### R-10 — n8n vs AgentLoop vs OMA comparison status
+
+| Requirement | n8n | AgentLoop | OMA |
+|---|---|---|---|
+| Local model support | Ollama integration documented; new Agent Builder wiring to verify | Ollama documented as default | Ollama/OpenAI-compatible local endpoints documented |
+| Agent-to-agent communication | Explicit Message an Agent node/tool | Task/mission chaining described | Agent teams/task graph |
+| Persistent sessions / runs | Agent sessions documented | Project knowledge base and task records described | Durable run records and supplied storage |
+| Ready-made UI | Yes, visual workflow and Agent Builder | Yes, full web UI | Scaffolded dashboard; app glue expected |
+| Maturity signal | Established workflow product; new Agents feature Preview | Early project, 0 stars at inspection | Strong repository activity, framework rather than turnkey product |
+| Windows 10 | Not yet tested | Not yet tested | Node runtime path not yet tested |
+
+### Local inference runtime — initial finding
+
+- Ollama officially supports native Windows 10 22H2 or newer and serves a local API at http://localhost:11434.
+- Current Ollama Windows documentation describes AMD ROCm v7/HIP7 or Vulkan acceleration. It specifically warns that some RDNA2 / RX 6000 systems may not expose ROCm v7 on current Windows drivers and recommends Vulkan as fallback.
+- The current official Windows ROCm support list does not include RX 6600. Therefore do not plan on official ROCm acceleration for the target GPU on Windows; Vulkan or CPU fallback must be tested. Community ROCm workarounds exist but are not the baseline and should not be adopted before official options are tested.
+- Sources: https://github.com/ollama/ollama/blob/main/docs/windows.mdx and https://github.com/ollama/ollama/blob/main/docs/gpu.mdx
+- Windows 10 minimum is 22H2; confirm the target PC's exact Windows build before installation.
+
+### Preliminary recommendation
+
+- Start detailed validation with n8n, because it appears to offer the closest match to ChatPair's two-agent message-routing requirement without building a custom coordinator.
+- Keep AgentLoop as a direct local multi-agent alternative, but first assess project maturity and Windows setup.
+- Keep OMA as a robust framework fallback, not the preferred first route because it likely entails custom application work.
+- Exclude Flowise due to archived upstream. Open WebUI's current sub-agent feature is parent-to-child delegation, not reciprocal peer-agent dialogue.
+- Do not install anything yet. First verify n8n's local Ollama model path and agent-to-agent session semantics, then decide whether a bounded smoke test is justified.
