@@ -81,3 +81,15 @@
 - **Rationale:** Replacing the two ChatGPT chats with Ollama/n8n agents or another local model stack changes the product premise and was not authorized by the owner.
 - **Consequences:** Revert local-agent orchestration as the active product direction. Keep prior local-agent research only as a clearly out-of-scope alternative branch. Focus the next phase on finding a documented/explicitly authorized ChatGPT chat-to-chat integration path.
 - **Constraint:** Do not use browser/UI automation that programmatically extracts ChatGPT Output unless an explicitly supported/authorized basis is established. Do not treat technical feasibility as permission.
+
+
+## D-011 — MCP Events is a conditional integration lead, not an approved scope change
+
+- **Status:** Research finding; owner decision required
+- **Date:** 2026-12-08
+- **Decision:** Retain OpenAI MCP Events plus a custom MCP server as the leading first-party technical candidate for autonomous message relay, but do not implement it yet.
+- **Evidence:** OpenAI documents webhook subscriptions that deliver events into subscribed ChatGPT Work chats, alongside MCP tools for external application actions. Official documentation: https://developers.openai.com/plugins/build/mcp-events and https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt
+- **Potential architecture:** Each of two separate Work chats subscribes to messages addressed to it. ChatPair's MCP server exposes bounded send/receive/acknowledge/run-control tools and emits signed webhook events to the other chat. This avoids extracting ChatGPT Output from its web UI and does not inherently require a model-provider API. This is a hypothesis requiring an authorized smoke test, not a proven implementation.
+- **Gates:** MCP Events is documented for Work chats, not ordinary Chat-mode chats. Full custom MCP write access is currently documented for Business and Enterprise/Edu; Pro is read/fetch only, and Go is not listed. Event-triggered Scheduled Tasks are unavailable to Go and do not by themselves provide a general ChatPair message bus.
+- **Approval boundary:** Do not change D-010. The owner must explicitly approve (1) replacing ordinary Chat-mode conversations with Work chats and (2) access to an eligible workspace plan. No paid workspace or plan change is approved by this finding.
+- **Next step:** G1.2a owner decision. If rejected, retain the original product baseline and blocker; do not switch to local agents or browser extraction.
