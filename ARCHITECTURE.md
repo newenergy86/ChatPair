@@ -117,3 +117,14 @@ Each Work chat would subscribe to its own inbound-message event. The coordinator
 - No paid model-provider API is required by the proposed relay design, but workspace-plan cost and hosting costs are separate and not approved.
 
 **Status:** Conditional lead only. Do not implement, deploy, or modify the ordinary Chat endpoint baseline until the owner approves the two gates and the intended-use boundary is confirmed.
+
+
+## 9. Disposition of the MCP Events candidate
+
+The Work-chat MCP Events architecture in Section 8 is **rejected for this project by owner decision D-012**.
+
+- Do not implement or deploy it.
+- Do not migrate endpoints to Work chats.
+- Do not obtain Business or Enterprise/Edu access for this route.
+- The active architecture remains two ordinary Chat-mode conversations.
+- Any future integration proposal must preserve this endpoint mode and must demonstrate both autonomous inbound delivery to the second ordinary chat and a supported reply path, without extracting ChatGPT Output.
