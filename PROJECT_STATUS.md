@@ -71,3 +71,15 @@ No candidate installed or run. No model benchmark performed.
 ## Next action
 
 Verify n8n's local Ollama model configuration, self-hosted Agent feature availability, and persistent Message an Agent handoff semantics. Compare setup burden with AgentLoop. Then choose one bounded smoke test; do not install multiple competing stacks.
+
+## New deployment constraint — 2026-12-08
+
+The owner rejected an architecture that relies on model inference running on the current user PC. ChatPair must be usable from another, potentially low-spec computer.
+
+- Keep the client lightweight.
+- Separate client, coordinator, and model inference deployment.
+- The known Xeon/RX 6600 workstation is optional development/benchmark hardware, not a required runtime host.
+- n8n remains a candidate orchestration component; Ollama is not approved as a client-local dependency. If considered, it must run on a dedicated/remote host.
+- Hosting location, recurring cost, uptime, privacy, and network security are unresolved. Do not select or provision paid infrastructure without owner approval.
+
+Next research task: compare deployment models that keep inference off the client while respecting the no-paid-model-provider-API constraint.
