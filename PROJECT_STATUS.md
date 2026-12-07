@@ -39,3 +39,11 @@ G1.1 — inspect the candidate repositories and verify their implementation and 
 - Empty initial contents: verified by contents endpoint returning 404 "repository is empty".
 - G0 documentation commit: see repository history after creation.
 - Runtime tests: not performed.
+
+## G1 preliminary findings (2026-12-07)
+
+- R-01 (OLmatter/chatgpt-bridge) is verified as a public MIT/Python project with a narrow multiple-ChatGPT-tab bridge, Tampermonkey userscript, and local monitor. It is the most direct technical candidate for a two-ChatGPT-tab pilot.
+- R-02 (jeffrey-nz/browser-ai-bridge) is verified as a public MIT/Node.js project with recent activity, Playwright/CDP browser control, and multiple providers. Its ability to maintain and route two distinct ChatGPT conversations still requires source validation.
+- Neither candidate has been installed or runtime-tested.
+- Critical policy risk identified: OpenAI Terms of Use effective 2026-01-01 prohibit automatic/programmatic extraction of service data/output and circumvention of restrictions. This may block the exact ChatGPT response-reading design. Do not proceed to unattended extraction without a sound permission/policy assessment.
+- Next: review relevant source files and terms/policy implications, then decide whether a limited compliant smoke test is permissible. If not, stop/redirect rather than building around disallowed extraction.
