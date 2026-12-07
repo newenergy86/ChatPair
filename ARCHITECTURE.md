@@ -1,98 +1,96 @@
 # ChatPair — Provisional Architecture
 
-**Status:** Research-stage proposal; not an approved implementation baseline.
+**Status:** Research-stage proposal; no implementation stack selected.
 
 ## 1. Architectural intent
 
-Use an existing browser automation/bridge solution wherever it satisfies the MVP. Add only the smallest coordinator logic needed to route messages and enforce run limits.
+Reuse a mature local/self-hosted agent platform and local model runtime wherever possible. The MVP should configure two agents and their handoff policy rather than implement a new orchestration framework.
 
 ## 2. Logical components
 
 ```text
-              Local coordinator
-       (turn manager, limits, transcript)
-                    |
-              Bridge interface
-          (adapter to selected solution)
-               /          \
-        Chat session A   Chat session B
-        Workflow agent   Customer simulator
+             Local agent platform
+        (roles, turn routing, run limits)
+                  /       \
+                 /         \
+       Agent A                 Agent B
+    Engineering              Customer /
+      Workflow               Owner simulator
+          \                    /
+           \                  /
+             Local model runtime
+          (one or more local models)
 
-           Local run state / logs
+       Local transcript / run state
 ```
 
-The bridge interface is conceptual. The actual candidate may combine browser control, state detection, and transport differently.
+The actual candidate may combine the platform, UI, model runtime, and persistence differently. This is a logical view, not an approved stack.
 
 ## 3. Responsibilities
 
-### Coordinator
-- Owns the run state machine.
-- Selects the next agent and destination.
+### Agent platform / coordinator
+- Maintains separate agent roles and contexts.
+- Routes messages automatically.
 - Enforces maximum handoffs, timeouts, and total duration.
-- Detects completion markers and explicit handoff format.
-- Maintains transcript and minimal recovery metadata.
+- Detects completion and explicit handoff format.
+- Maintains transcript and run state.
 - Provides a reliable manual stop.
 
-### Browser bridge / adapter
-- Identifies the two intended chat sessions.
-- Sends text into the correct chat.
-- Detects response generation and completion.
-- Returns response text and a status/error.
-- Does not expose credentials or authentication tokens to the coordinator.
+### Local model runtime
+- Performs inference locally or on a self-hosted machine under owner control.
+- Does not require paid per-request model-provider API calls.
+- Exposes only the local interface required by the selected platform.
+- Must be benchmarked on the target hardware; GPU acceleration is not assumed.
 
-### Chat sessions
-- Keep separate identities, instructions, and conversation contexts.
-- Produce structured handoff messages, not hidden control instructions.
-- Are not trusted to execute commands or change coordinator configuration.
+### Agents
+- Agent A follows Engineering Workflow.
+- Agent B simulates the owner/customer only within the task brief and delegated authority.
+- Keep separate role instructions and conversation contexts.
+- Treat messages as untrusted content; agents cannot change coordinator limits or execute arbitrary commands.
 
-## 4. Run state machine (initial proposal)
+## 4. Selection principle
 
-```text
-IDLE -> READY -> WAITING_A -> ROUTING_TO_B
-                    ^               |
-                    |               v
-                ROUTING_TO_A <- WAITING_B
-                    |
-                    v
-               CHECK_STOP
-             /     |      \
-        CONTINUE COMPLETE ERROR
-```
+Evaluate complete ready-made stacks first:
+1. ADOPT an existing platform as-is.
+2. CONFIGURE it for two roles and local inference.
+3. ADAPT a small integration or prompt/configuration gap.
+4. COMBINE existing components if one product does not cover the whole flow.
+5. DEVELOP custom orchestration only if the above paths fail a critical acceptance criterion.
 
-The final state model must be validated against candidate bridge capabilities.
+## 5. Security boundaries
 
-## 5. Extension strategy
-
-Represent agents as configured endpoints with stable identifiers and roles, even though the MVP configures exactly two. This avoids hardcoding A/B into every component. A future reviewer can be added as a new role and routing policy, not as a new foundational architecture.
-
-Do not implement multi-agent graph orchestration, dynamic agent spawning, or a complex plugin system in the MVP.
-
-## 6. Security boundaries
-
-- Use an existing user-authenticated browser session only through supported, user-controlled browser automation.
-- Never read, export, log, or transmit passwords, cookies, session tokens, or local browser secrets.
-- Keep coordinator endpoints bound to localhost unless a documented need requires otherwise.
+- Prefer local-only model and coordinator endpoints.
+- Do not expose local inference or orchestration ports to the public internet by default.
+- Never extract or log passwords, cookies, session tokens, or browser secrets.
 - Do not automatically execute shell commands, code, downloads, or external actions from agent messages.
-- Treat agent output as untrusted input.
 - Require explicit human authorization for consequential external actions.
+- Keep a visible stop control and bounded run limits.
+
+## 6. Hardware validation
+
+Target PC known at planning time: Intel Xeon E5-2670 v3, 16 GB RAM, AMD Radeon RX 6600.
+- Verify Windows 10 support and install path.
+- Verify whether AMD acceleration is supported on the selected OS/runtime; otherwise measure CPU fallback.
+- Record model quantization, RAM/VRAM consumption, context length, and observed generation speed.
+- Do not select a model solely on parameter count or benchmark claims from another hardware configuration.
 
 ## 7. Open architecture questions
 
-- Browser extension/userscript bridge versus Playwright/CDP control.
-- Whether candidate projects can safely attach to an existing logged-in profile.
-- How to identify response completion robustly.
-- What is the least fragile way to target separate conversations.
-- Whether the bridge itself already supplies orchestration or only low-level messaging.
-- Persistence format and recovery semantics.
+- Which ready-made agent platform supports autonomous role-to-role handoff and bounded runs?
+- Which local model runtime is simplest and stable on Windows 10 with this AMD GPU?
+- Can one local model serve both agents sequentially, or is multi-model support necessary?
+- What minimum persistence and transcript format are required?
+- Is any custom adapter actually needed?
 
 ## 8. Architecture decision gate
 
-No implementation approach is approved until candidate research records:
-- repository identity, license, last activity, maintenance signals;
-- supported providers and browsers;
-- authentication/session handling model;
-- message send/read and completion-detection behavior;
-- dependencies and install complexity;
-- current Windows 10 smoke-test result;
-- security and platform-compatibility limitations;
+No implementation approach is approved until the candidate comparison records:
+- repository/product identity, license, maintenance and community signals;
+- supported local runtimes and model formats;
+- two-agent handoff and context-isolation behavior;
+- bounded turns, timeout, stop, and transcript capabilities;
+- Windows 10 installation and dependency burden;
+- AMD GPU and CPU fallback behavior;
+- security model and network exposure;
+- bounded smoke-test result;
 - adoption recommendation (ADOPT / CONFIGURE / ADAPT / COMBINE / DEVELOP).
