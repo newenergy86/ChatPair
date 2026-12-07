@@ -1,46 +1,54 @@
 # ChatPair — Provisional Architecture
 
-**Status:** Research-stage proposal; no implementation stack selected.
+**Status:** Research-stage proposal; no implementation stack or deployment host selected.
 
 ## 1. Architectural intent
 
-Reuse a mature local/self-hosted agent platform and local model runtime wherever possible. The MVP should configure two agents and their handoff policy rather than implement a new orchestration framework.
+Reuse a mature agent orchestration platform and supported inference runtime wherever possible. Configure two agents and their handoff policy rather than implement a new orchestration framework.
 
 ## 2. Logical components
 
 ```text
-             Local agent platform
-        (roles, turn routing, run limits)
-                  /       \
-                 /         \
-       Agent A                 Agent B
-    Engineering              Customer /
-      Workflow               Owner simulator
-          \                    /
-           \                  /
-             Local model runtime
-          (one or more local models)
+ Lightweight client
+ (browser / desktop)
+        |
+        | authenticated private connection
+        v
+ Coordinator / orchestration service
+ (agent roles, routing, limits, state)
+        |
+        | private inference interface
+        v
+ Model inference service
+ (one or more local/self-hosted models)
 
-       Local transcript / run state
+ Agent A <---- bounded message loop ----> Agent B
+ Engineering Workflow                  Owner/customer simulator
 ```
 
-The actual candidate may combine the platform, UI, model runtime, and persistence differently. This is a logical view, not an approved stack.
+The coordinator and inference service may share one host or run on separate hosts. The client must not need to run models.
 
 ## 3. Responsibilities
 
-### Agent platform / coordinator
+### Client
+- Start and monitor runs.
+- Display agent status and transcripts.
+- Allow the owner to stop a run.
+- Remain usable on low-spec computers; no local model runtime is required.
+
+### Coordinator / orchestration service
 - Maintains separate agent roles and contexts.
 - Routes messages automatically.
 - Enforces maximum handoffs, timeouts, and total duration.
 - Detects completion and explicit handoff format.
 - Maintains transcript and run state.
-- Provides a reliable manual stop.
+- Provides a reliable stop control.
 
-### Local model runtime
-- Performs inference locally or on a self-hosted machine under owner control.
-- Does not require paid per-request model-provider API calls.
-- Exposes only the local interface required by the selected platform.
-- Must be benchmarked on the target hardware; GPU acceleration is not assumed.
+### Model inference service
+- Runs on an independently selected host, not necessarily the client.
+- Uses a local/self-hosted runtime or another explicitly approved no-paid-model-API arrangement.
+- Exposes only the private interface required by the coordinator.
+- Must be benchmarked on the actual proposed compute host; no hardware acceleration is assumed.
 
 ### Agents
 - Agent A follows Engineering Workflow.
@@ -52,58 +60,57 @@ The actual candidate may combine the platform, UI, model runtime, and persistenc
 
 Evaluate complete ready-made stacks first:
 1. ADOPT an existing platform as-is.
-2. CONFIGURE it for two roles and local inference.
+2. CONFIGURE it for two roles and an approved inference endpoint.
 3. ADAPT a small integration or prompt/configuration gap.
 4. COMBINE existing components if one product does not cover the whole flow.
 5. DEVELOP custom orchestration only if the above paths fail a critical acceptance criterion.
 
 ## 5. Security boundaries
 
-- Prefer local-only model and coordinator endpoints.
-- Do not expose local inference or orchestration ports to the public internet by default.
+- Keep coordinator and inference endpoints private; do not expose them publicly by default.
+- Use authenticated transport between client and coordinator.
 - Never extract or log passwords, cookies, session tokens, or browser secrets.
 - Do not automatically execute shell commands, code, downloads, or external actions from agent messages.
 - Require explicit human authorization for consequential external actions.
 - Keep a visible stop control and bounded run limits.
+- Define backup, retention, and access controls before selecting a hosted deployment.
 
-## 6. Hardware validation
+## 6. Deployment options under evaluation
 
-Target PC known at planning time: Intel Xeon E5-2670 v3, 16 GB RAM, AMD Radeon RX 6600.
-- Verify Windows 10 support and install path.
-- Verify whether AMD acceleration is supported on the selected OS/runtime; otherwise measure CPU fallback.
-- Record model quantization, RAM/VRAM consumption, context length, and observed generation speed.
-- Do not select a model solely on parameter count or benchmark claims from another hardware configuration.
+1. **Owner-controlled always-on host:** coordinator and inference run on a computer/server controlled by the owner. Requires suitable hardware, power, network availability, and secure remote access.
+2. **Rented compute/hosting:** coordinator and/or inference run on rented infrastructure. This is an infrastructure cost, distinct from a paid model-provider API; no recurring charge is approved yet.
+3. **Genuinely free hosted capacity:** consider only if the provider permits the intended automated use, offers sufficient persistent availability and resources, and has acceptable privacy/security terms. Quotas and service limits must be documented.
+4. **Hybrid:** lightweight coordinator on one host and inference on another, if evidence shows this reduces cost or operational burden.
 
-## 7. Open architecture questions
+No option is selected. A future owner-controlled host may become available, but ChatPair must not depend on that assumption.
 
-- Which ready-made agent platform supports autonomous role-to-role handoff and bounded runs?
-- Which local model runtime is simplest and stable on Windows 10 with this AMD GPU?
-- Can one local model serve both agents sequentially, or is multi-model support necessary?
-- What minimum persistence and transcript format are required?
-- Is any custom adapter actually needed?
+## 7. Hardware validation
+
+The previously identified Xeon E5-2670 v3 / 16 GB RAM / Radeon RX 6600 PC is optional development or benchmark hardware only.
+- Do not treat it as the required production host.
+- Do not require Ollama or another model runtime on client PCs.
+- Benchmark the host actually selected for inference, including RAM/VRAM, context length, model quality, and practical generation speed.
+- If no suitable host is currently available, keep deployment selection open rather than forcing a client-local design.
 
 ## 8. Architecture decision gate
 
-No implementation approach is approved until the candidate comparison records:
-- repository/product identity, license, maintenance and community signals;
-- supported local runtimes and model formats;
+No implementation approach or deployment host is approved until the candidate comparison records:
+- product identity, license, maintenance and community signals;
+- supported inference endpoints and local/self-hosted model runtimes;
 - two-agent handoff and context-isolation behavior;
 - bounded turns, timeout, stop, and transcript capabilities;
-- Windows 10 installation and dependency burden;
-- AMD GPU and CPU fallback behavior;
-- security model and network exposure;
+- separation of client, coordinator, and inference;
+- installation and maintenance burden on the selected host;
+- hosting cost, uptime, privacy, security, and network exposure;
 - bounded smoke-test result;
 - adoption recommendation (ADOPT / CONFIGURE / ADAPT / COMBINE / DEVELOP).
 
-## 9. Client / compute separation
+## 9. Open architecture questions
 
-The user's workstation is a client device, not the assumed inference host. ChatPair must remain usable from low-spec PCs.
-
-Logical deployment should separate:
-- **Client:** lightweight browser or desktop interface for starting runs, monitoring status, reviewing transcripts, and stopping work.
-- **Coordinator / orchestration service:** maintains agent sessions, routing, turn limits, persistence, and run state on a host independent of the client.
-- **Inference service:** serves the selected model(s) to the coordinator over a private/secured interface. It may run on the same host as the coordinator or on a separate compute host.
-
-The current Xeon/RX 6600 PC may be used for development or optional inference experiments, but it is not a mandatory deployment target. Do not require Ollama or another model runtime to be installed on every client PC.
-
-Deployment location, hosting cost, uptime, network security, and ownership of the compute host remain open decisions. A hosted model-provider API with per-request charges is still outside the approved constraints.
+- Which ready-made agent platform best supports autonomous role-to-role handoff and bounded runs?
+- Where can the coordinator and inference service run without making the client hardware-dependent?
+- Is there a genuinely free hosted option that permits the required automated use and offers adequate uptime?
+- Could a future owner-controlled host meet the requirements, and what minimum specifications would it need?
+- Can one model serve both agents sequentially, or is multi-model support necessary?
+- What minimum persistence and transcript format are required?
+- Is any custom adapter actually needed?
