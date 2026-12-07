@@ -1,43 +1,43 @@
 # ChatPair — Roadmap
 
-**Status:** Updated 2026-12-08 after confirming client/compute separation and that no dedicated always-on host is currently available.
+**Status:** Restored to the original two-ChatGPT-chat product objective.
 
 ## Product direction
 
-The MVP must provide autonomous agent-to-agent communication without manual copy/paste and without paid model-provider APIs. The client must remain lightweight and usable from a low-spec computer. Reuse an existing orchestration platform and inference runtime wherever possible.
+ChatPair coordinates two ordinary ChatGPT conversations: an Engineering Workflow chat and a bounded customer/owner-simulator chat. Messages must pass automatically. Manual copy/paste is not acceptable, and paid model-provider APIs are outside the approved constraints.
+
+Replacing the ChatGPT chats with local/self-hosted models or generic autonomous agents is a product-scope change and is not authorized.
 
 ## Roadmap
 
 | ID | Priority | Task | Effort | Exit criteria |
 |---|---|---|---|---|
-| G0.1 | P0 | Establish objective, roles, constraints, and acceptance criteria | S | Project records reflect autonomy-first direction and client/compute separation |
-| G1.1 | P0 | Close browser-bridge/hosted-chat policy research | S | Rejected candidates and restrictions documented; no prohibited tests |
-| G1.2 | P0 | Discover ready-made agent orchestration platforms | M | At least 3 credible candidates or a documented smaller viable market |
-| G1.3 | P0 | Compare inference and deployment options | M | Owner-controlled, rented, free-hosted, and hybrid options assessed for cost, terms, uptime, privacy, and resources |
-| G1.4 | P0 | Validate leading platform's remote inference and agent handoff path | M | Supported private inference endpoint, two isolated roles, autonomous handoff, bounded turns, stop, and transcript demonstrated |
-| G1.5 | P0 | Select deployment and adoption path | S | Evidence-based ADOPT / CONFIGURE / ADAPT / COMBINE / DEVELOP recommendation; no unapproved recurring cost |
-| G2.1 | P0 | Specify bounded two-agent protocol | S | Message envelope, turn accounting, handoff, completion, timeout, and stop behavior defined |
-| G2.2 | P0 | Finalize architecture around proven components | M | Architecture reflects tested platform/runtime and approved deployment mode |
-| G3.1 | P0 | Configure MVP agents and inference | M | Agent A and Agent B operate with separate roles and persistent context |
-| G3.2 | P0 | Configure coordinator limits, stop control, and transcript | M | Bounded run, visible status, stop, and transcript demonstrated |
-| G3.3 | P1 | Add minimal recovery/persistence | M | State survives restart or limitation is explicitly accepted |
-| G4.1 | P0 | End-to-end MVP validation | M | Acceptance criteria demonstrated from a lightweight client |
-| G5.1 | P2 | Evaluate independent reviewer Agent C | M | Separate proposal and owner approval; no MVP scope creep |
+| G0.1 | P0 | Establish objective, roles, constraints, acceptance criteria | S | Two ordinary ChatGPT chats and autonomous relay are explicit baseline |
+| G1.1 | P0 | Review first-party ChatGPT capabilities | S | Supported features and gaps documented |
+| G1.2 | P0 | Establish whether an authorized chat-to-chat integration path exists | M | Official documentation or written authorization for send/receive relay, or blocker clearly confirmed |
+| G1.3 | P1 | Search for ready-made bridges compatible with the authorized path | S | Candidate and exact integration method documented; no unauthorized extraction |
+| G1.4 | P1 | Design bounded message-routing protocol | S | Message envelope, turn accounting, completion, timeout, stop behavior defined |
+| G1.5 | P1 | Run a bounded integration smoke test | M | Two separate ChatGPT chats exchange messages autonomously through the authorized path |
+| G2.1 | P1 | Select minimum coordinator/client components | S | ADOPT / CONFIGURE / ADAPT / COMBINE / DEVELOP recommendation with evidence |
+| G3.1 | P1 | Configure MVP and transcript persistence | M | Separate chat roles, bounded routing, status, stop, and transcript demonstrated |
+| G4.1 | P0 | End-to-end MVP validation | M | At least 10 alternating handoffs, no manual transfer, no paid model API |
+| G5.1 | P2 | Evaluate third independent reviewer chat | M | Separate proposal and owner approval; no MVP scope creep |
 
 ## Execution rules
 
-- Prefer ready-made solutions: ADOPT → CONFIGURE → ADAPT → COMBINE → DEVELOP.
-- Do not write a custom orchestration platform before candidate discovery and a bounded smoke test.
-- Each research activity must have a timebox and explicit exit criteria. Stop investigating a candidate when a critical requirement fails.
-- Keep client, coordinator, and inference responsibilities separate even if two services ultimately share one host.
-- No manual message transfer, no paid model-provider API, and no unattended ChatGPT web-output extraction absent explicit authorization.
-- Infrastructure rental is distinct from model-provider API billing; do not incur or approve recurring hosting costs without owner authorization.
+- Preserve ordinary ChatGPT chats as the endpoints.
+- No manual message transfer and no paid model-provider API.
+- Do not use browser/UI automation that programmatically extracts ChatGPT Output unless explicitly authorized/supported.
+- A technical bridge or provider listing does not establish permission.
+- Do not replace ChatGPT with local/self-hosted model agents without explicit owner approval.
+- Prefer ready-made supported solutions; custom development is a last resort.
+- Each research activity must have a timebox and explicit exit criteria.
 - Only the project owner approves material changes to scope, architecture baseline, or acceptance criteria.
 
 ## Current next task
 
-G1.6 — compare deployment models that keep inference off the client: future owner-controlled host, rented compute, genuinely free hosted capacity, and hybrid. Verify remote inference compatibility for the leading orchestration candidate before choosing a bounded smoke test.
+G1.2 — determine whether an explicitly authorized integration path exists for automatically sending messages to and receiving replies from two ordinary ChatGPT chats, without paid model-provider API calls. If none exists, preserve the blocker rather than changing the product premise.
 
-## Deployment constraint
+## Deployment note
 
-No separate always-on owner-controlled server is currently available; one may become available later. Do not make its existence a prerequisite or force inference onto the client PC. No host/provider/cost is selected.
+The coordinator/client may be hosted separately from the user's workstation if required, but infrastructure placement is secondary to establishing a permitted ChatGPT integration path. No host or recurring cost is approved.
