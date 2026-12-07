@@ -54,3 +54,17 @@ The client/compute separation requirement remains useful only for ChatPair's own
 - No local model runtime or agent framework installed.
 - No hosting provider selected or provisioned.
 - No paid model-provider API used.
+
+
+## G1.3 research result — ordinary Chat-mode integration screen
+
+Official adjacent mechanisms reviewed:
+- GPT Actions: conversation-initiated outbound REST calls; no documented external trigger into a separate ordinary chat.
+- ChatGPT Apps/custom MCP: custom write access is unavailable on the current Go plan; no documented inbound trigger into a second ordinary Chat-mode chat.
+- Scheduled Tasks: event triggers are limited to supported Gmail/Slack/GitHub activity, run in Work, and are unavailable to Go.
+- ChatKit: separate embedded chat product, not ordinary ChatGPT conversations.
+- Workspace Agent trigger API: triggers published workspace agents, not ordinary Chat-mode conversations.
+
+Sources and detailed assessment are in RESEARCH.md (R-12). **Result: no fit found.** No official mechanism reviewed provides both autonomous inbound delivery into a second ordinary Chat-mode conversation and a supported reply path under the current constraints.
+
+**Current blocker:** the required autonomous Chat-to-Chat relay is not supported by any reviewed official mechanism. Continue bounded research for a newly released first-party capability or written authorization. Do not build around unsupported UI automation or silently change the product premise.
