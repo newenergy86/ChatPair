@@ -183,3 +183,40 @@ The first screening does not identify a safe substitute yet. Browser-AI-Bridge's
 - Current first-party ChatGPT features reviewed do not expose a supported way for two independent consumer chats to automatically exchange messages and continue as separate agents.
 - Group chats are retired for new creation; shared Projects provide shared context but not synchronous chat collaboration; Scheduled Tasks are event/schedule oriented and do not react to another chat's answer.
 - Therefore, the original fully autonomous two-ChatGPT-chat goal is currently blocked under the no-model-API constraint unless OpenAI offers written authorization or a new first-party feature.
+
+
+## Owner-confirmed research direction — 2026-12-07
+
+The owner explicitly confirmed that manual copy/paste is unacceptable. Autonomous agent-to-agent exchange is a hard requirement, not an optional convenience. The project is therefore pursuing local/self-hosted agents without paid model-provider APIs. This is recorded as D-006 and D-007 in DECISIONS.md.
+
+### Updated research question
+
+Which existing local/self-hosted agent platform and model runtime provide the shortest reliable route to two separately configured agents that exchange messages autonomously, with bounded turns and a transcript, on the target Windows 10 PC?
+
+### Target hardware
+
+- Intel Xeon E5-2670 v3
+- 16 GB system RAM
+- AMD Radeon RX 6600
+
+Assess actual Windows 10 support, AMD GPU acceleration, CPU fallback, memory/VRAM use, context length, practical generation speed, and model quality. Do not assume CUDA support or extrapolate from NVIDIA benchmarks.
+
+### Candidate evaluation priorities
+
+1. Ready-made platforms that already support multi-agent role configuration and automatic handoff.
+2. Simple integration with local inference runtimes (for example, an OpenAI-compatible localhost endpoint, where that endpoint is served locally).
+3. Bounded execution: max turns, stop conditions, timeouts, transcript, and recovery.
+4. Windows 10 install and maintenance burden.
+5. Active maintenance, license, security, and ability to preserve separate agent contexts.
+
+### Explicit exclusions
+
+- No manual message transfer.
+- No paid hosted model inference API.
+- No unattended extraction of ChatGPT web Output absent explicit authorization.
+- Do not select a consumer web-chat browser bridge solely because it technically supports a provider.
+- Do not build a custom agent framework before ready-made platforms have been compared and a bounded smoke test has been attempted.
+
+### Next research task
+
+G1.2 — identify at least three credible ready-made local/self-hosted agent platforms (or document why fewer qualify), then compare them against the criteria above. In parallel, shortlist local model runtimes suitable for Windows 10 and AMD RX 6600. Do not install multiple stacks indiscriminately: select one leading candidate for a bounded smoke test after desk research.
