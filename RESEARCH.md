@@ -155,3 +155,31 @@ The first screening does not identify a safe substitute yet. Browser-AI-Bridge's
 - Do not assume that swapping ChatGPT for another consumer web chat solves the problem. Initial screening shows multiple providers explicitly prohibit automated extraction/copying or restrict automated access.
 - The next research focus should be **first-party supported agent/task features or explicitly authorized integration paths**, not a wider list of browser scrapers.
 - A local/self-hosted chat UI may be a technically viable route if the model and UI license permit automation; however, this changes the product premise (it is no longer two hosted ChatGPT chats) and requires owner approval before changing the project objective.
+
+
+## First-party ChatGPT product capability check — 2026-12-07
+
+### Group chats
+- OpenAI Help Center says group chats were retired beginning 2026-07-09: new group chats can no longer be created or joined. Existing group chats remain available as history; some may remain writable in certain regions during transition, but this is not a new supported route for building agent pairs.
+- Source: https://help.openai.com/en/articles/12703475-retiring-group-chats-in-chatgpt
+- Conclusion: no viable new group-chat MVP.
+
+### Shared Projects
+- OpenAI Help Center documents shared Projects and says members can create chats and branch existing conversations. It explicitly says chats in shared projects can be branched, not collaborated on synchronously.
+- Source: https://help.openai.com/en/articles/10169521-projects-in-chatgpt
+- Conclusion: useful shared context/workspace, but not a chat-to-chat autonomous message bus.
+
+### Scheduled Tasks / Work
+- Scheduled Tasks can run one-time or recurring tasks and respond to certain supported app events. Event-triggered tasks run in Work and are limited to supported Gmail, Slack, and GitHub events; they do not provide a trigger when another ChatGPT conversation has produced a new answer.
+- Source: https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt
+- Conclusion: useful for monitoring and repeated workflows, not for orchestrating two independent ChatGPT chats.
+
+### Workspace Agents / Team Tasks
+- Workspace Agents and Team Tasks are documented for Business/Enterprise workspaces. These are first-party agent/workflow capabilities but not available as a general consumer two-chat relay and require workspace eligibility.
+- Sources: https://help.openai.com/en/articles/20001143-chatgpt-workspace-agents-for-enterprise-and-business and https://help.openai.com/en/articles/20001540-creating-and-managing-team-tasks-in-chatgpt
+- Conclusion: not a confirmed route for this personal ChatPair MVP.
+
+### First-party product conclusion
+- Current first-party ChatGPT features reviewed do not expose a supported way for two independent consumer chats to automatically exchange messages and continue as separate agents.
+- Group chats are retired for new creation; shared Projects provide shared context but not synchronous chat collaboration; Scheduled Tasks are event/schedule oriented and do not react to another chat's answer.
+- Therefore, the original fully autonomous two-ChatGPT-chat goal is currently blocked under the no-model-API constraint unless OpenAI offers written authorization or a new first-party feature.
