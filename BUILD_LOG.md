@@ -3,69 +3,48 @@
 ## 2026-12-07 — G0 initiation
 
 ### Repository inspection
-- Confirmed repository `newenergy86/ChatPair` exists, is private, and is empty.
+- Confirmed repository `newenergy86/ChatPair` exists, is private, and was empty before initialization.
 - Confirmed the connected GitHub integration has administrative/push access.
-- No pre-existing files or user changes were present.
 
 ### Workflow sources inspected
-- Engineering-Workflow-Skill: VERSION, README.md, AGENTS.md, core/engineering-workflow-core.md, core/authority-and-approval.md, integration/chatgpt-projects.md, procedures/project-navigator.md, procedures/solution-research-design.md.
-- Canonical Engineering-Workflow: VERSION, README.md, AGENTS.md, WORKFLOW.md.
-- Both source repositories reported version 0.1.0-draft at inspection time.
+- Engineering-Workflow-Skill and canonical Engineering-Workflow were inspected; both reported version 0.1.0-draft at that time.
 
 ### Work performed
 - Prepared initial project records: README, AGENTS, PROJECT_SPEC, ARCHITECTURE, ROADMAP, RESEARCH, DECISIONS, BUILD_LOG, PROJECT_STATUS.
 - No code, dependencies, browser automation, candidate installation, or runtime tests performed.
 
-### Limitations / pending
-- Candidate repositories have not yet been verified against current source code.
-- Canonical governance/process documents beyond the inspected core files were not fully re-read in this session.
-- G0 remains pending owner review; no architecture implementation choice is approved.
+## 2026-12-07 — G1 hosted-chat bridge and policy research
 
-### Next task
-- G1.1: verify candidate repositories, licenses, maintenance, source implementation, session/security model, and Windows 10 setup effort.
-
-## 2026-12-07 — G1 preliminary candidate inspection
-
-### Sources inspected
-- GitHub repository metadata and recursive source trees for OLmatter/chatgpt-bridge and jeffrey-nz/browser-ai-bridge.
-- Current README pages for both repositories.
-- OpenAI Terms of Use, effective 2026-01-01.
-
-### Evidence established
-- R-01 is a public MIT-licensed Python/Tampermonkey bridge specifically designed for multiple logged-in ChatGPT tabs, with local page enumeration, snapshot, send, and send-and-wait API paths documented.
-- R-02 is a public MIT-licensed Node.js/Playwright/CDP bridge for multiple AI web providers, with recent repository activity and Node.js >=20 / Chrome requirements documented.
-- R-01 appears the quickest direct candidate for two ChatGPT chats; R-02 appears more actively maintained and broader but needs proof of two distinct persistent ChatGPT sessions.
-- OpenAI Terms of Use effective 2026-01-01 prohibit automatic/programmatic extraction of Output and circumvention of restrictions. This raises a potentially disqualifying policy issue for reading ChatGPT replies automatically.
-
-### Not performed
-- No repository cloned or installed.
-- No code executed.
-- No browser session opened or inspected.
-- No Windows 10 compatibility test.
-- No security audit or terms/legal determination.
-- No adoption decision.
-
-### Next action
-- Read relevant implementation files and examine the exact browser data path and policy risk. Do not perform live automated ChatGPT output extraction unless a permitted path is established.
-
-
-## 2026-12-07 — G1 source inspection and policy gate
-
-### Source code inspected
-- R-01: `userscript/chatgpt_bridge.user.js`, `backend/server.py`, `backend/bridge_state.py`, `backend/supervisor.py`.
-- R-02: `src/ai/chatgpt/interaction/prompt/extract.js`, `src/ai/chatgpt/interaction/chat.js`, `src/ai/chatgpt/session.js`, `src/routes/sessions.js`.
+### Candidates inspected
+- R-01: OLmatter/chatgpt-bridge.
+- R-02: jeffrey-nz/browser-ai-bridge.
 
 ### Findings
-- R-01 reads ChatGPT user/assistant message DOM and sends snapshots to a local server; its HTTP API returns replies to the caller.
-- R-02 extracts ChatGPT replies using an internal page-context conversation API read, then clipboard/Copy button, then DOM fallback. It supports multiple sessions but still programmatically extracts Output.
-- Current official OpenAI Terms of Use effective 2026-01-01 prohibit automatically or programmatically extracting data or Output. The terms specify EEA users are governed by linked regional terms; the official EEA terms page also includes the same restriction.
+- Both candidates technically bridge browser chats but programmatically extract ChatGPT Output.
+- Current published OpenAI terms prohibit automatic/programmatic extraction of data or Output.
+- Initial Qwen and DeepSeek terms screening also found explicit automation/extraction restrictions. Third-party Gemini automation permission was not established.
+- Reviewed first-party ChatGPT group chats, Projects, Scheduled Tasks, and Workspace Agents/Team Tasks; no supported personal consumer autonomous two-chat relay was identified.
 
-### Decision
-- R-01 and R-02 are rejected for unattended ChatGPT response extraction under the currently published terms. No installation or runtime test will be performed for this use case.
-- Do not seek a workaround by changing the extraction channel (clipboard, screenshots/OCR, accessibility tree, hidden endpoints, etc.).
+### Decision / work not performed
+- Rejected R-01 and R-02 for unattended ChatGPT response extraction absent explicit authorization.
+- No repositories cloned or installed; no code executed; no browser session opened; no credentials or tokens inspected; no Windows runtime tests performed.
+- Manual copy/paste was not accepted as an MVP solution.
 
-### Next step
-- Research authorized alternatives: supported integrations/product capabilities or other providers whose own current terms expressly permit automated interaction and output retrieval. Keep ChatGPT manual transfer as a non-MVP fallback only.
+## 2026-12-07 — Owner confirms autonomous local/self-hosted direction
 
-### Checks not performed
-- No code executed; no browser session accessed; no credentials or tokens inspected; no Windows 10 installation test; no legal opinion obtained.
+### Owner clarification
+- The owner explicitly confirmed that manual copying is unacceptable because it defeats ChatPair's purpose.
+- The project direction is autonomy-first: preserve autonomous message exchange and no paid model-provider API.
+
+### Documentation updates
+- Updated PROJECT_STATUS, PROJECT_SPEC, ROADMAP, DECISIONS, and ARCHITECTURE to make local/self-hosted autonomous agents the primary research path.
+- Added D-006 (no manual handoff) and D-007 (local/self-hosted primary direction).
+- Set the next task to ready-made local agent platform discovery and hardware feasibility evaluation.
+
+### Not performed
+- No local runtime, model, agent framework, or UI has been selected, installed, or benchmarked.
+- No custom code has been written.
+- No paid model API has been used.
+
+### Next task
+- G1.2: discover ready-made local/self-hosted platforms for two autonomous role-configured agents. Evaluate against Windows 10 and the known target PC (Xeon E5-2670 v3, 16 GB RAM, Radeon RX 6600).
