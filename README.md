@@ -1,23 +1,25 @@
 # ChatPair
 
-**Status:** Initiation (G0)  
+**Status:** G1 — Local/self-hosted solution research  
 **Repository:** https://github.com/newenergy86/ChatPair
 
-ChatPair coordinates two or more existing AI chat sessions through their normal web interfaces, without using a paid model API. The initial MVP focuses on reliable unattended message handoff between two separate ChatGPT conversations. The design should permit a later independent reviewer agent without requiring a redesign.
+ChatPair coordinates two autonomous AI agents without manual message copying and without paid model-provider APIs. The MVP uses two separate roles: an Engineering Workflow executor and a customer/owner simulator with explicitly bounded authority.
 
 ## Current objective
 
-Prove that two normal ChatGPT browser sessions can exchange messages automatically and safely, with bounded dialogue, observable state, and recoverable progress.
+Find and configure the shortest reliable ready-made path to autonomous agent-to-agent collaboration using local/self-hosted inference. Build custom orchestration only when existing solutions cannot satisfy a critical requirement.
 
 ## Constraints
 
-- No model-provider API is required or assumed.
-- Use existing, maintained projects wherever practical; prefer adopt/configure/adapt/combine over new development.
-- Initial target environment: the user's Windows 10 desktop. Do not make the architecture Windows-only.
-- Browser automation must use the user's existing authenticated sessions and must not extract credentials or bypass access controls.
-- Preserve clear human stop/approval controls.
-- Keep the first implementation to two agents. Additional agents are a future extension.
-- Follow the canonical Engineering Workflow and its operational Skill Pack rather than defining a competing process.
+- Autonomous message exchange is mandatory; manual copy/paste is not an acceptable operating mode.
+- No paid model-provider API or per-request hosted inference.
+- Prefer ADOPT → CONFIGURE → ADAPT → COMBINE → DEVELOP.
+- Initial target: Windows 10 desktop with Intel Xeon E5-2670 v3, 16 GB RAM, AMD Radeon RX 6600.
+- Do not assume CUDA; verify AMD acceleration and CPU fallback.
+- Preserve clear human stop and approval controls.
+- Keep the first implementation to two agents. An independent reviewer is a future extension.
+- Do not automate extraction of ChatGPT web Output without explicit authorization.
+- Follow the canonical Engineering Workflow and its operational Skill Pack.
 
 ## Project records
 
@@ -32,4 +34,4 @@ Prove that two normal ChatGPT browser sessions can exchange messages automatical
 
 ## Current state
 
-G0 initiation documents are being established. No implementation has been selected or started. Candidate repositories must be inspected and tested before adoption.
+The owner has confirmed the autonomy-first direction. G1 research is now focused on ready-made local/self-hosted agent platforms and feasible local models for the target PC. No runtime, model, framework, or implementation has yet been selected.
