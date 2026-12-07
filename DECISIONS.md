@@ -93,3 +93,15 @@
 - **Gates:** MCP Events is documented for Work chats, not ordinary Chat-mode chats. Full custom MCP write access is currently documented for Business and Enterprise/Edu; Pro is read/fetch only, and Go is not listed. Event-triggered Scheduled Tasks are unavailable to Go and do not by themselves provide a general ChatPair message bus.
 - **Approval boundary:** Do not change D-010. The owner must explicitly approve (1) replacing ordinary Chat-mode conversations with Work chats and (2) access to an eligible workspace plan. No paid workspace or plan change is approved by this finding.
 - **Next step:** G1.2a owner decision. If rejected, retain the original product baseline and blocker; do not switch to local agents or browser extraction.
+
+
+## D-012 — Reject MCP Events / Work workspace route
+
+- **Status:** Confirmed by owner; rejected
+- **Date:** 2026-12-08
+- **Decision:** Do not migrate ChatPair endpoints from ordinary ChatGPT chats to ChatGPT Work chats, and do not obtain a Business or Enterprise/Edu workspace for this purpose.
+- **Owner direction:** The transition is unacceptable. The product baseline in D-010 remains unchanged.
+- **Consequences:** R-11 (MCP Events + custom MCP server) is rejected as an implementation route for the current project. Do not build, configure, or test a Work-chat relay.
+- **Additional eligibility finding:** OpenAI's current documentation limits full custom MCP write access to Business and Enterprise/Edu; Pro is read/fetch only, and Go is not listed. Thus custom MCP tools do not provide a viable write-capable path on the current plan either.
+- **Preserved requirements:** Two ordinary ChatGPT chats; autonomous message relay; no manual copy/paste; no paid model-provider API; no local model substitution.
+- **Next direction:** Continue investigating only paths that preserve ordinary Chat-mode chats and are explicitly supported/authorized. Do not reopen Work/Business or local-agent alternatives unless the owner independently changes this decision.
