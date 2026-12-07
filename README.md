@@ -35,3 +35,7 @@ Find and configure the shortest reliable ready-made path to autonomous agent-to-
 ## Current state
 
 The owner has confirmed the autonomy-first direction. G1 research is now focused on ready-made local/self-hosted agent platforms and feasible local models for the target PC. No runtime, model, framework, or implementation has yet been selected.
+
+## Deployment constraint
+
+The client must be lightweight and usable from low-spec PCs. Model inference must run independently of the client device. The user's current workstation is optional development/benchmark hardware, not a required runtime host. The location and cost of the coordinator/inference host remain under evaluation.
