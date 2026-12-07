@@ -90,3 +90,24 @@
 - No hosting provider selected or provisioned.
 - No model runtime installed or benchmarked.
 - No architecture baseline beyond the client/compute separation constraint has been selected.
+
+
+## 2026-12-08 — Correction: restore original ChatGPT-chat product scope
+
+### Owner clarification
+- The owner pointed out that ChatPair was intended to use two ordinary ChatGPT chats, not generic local/self-hosted agents.
+- The previous local-agent direction (n8n + Ollama, AgentLoop, OMA) was an unauthorized product-scope drift. The owner did not approve replacing ChatGPT chats with local models.
+
+### Correction performed
+- Restored the two ordinary ChatGPT conversations as the explicit MVP endpoints in README, PROJECT_SPEC, ARCHITECTURE, ROADMAP, and PROJECT_STATUS.
+- Added D-010 to DECISIONS.md to preserve the original product premise.
+- Updated AGENTS.md to prohibit silent substitution with local/self-hosted model agents.
+- Reclassified the local-agent platform scan as historical/out-of-scope research, not the active implementation direction.
+- The client/compute separation remains relevant only to ChatPair's own coordinator/UI; it does not imply hosting model inference.
+
+### Current blocker
+- No supported/authorized method for automatic message exchange between two ordinary consumer ChatGPT chats has yet been identified under the no-paid-model-API constraint.
+- No unauthorized browser extraction test will be run. The next task is to verify first-party or explicitly authorized integration possibilities.
+
+### Verification
+- Updated repository files were fetched again after writing. No code or runtime tests were performed.
