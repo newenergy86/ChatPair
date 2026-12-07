@@ -36,3 +36,15 @@ The MVP must provide autonomous agent-to-agent communication without manual copy
 ## Current next task
 
 G1.2 — discover and compare ready-made local/self-hosted agent platforms that can run two autonomous role-configured agents on the target Windows 10 PC.
+
+## Additional deployment constraint — client hardware independence
+
+ChatPair must be usable from a low-spec client PC. Model inference must not be a requirement on the client device.
+
+Add this deployment work before selecting a final stack:
+- identify where the coordinator and inference service will run independently of the client;
+- compare owner-controlled always-on host, rented compute, and genuinely free/low-cost hosted options;
+- document recurring cost, availability, privacy, security, and setup burden;
+- do not assume the user's Xeon/RX 6600 workstation is the production host.
+
+The n8n + Ollama candidate remains a component-level research candidate only. Ollama, if retained, must be evaluated as a remote/dedicated inference service, not a dependency installed on every client PC.
