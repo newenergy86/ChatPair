@@ -47,3 +47,13 @@ G1.1 — inspect the candidate repositories and verify their implementation and 
 - Neither candidate has been installed or runtime-tested.
 - Critical policy risk identified: OpenAI Terms of Use effective 2026-01-01 prohibit automatic/programmatic extraction of service data/output and circumvention of restrictions. This may block the exact ChatGPT response-reading design. Do not proceed to unattended extraction without a sound permission/policy assessment.
 - Next: review relevant source files and terms/policy implications, then decide whether a limited compliant smoke test is permissible. If not, stop/redirect rather than building around disallowed extraction.
+
+
+## G1 source-level decision (2026-12-07)
+
+- Source inspection confirmed R-01 reads ChatGPT messages from DOM and returns them via local HTTP API.
+- Source inspection confirmed R-02 reads ChatGPT Output through a page-context conversation API, clipboard/Copy button, and DOM fallback; it also exposes session HTML and arbitrary page-evaluation routes.
+- Current OpenAI Terms of Use effective 2026-01-01 prohibit automatically or programmatically extracting data or Output. The official page states EEA users are governed by the linked regional terms; the EEA terms surfaced by the official source contain the same restriction.
+- **Decision:** Do not install or run either candidate for unattended ChatGPT response extraction absent explicit authorization. A local bridge does not remove the terms restriction. Do not try alternative extraction mechanisms such as clipboard, screenshots/OCR, or accessibility tree as a workaround.
+- R-01 and R-02 are rejected for the ChatGPT MVP under the current published terms. No runtime tests will be conducted for that use case.
+- Next: investigate an explicitly authorized integration or alternative provider whose terms permit automated chat interaction. Human-mediated transfer is a fallback for testing dialogue protocol only, not the unattended MVP.
