@@ -357,3 +357,19 @@ Until that question is resolved:
 3. Build the smallest MCP server prototype only after those gates pass.
 4. Test two distinct Work chats, independent subscriptions, bounded message routing, idempotency, transcript, timeout, stop, and restart recovery.
 5. Keep inference within ChatGPT; do not call a model-provider API.
+
+
+## Owner decision on R-11 — 2026-12-08
+
+The owner explicitly rejected migrating the two endpoints to ChatGPT Work chats and rejected obtaining a Business/Enterprise/Edu workspace for ChatPair. This closes the conditional MCP Events branch for the current project.
+
+Additional check of OpenAI's current custom MCP documentation:
+- Custom MCP server connections and full MCP write support are documented for Business and Enterprise/Edu.
+- Pro users are limited to read/fetch permissions.
+- Go is not listed as eligible for custom MCP server write actions.
+- Official source: https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt
+- Therefore custom MCP write tools do not provide an alternative path on the current Go plan, even apart from the Work-chat limitation.
+
+**Disposition:** R-11 — **REJECTED for ChatPair**. Do not build or test a Work-chat relay; do not propose a Business/Enterprise migration as the next step. D-010 remains unchanged.
+
+**Research scope from this point:** Search only for supported/authorized mechanisms that preserve two ordinary Chat-mode conversations and provide autonomous inbound message delivery plus reply routing without programmatically extracting ChatGPT Output. A tool that merely lets a chat call an external API is insufficient unless it also provides a supported way to trigger the second ordinary chat when a message arrives. If no such mechanism is found, retain the blocker and report it plainly.
