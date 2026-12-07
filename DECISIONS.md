@@ -60,3 +60,13 @@
 - **Rationale:** The user may switch computers; tying ChatPair to the Xeon/RX 6600 workstation would make the system non-portable and unsuitable for weak clients.
 - **Consequences:** Treat the workstation's hardware as optional development/test capacity only, not a deployment prerequisite. Evaluate a separately hosted inference service and coordinator, with a lightweight browser/client interface. Local inference on a dedicated host remains possible but is not the same as inference on every client PC.
 - **Not yet decided:** Where compute will run (owner-controlled always-on machine, rented/hosted compute, or another no-cost/low-cost service), availability expectations, and acceptable recurring infrastructure costs. Do not assume a paid service is approved.
+
+
+## D-009 — No current always-on owner host; deployment remains open
+
+- **Status:** Confirmed constraint
+- **Date:** 2026-12-08
+- **Decision:** ChatPair must not assume that a separate always-on owner-controlled computer/server is currently available. Such hardware may become available later, but deployment planning must remain viable without it.
+- **Consequences:** Compare owner-controlled hosting, rented compute, genuinely free hosted capacity, and hybrid deployment. Keep model inference off the lightweight client. Treat infrastructure rental as distinct from paid model-provider API usage.
+- **Approval boundary:** No paid hosting, recurring infrastructure charge, or provider selection is authorized by this decision. Verify terms, automated-use permission, quotas, uptime, privacy, and security before considering a free hosted service.
+- **Not yet decided:** Deployment host, coordinator location, inference location, provider, and acceptable recurring infrastructure budget.
