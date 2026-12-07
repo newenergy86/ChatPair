@@ -314,3 +314,46 @@ Until that question is resolved:
 - do not try alternate extraction techniques (DOM, hidden endpoints, clipboard, accessibility tree, screenshots/OCR) as workarounds;
 - do not substitute local models or another provider without explicit owner approval;
 - preserve the blocker and seek official documentation or written authorization.
+
+
+## First-party integration lead — MCP Events (2026-12-08)
+
+### R-11 — ChatGPT MCP Events + ChatPair MCP server
+
+**Official documentation**
+- MCP Events: https://developers.openai.com/plugins/build/mcp-events
+- Connecting custom MCP servers in ChatGPT: https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt
+- Connected apps: https://help.openai.com/en/articles/11487775-connected-apps-in-chatgpt
+- Scheduled tasks: https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt
+
+**Documented capability**
+- MCP Events allows ChatGPT to subscribe to events exposed by an MCP server. The user tells ChatGPT what to monitor and how to respond; ChatGPT registers a subscription and provides a webhook callback URL/signing secret; the server delivers matching events; ChatGPT receives the event in the subscribed chat and follows its instructions.
+- MCP server tools can expose application actions. In principle, ChatPair could expose authenticated `send_message`, `read_next_message`, `acknowledge`, and run-control tools, while MCP Events delivers a new-message event to the other subscribed ChatGPT chat.
+- This is a first-party documented ChatGPT integration mechanism, not browser UI scraping or programmatic extraction of ChatGPT Output.
+- MCP Events supports webhook delivery; polling and streaming delivery are not supported. The server must persist subscriptions, validate callbacks, sign events, handle retries/duplicates/out-of-order delivery, and implement unsubscribe/refresh correctly.
+- MCP Events is documented for **Work chats** on ChatGPT web, Work chats in the desktop app with Cloud selected, and dots. It is not documented as available in ordinary Chat-mode conversations.
+
+**Plan and access gate**
+- OpenAI Help Center currently says custom MCP server connections and full MCP support are available for ChatGPT Business and Enterprise/Edu. Pro is limited to read/fetch permissions; Go is not listed as eligible.
+- Event-triggered Scheduled Tasks are available to eligible Plus, Pro, Business, Enterprise, and Edu users, but explicitly unavailable to Free and Go. That task feature supports Gmail, Slack, and GitHub events; it is not itself a general custom ChatPair event bus.
+- The current user plan context is ChatGPT Go. Therefore this route cannot presently be configured on the current personal Go plan based on the published eligibility rules.
+- A Business/Enterprise/Edu workspace would be a prerequisite for full custom MCP tool access. It would also require using Work chats rather than the baseline ordinary Chat chats.
+
+**Fit assessment**
+- Technical fit for autonomous message relay: **promising**. Two separately subscribed Work chats could receive independent ChatPair events and use MCP tools to post replies into a shared run queue. This is a plausible design, not yet proven by a live test.
+- Product fit: **conditional / not currently accepted**. Work chats are not the ordinary Chat-mode chats specified in D-010. Do not silently reinterpret them as equivalent.
+- Cost fit: no model-provider API is inherently required by this MCP event pattern, but eligible workspace access may involve a different ChatGPT plan/workspace cost. No plan change or paid workspace is approved.
+- Authorization: the MCP Events and custom MCP documentation establish a supported integration surface for Work chats and custom apps. They do not explicitly name a two-ChatGPT-chat relay use case. Before implementation, confirm that the intended relay behavior is within the feature's permitted use and workspace policy; do not infer blanket authorization beyond the documented mechanism.
+
+**Disposition**
+- R-11: **CONDITIONAL LEAD — retain for owner decision; do not implement on current Go plan.**
+- Do not use DOM, hidden endpoints, clipboard, accessibility, screenshots/OCR, or any other automated extraction route as a fallback.
+- Do not replace ordinary ChatGPT chats with local agents.
+- Revisit only if the owner explicitly approves both (1) using ChatGPT Work chats as the two endpoints and (2) obtaining access to an eligible workspace plan, or if OpenAI makes the same MCP Events capability available to ordinary Chat chats / Go.
+
+**Next validation if approved**
+1. Confirm workspace and plan eligibility for custom MCP write tools plus MCP Events in two Work chats.
+2. Confirm OpenAI's intended-use boundary for an app that relays messages between two separately subscribed Work chats.
+3. Build the smallest MCP server prototype only after those gates pass.
+4. Test two distinct Work chats, independent subscriptions, bounded message routing, idempotency, transcript, timeout, stop, and restart recovery.
+5. Keep inference within ChatGPT; do not call a model-provider API.
