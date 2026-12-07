@@ -1,27 +1,27 @@
 # ChatPair — Project Specification
 
-**Status:** Draft for G0 owner review  
+**Status:** Updated after owner direction confirmation  
 **Workflow baseline:** Engineering-Workflow 0.1.0-draft  
 **Skill Pack baseline:** Engineering-Workflow-Skill 0.1.0-draft
 
 ## 1. Problem statement
 
-The project owner wants two existing ChatGPT conversations to collaborate autonomously on a task by exchanging messages, where one conversation follows an engineering workflow and the second represents the task owner/customer within explicitly supplied requirements and authority boundaries.
+The project owner wants two AI agents to collaborate autonomously on tasks. One agent follows the Engineering Workflow; the other simulates the customer/project owner within explicitly supplied requirements and authority boundaries.
 
-The system should remove manual copy/paste between chats. It must not depend on paid model-provider APIs.
+The system must remove manual copy/paste between agents and must not depend on paid model-provider APIs.
 
 ## 2. Objective
 
-Deliver a small, reliable coordinator that can:
-- connect to two existing, separately authenticated chat sessions;
-- deliver a message from one selected session to the other;
-- detect when a response is complete and retrieve the response text;
-- route the response back according to a bounded conversation protocol;
-- show each agent's state and the conversation history;
-- stop safely on completion, error, timeout, ambiguity, or iteration limit;
-- preserve enough state to resume or diagnose a run.
+Deliver a small, reliable system that:
+- runs two separately configured agents;
+- uses local/self-hosted inference or another explicitly approved no-paid-model-API route;
+- passes messages between agents automatically;
+- detects response completion and routes the next turn;
+- enforces bounded turns, timeouts, and stop conditions;
+- displays run state and a readable transcript;
+- preserves enough state to diagnose or resume a run.
 
-The primary proof is a controlled end-to-end exchange between two separate ChatGPT conversations without human copying messages.
+The primary proof is at least 10 alternating autonomous handoffs between two agents using a local model runtime, without human copying messages and without paid model-provider API calls.
 
 ## 3. Roles
 
@@ -32,58 +32,57 @@ Follows the Engineering Workflow Skill Pack and project instructions. It analyze
 Represents the project owner only within the source task brief and explicit delegated authority. It answers requirement questions, clarifies priorities, evaluates proposals against the brief, and identifies decisions outside its authority. It must not invent new owner preferences or silently approve scope/baseline changes.
 
 ### Future Agent C — Independent reviewer (out of MVP)
-May independently inspect the evidence, requirements, reasoning, and result. It must be able to disagree and identify unresolved issues. Agreement between A and B is not sufficient proof of correctness.
+May independently inspect evidence, requirements, reasoning, and results. It must be able to disagree and identify unresolved issues. Agreement between A and B is not sufficient proof of correctness.
 
 ## 4. In scope for MVP
 
-- Two chat sessions, initially ChatGPT.
-- Browser-based interaction through the ordinary user-facing web interface or a suitable existing bridge.
-- Local coordinator running on the user's computer.
-- Explicit agent identity and role configuration.
-- Message routing and response-completion detection.
+- Exactly two autonomous agents with separate role instructions and conversation contexts.
+- Local/self-hosted model inference as the primary route.
+- Ready-made orchestration and chat UI/platforms should be preferred over custom development.
+- Automatic message routing and response-completion handling; no manual copy/paste.
 - Configurable maximum turns/rounds, timeouts, and stop conditions.
-- Visible run state and a readable transcript.
-- Basic error handling and safe manual stop.
-- Session-state persistence sufficient to resume or recover where technically feasible.
+- Visible run state and readable transcript.
+- Basic error handling and reliable manual stop.
+- Persistence sufficient to inspect completed runs and recover where feasible.
 - Windows 10 as the first validation environment, without imposing a Windows-only architecture.
+- Local inference APIs/endpoints are acceptable; paid hosted model-provider APIs are not.
 
 ## 5. Out of scope for MVP
 
-- Paid model-provider APIs or API-based model orchestration.
-- Local inference / Ollama integration.
+- Paid model-provider APIs or per-request hosted model inference.
+- Manual message transfer as an operating mode.
 - Third or additional agents.
-- General-purpose workflow builder, plugin marketplace, or elaborate GUI.
+- General-purpose workflow builder, plugin marketplace, or elaborate custom GUI.
 - Autonomous purchasing, sending external communications, or other consequential external actions.
 - Circumvention of CAPTCHA, authentication, rate limits, access controls, or platform safeguards.
-- Guarantee of unattended availability or immunity to web-interface changes.
+- Guarantee of unattended availability or immunity to model/UI changes.
 
 ## 6. Constraints and assumptions
 
-- The user has normal access to the relevant ChatGPT web sessions.
-- The coordinator will operate on a machine and browser profile controlled by the user.
-- Browser UI changes can break automation; provider behavior and terms may constrain automation. These constraints must be checked before adoption.
+- Known target PC: Intel Xeon E5-2670 v3, 16 GB RAM, AMD Radeon RX 6600.
+- Candidate model/runtime must be assessed for Windows 10 support, AMD GPU acceleration, CPU fallback, RAM/VRAM requirements, context length, practical throughput, and output quality.
+- Do not assume CUDA or NVIDIA compatibility.
+- Prefer existing, maintained projects and reusable components. Custom code requires evidence that no suitable ready-made solution meets the MVP.
 - No secrets should be extracted or written to project logs.
-- The exact browser, automation framework, and candidate bridge are not yet selected.
-- Initial target OS is Windows 10; portability to other desktop operating systems is desirable but not yet an acceptance requirement.
-- A local HTTP API may be used between the coordinator and browser bridge, but not as a model inference API.
+- The coordinator should be local-first; any network exposure must be justified and secured.
+- Agent output is untrusted input and must not trigger arbitrary code execution or consequential external actions.
+- A future hosted model/provider can be considered only if the owner explicitly approves the cost and its terms permit the intended use.
 
 ## 7. Acceptance criteria
 
-MVP is accepted only when all required criteria below are demonstrated in the target environment and evidence is recorded.
-
 | ID | Criterion | Verification |
 |---|---|---|
-| CP-AC-01 | Two distinct ChatGPT sessions can be identified reliably | Manual integration test; confirm distinct chat targets |
-| CP-AC-02 | Coordinator can send a message to the intended session | End-to-end test and transcript |
-| CP-AC-03 | Coordinator detects completion and obtains the full reply | Test for normal and delayed response |
-| CP-AC-04 | Reply can be routed to the other session without manual copy/paste | Multi-turn test |
-| CP-AC-05 | At least 10 alternating message handoffs complete in one controlled run | Recorded test transcript |
+| CP-AC-01 | Two distinct agents with separate roles and contexts can be configured | Configuration and UI inspection |
+| CP-AC-02 | Coordinator sends a message to the intended agent | End-to-end test and transcript |
+| CP-AC-03 | Coordinator detects completion and obtains the full reply | Normal and delayed-response test |
+| CP-AC-04 | Reply is routed to the other agent without manual copy/paste | Multi-turn test |
+| CP-AC-05 | At least 10 alternating autonomous handoffs complete in one controlled run | Recorded test transcript |
 | CP-AC-06 | Run halts at configured turn/round limit | Boundary test |
 | CP-AC-07 | Run halts safely on error or timeout and reports cause | Fault/timeout test |
 | CP-AC-08 | Human can stop the run promptly | Manual stop test |
 | CP-AC-09 | Transcript and run state are available after completion/restart, to the extent supported | Persistence/recovery test |
-| CP-AC-10 | No model-provider API key or paid model API is used | Configuration and network-path inspection |
-| CP-AC-11 | No browser credentials/session tokens are exported or written to logs | Code/configuration inspection |
+| CP-AC-10 | No paid model-provider API is used | Configuration and network-path inspection |
+| CP-AC-11 | No browser credentials/session tokens or other secrets are exported or written to logs | Code/configuration inspection |
 
 "10 alternating handoffs" means 10 completed transfers of a response from one agent to the other after the initial task message; the exact count convention must be reflected in the test report.
 
@@ -93,18 +92,17 @@ MVP is accepted only when all required criteria below are demonstrated in the ta
 - No agent may approve a material scope, budget, architecture, safety, procurement, or external-action decision unless that approval was explicitly delegated in the task brief.
 - Human stop control is mandatory.
 - The coordinator must bound turns, response wait time, and total run duration.
-- Treat chat output as untrusted content; never execute arbitrary commands or code suggested by a chat automatically.
+- Treat all agent output as untrusted content; never automatically execute arbitrary commands, code, downloads, or external actions.
 - Never expose authentication secrets in logs or transcripts.
 
 ## 9. Open decisions
 
-- Which candidate bridge should be adopted, adapted, or rejected?
-- Which browser(s) and browser profile strategy are practical?
-- Should agents use separate browser profiles, separate browser instances, or isolated tabs?
-- What minimum persistence is appropriate for the first MVP?
-- What operational constraints apply to automated interaction with the ChatGPT web UI?
-- What precise stop/completion protocol should agents use?
+- Which ready-made local/self-hosted orchestration platform best fits the MVP?
+- Which local inference runtime and model perform acceptably on the target PC?
+- Is a custom coordinator necessary, or can an existing platform provide the required bounded two-agent exchange?
+- What minimum persistence and recovery behavior is appropriate?
+- Which deployment mode is simplest and most reliable on Windows 10?
 
 ## 10. Change control
 
-Changes to this specification's objective, scope, constraints, architecture baseline, or acceptance criteria require explicit project-owner approval. Clarifications that do not alter the baseline may be recorded as routine updates with rationale.
+Changes to the objective, scope, constraints, architecture baseline, or acceptance criteria require explicit project-owner approval. Clarifications that do not alter the baseline may be recorded as routine updates with rationale.
