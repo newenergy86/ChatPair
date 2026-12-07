@@ -79,3 +79,46 @@ No ADOPT / CONFIGURE / ADAPT / COMBINE / DEVELOP outcome has been selected. Cand
 ### Preliminary recommendation
 - **Do not yet select ADOPT.** R-01 appears the fastest candidate for a two-ChatGPT-tab prototype; R-02 appears broader and more actively maintained but potentially heavier and less directly matched to two distinct ChatGPT conversations.
 - Next validation should be a limited source/security/setup inspection and an explicitly policy-aware smoke test. No credentials or session tokens should be inspected or logged. No attempt should be made to evade platform restrictions.
+
+
+## Source-level implementation and policy gate — 2026-12-07
+
+### R-01 source inspection: OLmatter/chatgpt-bridge
+- Inspected `userscript/chatgpt_bridge.user.js`, `backend/server.py`, `backend/bridge_state.py`, and `backend/supervisor.py`.
+- The userscript directly reads ChatGPT page content from DOM selectors such as `[data-message-author-role]`, assembles recent user/assistant turns and the latest assistant reply, then posts page snapshots to a local backend on a 400 ms polling loop.
+- The backend exposes page snapshots and a `/send` route that waits for and returns the reply. Therefore its intended ChatGPT bridge workflow programmatically extracts response content; it is not merely a local tab switcher or keystroke helper.
+- The optional supervisor invokes Claude CLI or an API-compatible model to decide what to send. That feature is not needed for our intended coordinator and does not remove the extraction issue.
+- Source-level conclusion: R-01's central read-reply capability is not suitable for ChatGPT automation under the current individual Terms of Use unless an explicitly permitted basis is established.
+
+### R-02 source inspection: jeffrey-nz/browser-ai-bridge
+- Inspected `src/ai/chatgpt/interaction/prompt/extract.js`, `src/ai/chatgpt/interaction/chat.js`, `src/ai/chatgpt/session.js`, and `src/routes/sessions.js`.
+- The project creates browser sessions and sends prompts through Playwright. Its ChatGPT response extraction reads page content; the ChatGPT extractor attempts a page-context conversation API read, then the ChatGPT Copy button/clipboard, then DOM extraction.
+- The sessions API supports multiple session IDs and therefore may technically permit two distinct ChatGPT tabs, but this is not relevant to the policy gate: reading ChatGPT Output is a core programmatic behavior.
+- The session snapshot endpoint also returns page HTML and screenshots, and a session evaluate endpoint executes caller-provided JavaScript in the page context. These are additional security-sensitive capabilities that would require careful isolation even apart from the platform terms.
+- Source-level conclusion: R-02 also programmatically extracts ChatGPT Output; it is not suitable for the intended ChatGPT two-agent automation unless an explicitly permitted basis is established.
+
+### Applicable OpenAI Terms — verified 2026-12-07
+- Current OpenAI Terms of Use are effective 2026-01-01. The terms state that EEA, Switzerland, and UK users are governed by the linked regional terms; the EEA terms surfaced by the official OpenAI page contain the same prohibition.
+- The "What you cannot do" section prohibits automatically or programmatically extracting data or Output from the Services and separately prohibits interfering with/disrupting Services, circumventing rate limits/restrictions, or bypassing protective measures/safety mitigations.
+- Official source: https://openai.com/es-US/policies/terms-of-use/ (official OpenAI Terms; effective 2026-01-01). Search result captured in this research session: https://openai.com/es-US/policies/terms-of-use/.
+- This is a product-terms constraint, not a technical limitation. A bridge working technically does not make the method permitted. This project is not providing legal advice; where interpretation is uncertain, obtain written clarification from OpenAI.
+
+### Decision for ChatGPT provider
+- Do not install, run, adapt, or build an unattended ChatGPT response-extraction path using these bridges on the assumption that personal use or local execution makes it permitted. The current published terms contain no such exception in the cited clause.
+- Do not use hidden/internal conversation endpoints, page DOM scraping, clipboard scraping, accessibility-tree scraping, screenshots/OCR, or any other automated means to obtain ChatGPT Output as a workaround. Changing the extraction technique does not resolve the stated restriction.
+- Do not circumvent account limits, CAPTCHAs, access controls, or protective measures.
+
+### Viable directions to investigate
+1. **Supported/authorized integration:** Ask OpenAI for written clarification or identify an officially supported product capability that explicitly permits this exact chat-to-chat orchestration. Do not infer permission from a feature's mere technical availability.
+2. **Different provider(s):** Evaluate browser automation only for services whose current terms and documentation explicitly permit the intended automated access/extraction. Check each provider independently before choosing it; do not assume R-02's provider list means every provider permits automation.
+3. **Human-mediated ChatGPT workflow:** Keep ChatGPT as both agents but have the human transfer outputs manually. This does not meet the unattended MVP objective, so it is only a fallback/prototype for the dialogue protocol, not an accepted solution.
+4. **Local model + ChatGPT:** A local model may be used for one role, but the ChatGPT side still cannot be automatically read under the current terms without an authorized path. This is not a solution to the full unattended objective by itself.
+
+### Candidate disposition
+- R-01: **REJECT for unattended ChatGPT read/write orchestration under current published terms**. Its code is technically close to the desired workflow, but the required automatic response extraction conflicts with the published restriction.
+- R-02: **REJECT for unattended ChatGPT read/write orchestration under current published terms** for the same reason. Do not spend time on Windows installation or runtime testing for the ChatGPT use case.
+- Both repositories may be reconsidered only if OpenAI provides explicit permission or the project switches to a provider/service with verified permission. Their general-purpose code may still be useful for non-ChatGPT providers after a separate provider-specific review.
+
+### G1 result
+- The key technical question is answered: both leading candidates can bridge chats, but both do so by programmatically extracting ChatGPT Output.
+- The key policy gate is currently blocking. The fastest responsible path is to stop ChatGPT bridge implementation and investigate explicitly authorized alternatives rather than spend time installing software that cannot be used for the intended purpose.
