@@ -68,3 +68,11 @@ Official adjacent mechanisms reviewed:
 Sources and detailed assessment are in RESEARCH.md (R-12). **Result: no fit found.** No official mechanism reviewed provides both autonomous inbound delivery into a second ordinary Chat-mode conversation and a supported reply path under the current constraints.
 
 **Current blocker:** the required autonomous Chat-to-Chat relay is not supported by any reviewed official mechanism. Continue bounded research for a newly released first-party capability or written authorization. Do not build around unsupported UI automation or silently change the product premise.
+
+## G1.3 follow-up — ready-made two-chat relay review (2026-12-08)
+
+A new exact-fit project was reviewed: `yunyizhang2202/two-chat-relay`. It selects two existing ChatGPT tabs and automatically relays messages between them. Source inspection confirms DOM-based response extraction and DOM-based message submission. Its README itself warns about possible conflict with OpenAI terms and notes that simulated tests do not guarantee real-site reliability.
+
+**Disposition: not adopted.** It is technically closer to the product than the previous two bridges, but it does not clear the authorization gate. The earlier OLmatter and browser-ai-bridge projects are not known to be broken; neither has been run on the owner's Windows 10 system. Their rejection likewise concerns the extraction method, not proof of technical failure.
+
+No software was installed or executed; no browser sessions, credentials, or tokens were accessed. Current blocker remains unchanged.
