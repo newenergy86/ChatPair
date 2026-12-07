@@ -45,7 +45,7 @@
 
 ## D-007 — Local/self-hosted agents are the primary implementation direction
 
-- **Status:** Confirmed by owner
+- **Status:** Superseded by D-010; not the active product direction
 - **Date:** 2026-12-07
 - **Decision:** Preserve autonomous operation and avoid paid model-provider APIs by evaluating local/self-hosted model runtimes and ready-made agent platforms. Use existing solutions wherever possible; custom development is a last resort.
 - **Rationale:** This is the direction that preserves the defining ChatPair requirement: autonomous agent-to-agent interaction without manual transfer or paid model API.
@@ -54,7 +54,7 @@
 
 ## D-008 — Client hardware independence
 
-- **Status:** Confirmed constraint
+- **Status:** Confirmed for the ChatPair client/coordinator only; does not imply local model inference
 - **Date:** 2026-12-08
 - **Decision:** ChatPair must not require model inference on the user's current workstation. The client must remain usable from a different, potentially low-spec PC. Heavy model execution must be decoupled from the client device.
 - **Rationale:** The user may switch computers; tying ChatPair to the Xeon/RX 6600 workstation would make the system non-portable and unsuitable for weak clients.
@@ -64,7 +64,7 @@
 
 ## D-009 — No current always-on owner host; deployment remains open
 
-- **Status:** Confirmed constraint
+- **Status:** Historical deployment note; inference-host research is out of scope under D-010
 - **Date:** 2026-12-08
 - **Decision:** ChatPair must not assume that a separate always-on owner-controlled computer/server is currently available. Such hardware may become available later, but deployment planning must remain viable without it.
 - **Consequences:** Compare owner-controlled hosting, rented compute, genuinely free hosted capacity, and hybrid deployment. Keep model inference off the lightweight client. Treat infrastructure rental as distinct from paid model-provider API usage.
