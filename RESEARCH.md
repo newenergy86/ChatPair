@@ -373,3 +373,47 @@ Additional check of OpenAI's current custom MCP documentation:
 **Disposition:** R-11 — **REJECTED for ChatPair**. Do not build or test a Work-chat relay; do not propose a Business/Enterprise migration as the next step. D-010 remains unchanged.
 
 **Research scope from this point:** Search only for supported/authorized mechanisms that preserve two ordinary Chat-mode conversations and provide autonomous inbound message delivery plus reply routing without programmatically extracting ChatGPT Output. A tool that merely lets a chat call an external API is insufficient unless it also provides a supported way to trigger the second ordinary chat when a message arrives. If no such mechanism is found, retain the blocker and report it plainly.
+
+
+## Ordinary Chat-mode integration screen — 2026-12-08
+
+### R-12 — GPT Actions / Apps / ChatKit / Workspace Agent triggers
+
+Reviewed current official OpenAI documentation for adjacent integration mechanisms.
+
+**GPT Actions**
+- GPT Actions let a Custom GPT call an external REST API in response to a user prompt. They are outbound calls initiated as part of a GPT conversation; the documented mechanism does not let an external coordinator inject a new turn into a separate ordinary Chat-mode conversation or retrieve that conversation's reply.
+- Sources: https://developers.openai.com/api/docs/actions/introduction and https://help.openai.com/en/articles/9442513-configuring-actions-in-gpts
+- Disposition: useful as an outbound integration building block, but insufficient for autonomous two-chat relay.
+
+**ChatGPT Apps / custom MCP**
+- Apps can expose tools for a ChatGPT conversation to call. The current custom MCP server documentation says full MCP write support is limited to Business and Enterprise/Edu; Pro is read/fetch only, and Go is not listed.
+- Even where an app can write to ChatPair's backend, the documentation does not provide an event mechanism that injects the next message into a second ordinary Chat-mode conversation. MCP Events is separately documented for Work chats only (R-11).
+- Sources: https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt and https://developers.openai.com/plugins/build/mcp-events
+- Disposition: insufficient under current plan and ordinary Chat-mode constraint.
+
+**Scheduled Tasks / connected-app events**
+- Event-triggered Scheduled Tasks support selected Gmail, Slack, and GitHub events and run in Work. They are unavailable to Go. They do not document a trigger sourced from a different ordinary ChatGPT conversation.
+- Source: https://help.openai.com/en/articles/10291617-scheduled-tasks-in-chatgpt
+- Disposition: not a ChatPair relay.
+
+**ChatKit**
+- ChatKit actions can trigger server-side work and stream responses in a ChatKit-embedded chat experience. This is a separate application chat UI, not two ordinary ChatGPT conversations.
+- Source: https://developers.openai.com/api/docs/guides/chatkit-actions
+- Disposition: changes the endpoint product; not acceptable under D-010.
+
+**Workspace Agent trigger API**
+- OpenAI documents a server-side API for triggering published ChatGPT workspace agents. This is a workspace-agent product, not an API for sending turns to two ordinary Chat-mode conversations. It requires a workspace-agent access token and would change the product model.
+- Source: https://developers.openai.com/workspace-agents/trigger-runs
+- Disposition: out of scope and not a substitute for the two ordinary ChatGPT chats.
+
+### R-12 conclusion
+
+No reviewed official mechanism provides both:
+1. supported autonomous delivery of a new message into a second **ordinary Chat-mode conversation**, and
+2. a supported return path for its response to ChatPair,
+while preserving the current Go-plan / no-paid-model-API constraints.
+
+GPT Actions and Apps can make a conversation call external tools, but that is not equivalent to a supported external trigger into another ordinary chat. ChatKit and Workspace Agents change the endpoint product. MCP Events changes the endpoint mode to Work and is rejected by D-012.
+
+**Disposition:** R-12 — **NO FIT for the current MVP**. Keep the product blocked pending a new first-party feature, an explicitly authorized integration path for ordinary Chat-mode chats, or a separately owner-approved change to constraints. Do not build a speculative relay around unsupported behavior.
