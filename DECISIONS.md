@@ -25,3 +25,21 @@
 - **Decision:** Follow the current canonical Engineering Workflow and Engineering-Workflow-Skill. ChatPair-specific files describe only project requirements and decisions.
 - **Rationale:** Avoid duplicated or conflicting engineering governance.
 - **Consequences:** This repository links to canonical process sources and records the adopted versions.
+
+## D-004 — Do not use third-party browser bridges to extract ChatGPT Output without explicit authorization
+
+- **Status:** Adopted as project safety constraint; owner may revisit if written permission or an officially supported route is found.
+- **Date:** 2026-12-07
+- **Decision:** Do not install, run, adapt, or develop unattended automation that reads ChatGPT Output from the consumer web UI using DOM, internal page APIs, clipboard, accessibility tree, screenshots/OCR, or equivalent programmatic extraction methods, absent explicit authorization from OpenAI.
+- **Evidence:** Current Europe Terms of Use apply to EEA residents and prohibit automatic/programmatic extraction of data or Output. Source: https://openai.com/policies/eu-terms-of-use/ (updated 2026-01-16).
+- **Rationale:** Both leading candidate bridges depend on programmatic response extraction. Technical feasibility does not establish permission.
+- **Consequences:** R-01 and R-02 are rejected for the ChatGPT unattended MVP. No installation or runtime test for that use case. Investigate officially supported integrations/features or a materially different approach with clear permission.
+- **Revisit trigger:** Written confirmation from OpenAI or a documented first-party capability that explicitly permits the intended orchestration.
+
+## D-005 — Provider support must be screened independently
+
+- **Status:** Adopted as project research rule.
+- **Date:** 2026-12-07
+- **Decision:** A bridge's technical support for a provider does not imply the provider permits third-party browser automation or programmatic extraction. Check current provider terms, docs, robots/machine-readable instructions, and any applicable authorization before testing.
+- **Evidence:** Initial screening found express automation/extraction restrictions in Qwen Studio and DeepSeek terms, and conditional restrictions on automated access in Google Terms.
+- **Consequences:** Do not recommend a provider based only on a candidate's README or supported-provider list.
