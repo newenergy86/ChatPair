@@ -51,3 +51,12 @@
 - **Rationale:** This is the direction that preserves the defining ChatPair requirement: autonomous agent-to-agent interaction without manual transfer or paid model API.
 - **Consequences:** Research local model quality/performance and orchestration platform fit against the target PC before selecting a stack. Local inference APIs are acceptable if they run locally and do not incur hosted model charges.
 - **Not yet decided:** Specific runtime, model, orchestration framework, UI, deployment mode, or whether the coordinator needs custom code. Those decisions require candidate evidence and bounded testing.
+
+## D-008 — Client hardware independence
+
+- **Status:** Confirmed constraint
+- **Date:** 2026-12-08
+- **Decision:** ChatPair must not require model inference on the user's current workstation. The client must remain usable from a different, potentially low-spec PC. Heavy model execution must be decoupled from the client device.
+- **Rationale:** The user may switch computers; tying ChatPair to the Xeon/RX 6600 workstation would make the system non-portable and unsuitable for weak clients.
+- **Consequences:** Treat the workstation's hardware as optional development/test capacity only, not a deployment prerequisite. Evaluate a separately hosted inference service and coordinator, with a lightweight browser/client interface. Local inference on a dedicated host remains possible but is not the same as inference on every client PC.
+- **Not yet decided:** Where compute will run (owner-controlled always-on machine, rented/hosted compute, or another no-cost/low-cost service), availability expectations, and acceptable recurring infrastructure costs. Do not assume a paid service is approved.
