@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-08  
 **Lifecycle:** G1 — Supported ChatGPT integration research  
-**Overall status:** Blocked pending an authorized integration path
+**Overall status:** Blocked on current Go plan; conditional MCP Events lead identified
 
 ## Product objective — owner-confirmed
 
@@ -18,10 +18,12 @@ This product premise is a hard baseline. Replacing ChatGPT with Ollama, n8n agen
 
 ## Verified research state
 
-- First-party consumer ChatGPT capabilities reviewed so far do not provide a supported autonomous relay between two separate chats.
-- The two browser-bridge candidates inspected (OLmatter/chatgpt-bridge and jeffrey-nz/browser-ai-bridge) programmatically extract ChatGPT Output. They are not approved for this use under the currently reviewed terms; no installation or runtime tests were performed.
-- Initial Qwen Studio and DeepSeek terms screening also found explicit restrictions on automated interaction/extraction. Google/Gemini third-party automation permission was not established.
-- No authorized third-party ChatGPT chat-to-chat relay path has yet been identified.
+- First-party consumer ChatGPT features reviewed do not expose an autonomous relay between two separate ordinary Chat-mode conversations.
+- Browser bridges OLmatter/chatgpt-bridge and jeffrey-nz/browser-ai-bridge programmatically extract ChatGPT Output. They remain rejected for this use absent explicit authorization; neither was installed or run.
+- Initial Qwen Studio and DeepSeek terms screening found explicit restrictions on automated interaction/extraction. Google/Gemini third-party automation permission remains unestablished.
+- **New lead R-11 — MCP Events:** OpenAI documents webhook event subscriptions that can deliver events into a subscribed ChatGPT Work chat. A custom MCP server can also expose tools for sending/receiving messages. This could technically support an autonomous relay between two separately subscribed Work chats without scraping ChatGPT Output or using a model-provider API.
+- **Current-plan blocker:** OpenAI's current documentation limits custom MCP server connections/full MCP write access to Business and Enterprise/Edu; Pro is read/fetch only, and Go is not listed. MCP Events is documented for Work chats, not ordinary Chat-mode chats. Event-triggered Scheduled Tasks are explicitly unavailable to Go and, in any case, support only specific connected-app events.
+- Therefore R-11 is a promising **conditional** path, not an available or accepted implementation on the current Go plan. It requires both an owner-approved endpoint-mode change from Chat to Work and eligible workspace access. No such change or expenditure is approved.
 
 ## Current baseline
 
@@ -41,13 +43,14 @@ The client/compute separation requirement remains useful only for ChatPair's own
 
 ## Next action
 
-**G1.2 — authorized integration feasibility.** Re-check first-party ChatGPT capabilities and seek a documented or written-authorized method for two separate chats to exchange messages automatically without paid model-provider API calls. Do not perform browser extraction tests or install bridge candidates unless the exact method is explicitly authorized.
+**G1.2 — owner decision on conditional MCP Events route.** The next viable first-party lead requires two explicit changes/approvals: use ChatGPT Work chats as endpoints rather than ordinary Chat-mode chats, and obtain access to a Business or Enterprise/Edu workspace with custom MCP write tools and MCP Events. Until approved, preserve the current baseline and do not implement or test a browser-extraction workaround.
 
 ## Verification record
 
-- Repository documentation access: verified via GitHub integration.
+- Repository documentation access and update: verified via GitHub integration.
 - Browser-bridge source inspections and policy research: recorded in RESEARCH.md.
-- First-party feature review: recorded in RESEARCH.md.
+- First-party feature review and MCP Events lead: recorded in RESEARCH.md.
 - No bridge installed or run; no credentials or session tokens inspected/exported.
 - No local model runtime or agent framework installed.
 - No hosting provider selected or provisioned.
+- No paid model-provider API used.
