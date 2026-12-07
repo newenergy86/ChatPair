@@ -41,3 +41,11 @@ G1.3 — research only supported/authorized mechanisms that preserve two ordinar
 ## Deployment note
 
 The coordinator/MCP server may be hosted separately from the user's workstation if required, but infrastructure placement is secondary to establishing plan eligibility and the approved ChatGPT endpoint mode. No host or recurring cost is approved.
+
+## G1.3 follow-up — exact-fit candidate found, authorization gate not cleared
+
+Reviewed `yunyizhang2202/two-chat-relay`, a Chrome extension explicitly designed to relay between two existing ChatGPT conversations. Source inspection confirms automatic DOM extraction of assistant output and DOM-based submission of the next message. Its README also warns about potential terms conflict and limits of simulated tests.
+
+**Outcome:** technically strong fit, not eligible for adoption under the current authorization constraint. The earlier OLmatter and browser-ai-bridge candidates are also not proven broken; they remain rejected for the same extraction-method reason. No live ChatGPT test was performed.
+
+Keep the objective unchanged. Resume implementation research only if a first-party or explicitly authorized mechanism for ordinary Chat-mode chats becomes available.
