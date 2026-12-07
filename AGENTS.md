@@ -18,15 +18,15 @@ If a required private source is unavailable, state that explicitly and request a
 ## Project-specific priorities
 
 1. Preserve the project's primary goal: autonomous agent-to-agent collaboration without manual message transfer and without paid model-provider APIs.
-2. Research ready-made local/self-hosted agent platforms and model runtimes before designing or implementing custom functionality.
+2. Preserve two ordinary ChatGPT chats as the MVP endpoints. Research only first-party or explicitly authorized integration paths for automatic message relay.
 3. Prefer the shortest viable path to a working, verifiable MVP.
 4. Avoid speculative features, premature abstractions, and unnecessary custom interfaces.
-5. The initial MVP is two autonomous agents with separate role instructions and contexts. Keep the design extensible to more agents, including an optional independent reviewer, but do not implement that extension prematurely.
+5. The initial MVP is two separate ordinary ChatGPT conversations with distinct roles and contexts. A third reviewer chat is a future extension; do not implement it prematurely.
 6. Initial user environment is Windows 10. Avoid OS-specific assumptions where practical; identify portability constraints based on evidence.
 7. Do not assume a particular candidate repository is suitable based on its README alone. Inspect license, maintenance, dependencies, security model, current compatibility, and an actual minimal run.
-8. Do not use paid model-provider APIs. Local inference runtimes and localhost model endpoints are permissible.
+8. Do not use paid model-provider APIs. Do not replace the ChatGPT chats with local/self-hosted model agents unless the owner explicitly approves a product-scope change.
 9. Never collect, print, transmit, or store browser passwords, cookies, session tokens, or other authentication secrets. Do not bypass CAPTCHAs, platform restrictions, or access controls.
-10. Do not automate extraction of ChatGPT web Output absent explicit authorization. Evaluate local/self-hosted inference and orchestration instead. Validate model/runtime performance on the actual Windows 10 target hardware; do not assume CUDA support.
+10. Do not automate extraction of ChatGPT web Output absent explicit authorization. Focus research on first-party capabilities and explicitly authorized integrations. Technical feasibility alone is not permission.
 
 ## Approval boundary
 
