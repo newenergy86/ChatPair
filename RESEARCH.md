@@ -299,3 +299,18 @@ This is a desk-research shortlist, not an adoption decision. No candidate has be
 - Keep OMA as a robust framework fallback, not the preferred first route because it likely entails custom application work.
 - Exclude Flowise due to archived upstream. Open WebUI's current sub-agent feature is parent-to-child delegation, not reciprocal peer-agent dialogue.
 - Do not install anything yet. First verify n8n's local Ollama model path and agent-to-agent session semantics, then decide whether a bounded smoke test is justified.
+
+
+## Scope correction — 2026-12-08
+
+The owner reconfirmed that the product is specifically intended to coordinate **two ordinary ChatGPT conversations**. The local/self-hosted model-agent scan above (n8n, AgentLoop, OMA, Open WebUI, Flowise, Ollama) is retained as historical research only. It is **not** the active ChatPair product direction and none of those candidates is an approved replacement for ChatGPT chats.
+
+The remaining research question is not "which local multi-agent platform should we use?" It is:
+
+> Is there a first-party or explicitly authorized integration path that allows ChatPair to send messages to and receive replies from two separate ordinary ChatGPT chats automatically, without manual copy/paste and without paid model-provider API calls?
+
+Until that question is resolved:
+- do not install or run browser bridges that programmatically extract ChatGPT Output;
+- do not try alternate extraction techniques (DOM, hidden endpoints, clipboard, accessibility tree, screenshots/OCR) as workarounds;
+- do not substitute local models or another provider without explicit owner approval;
+- preserve the blocker and seek official documentation or written authorization.
