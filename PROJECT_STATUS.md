@@ -56,3 +56,18 @@ The known target PC configuration is Intel Xeon E5-2670 v3, 16 GB RAM, and AMD R
 - Candidate source inspections: completed for the files recorded in RESEARCH.md.
 - Runtime tests, model benchmarks, Windows installation tests: not performed.
 - No credentials or session tokens were inspected or exported.
+
+## G1 preliminary platform scan (2026-12-07)
+
+- n8n is the current primary candidate: self-hosted agents have separate instructions and sessions, and a built-in Message an Agent node/tool supports agent handoff. The feature is Preview; verify Ollama compatibility in the standalone Agent Builder and exact bounded-loop behavior.
+- AgentLoop is a secondary ready-made local multi-agent app with documented Ollama support, but its GitHub repository has 0 stars and needs maturity/security review.
+- Open Multi-Agent (OMA) is a promising self-hosted TypeScript framework with local Ollama support, but likely requires more application glue than desired.
+- Flowise has relevant multi-agent features but upstream was archived on 2026-08-13; rejected on maintenance grounds.
+- Open WebUI sub-agents currently implement parent-to-child delegation, not the reciprocal peer-agent dialogue required by ChatPair.
+- Ollama documents Windows 10 22H2+ support. Official Windows ROCm support does not list RX 6600; Vulkan or CPU fallback must be tested on the target machine.
+
+No candidate installed or run. No model benchmark performed.
+
+## Next action
+
+Verify n8n's local Ollama model configuration, self-hosted Agent feature availability, and persistent Message an Agent handoff semantics. Compare setup burden with AgentLoop. Then choose one bounded smoke test; do not install multiple competing stacks.
