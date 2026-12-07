@@ -1,39 +1,38 @@
 # ChatPair — Roadmap
 
-**Status:** Initial plan; effort estimates are relative and will be revised from evidence.
+**Status:** Updated after owner direction confirmation on 2026-12-07.
+
+## Product direction
+
+The MVP must provide autonomous agent-to-agent communication without manual copy/paste and without paid model-provider APIs. The primary path is to reuse a local/self-hosted model runtime and a ready-made agent orchestration/UI platform. The project is not to build a new agent platform from scratch.
+
+## Roadmap
 
 | ID | Priority | Task | Effort | Exit criteria |
 |---|---|---|---|---|
-| G0.1 | P0 | Initiate project and establish requirements | S | Project records committed; scope and MVP acceptance criteria defined |
-| G1.1 | P0 | Inspect ready-made bridge candidates | M | At least two realistic candidates compared on source, license, maintenance, security, and capability |
-| G1.2 | P0 | Run the best candidate's minimal smoke test on Windows 10 | M | Demonstrated ability to control two authenticated chat sessions, or documented failure with next candidate selected |
-| G1.3 | P0 | Select adoption path | S | ADOPT / CONFIGURE / ADAPT / COMBINE / DEVELOP recommendation with evidence; owner approval if baseline changes |
-| G2.1 | P0 | Specify two-agent handoff protocol and stop conditions | S | Message envelope, turn accounting, completion/timeout/error behavior defined |
-| G2.2 | P0 | Finalize architecture and security boundaries | M | Architecture reflects proven candidate capabilities; unresolved constraints recorded |
-| G3.1 | P0 | Implement/configure minimum two-chat coordinator | M-L | CP-AC-01 through CP-AC-04 demonstrated |
-| G3.2 | P0 | Add run limits, stop control, and transcript | M | CP-AC-05 through CP-AC-08 demonstrated |
-| G3.3 | P1 | Add minimal recovery/persistence | M | CP-AC-09 demonstrated or limitations documented and accepted |
-| G4.1 | P0 | End-to-end MVP validation | M | Acceptance evidence for CP-AC-01 through CP-AC-11 |
-| G5.1 | P2 | Evaluate third independent reviewer | M | Separate proposal and approval; no MVP scope creep |
+| G0.1 | P0 | Establish project objective, roles, constraints, and acceptance criteria | S | Project records reflect autonomy-first direction |
+| G1.1 | P0 | Close browser-bridge/hosted-chat policy research | S | Rejected candidates and restrictions documented; no prohibited tests |
+| G1.2 | P0 | Discover ready-made local/self-hosted agent platforms | M | At least 3 credible candidates or a documented smaller viable market |
+| G1.3 | P0 | Compare local model runtimes and model feasibility on target PC | M | Runtime/model shortlist includes Windows, AMD RX 6600, 16 GB RAM, CPU fallback, quality and speed |
+| G1.4 | P0 | Validate best candidate through bounded install/smoke test | M | Two separate role-configured agents exchange messages autonomously using a local model; no paid model API |
+| G1.5 | P0 | Select adoption path | S | ADOPT / CONFIGURE / ADAPT / COMBINE / DEVELOP recommendation with evidence |
+| G2.1 | P0 | Specify bounded two-agent protocol | S | Message envelope, turn accounting, handoff, completion, timeout and stop behavior defined |
+| G2.2 | P0 | Finalize architecture around proven components | M | Architecture reflects tested platform/runtime; no speculative custom infrastructure |
+| G3.1 | P0 | Configure MVP agents and local inference | M | Agent A and Agent B operate with separate roles and persistent context |
+| G3.2 | P0 | Configure coordinator limits, stop control, and transcript | M | Bounded run, visible status, stop, and transcript demonstrated |
+| G3.3 | P1 | Add minimal recovery/persistence | M | State survives restart or limitation is explicitly accepted |
+| G4.1 | P0 | End-to-end MVP validation | M | Acceptance criteria demonstrated on target PC |
+| G5.1 | P2 | Evaluate independent reviewer Agent C | M | Separate proposal and owner approval; no MVP scope creep |
 
 ## Execution rules
 
-- Complete G0 before implementation.
-- Prefer reuse and bounded candidate trials over speculative custom work.
-- Research tasks must have an explicit timebox agreed in the task plan. Default initial cap for one candidate's first-pass source review: 45 minutes; default smoke-test cap: 90 minutes. These are working limits, not guarantees.
-- If a candidate fails a critical criterion, document the failure and move to the next candidate; do not spend days patching an unproven dependency.
-- Re-estimate when evidence materially changes effort.
-- Only project owner can approve material changes to scope or baseline.
+- Prefer ready-made solutions: ADOPT → CONFIGURE → ADAPT → COMBINE → DEVELOP.
+- Do not write a custom orchestration platform before completing candidate discovery and a bounded smoke test.
+- Each research activity must have a timebox and explicit exit criteria. Stop investigating a candidate when a critical requirement fails.
+- Validate on the actual target hardware; do not infer AMD GPU acceleration from NVIDIA/CUDA documentation.
+- No paid model-provider API, no manual copy/paste, and no unattended ChatGPT web-output extraction absent explicit authorization.
+- Only the project owner approves material changes to scope, architecture baseline, or acceptance criteria.
 
 ## Current next task
 
-G1.1 — inspect candidate repositories and verify that prior candidate descriptions match their actual source code and current maintenance/security posture.
-
-## G1 revised path after policy gate
-
-| ID | Priority | Task | Effort | Exit criteria |
-|---|---|---|---|---|
-| G1.4 | P0 | Identify first-party supported or explicitly authorized chat orchestration capabilities | M | At least one concrete permitted path documented, or conclude none is available without model API |
-| G1.5 | P1 | Evaluate self-hosted/local chat UI as a possible scope alternative | M | Cost, model quality, hardware, orchestration, and user impact documented; owner approval before changing objective |
-
-Do not run third-party browser extraction tests against consumer chat services unless provider-specific permission has been established.
+G1.2 — discover and compare ready-made local/self-hosted agent platforms that can run two autonomous role-configured agents on the target Windows 10 PC.
