@@ -74,3 +74,19 @@
 
 ### Next task
 - Verify n8n's local Ollama path and agent-to-agent semantics; compare with AgentLoop install/security/maturity. Select one candidate for a bounded smoke test.
+
+## 2026-12-08 — Client hardware independence constraint
+
+### Owner clarification
+- The owner rejected reliance on the current PC's resources for Ollama/model inference because ChatPair must also be usable from another, potentially weak PC.
+
+### Project impact
+- Added D-008: client hardware independence.
+- Clarified that the client must be lightweight and that model inference/coordinator services must be separated from the client.
+- The current workstation is optional development/benchmark hardware, not a required production host.
+- n8n remains a candidate component; Ollama is not approved as a client-local dependency. A dedicated/remote inference host may be researched, but hosting and recurring costs are not approved.
+
+### Not performed
+- No hosting provider selected or provisioned.
+- No model runtime installed or benchmarked.
+- No architecture baseline beyond the client/compute separation constraint has been selected.
