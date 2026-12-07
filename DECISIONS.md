@@ -70,3 +70,14 @@
 - **Consequences:** Compare owner-controlled hosting, rented compute, genuinely free hosted capacity, and hybrid deployment. Keep model inference off the lightweight client. Treat infrastructure rental as distinct from paid model-provider API usage.
 - **Approval boundary:** No paid hosting, recurring infrastructure charge, or provider selection is authorized by this decision. Verify terms, automated-use permission, quotas, uptime, privacy, and security before considering a free hosted service.
 - **Not yet decided:** Deployment host, coordinator location, inference location, provider, and acceptable recurring infrastructure budget.
+
+
+## D-010 — Preserve ordinary ChatGPT chats as the MVP endpoints
+
+- **Status:** Confirmed product baseline
+- **Date:** 2026-12-08
+- **Decision:** ChatPair's MVP coordinates two ordinary ChatGPT conversations: Chat A (Engineering Workflow) and Chat B (bounded customer/owner simulator). It is not a local/self-hosted model-agent platform.
+- **Requirements:** Autonomous message relay is mandatory; manual copy/paste is unacceptable; paid model-provider APIs are not approved.
+- **Rationale:** Replacing the two ChatGPT chats with Ollama/n8n agents or another local model stack changes the product premise and was not authorized by the owner.
+- **Consequences:** Revert local-agent orchestration as the active product direction. Keep prior local-agent research only as a clearly out-of-scope alternative branch. Focus the next phase on finding a documented/explicitly authorized ChatGPT chat-to-chat integration path.
+- **Constraint:** Do not use browser/UI automation that programmatically extracts ChatGPT Output unless an explicitly supported/authorized basis is established. Do not treat technical feasibility as permission.
