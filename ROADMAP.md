@@ -15,10 +15,8 @@ Replacing the ChatGPT chats with local/self-hosted models or generic autonomous 
 | G0.1 | P0 | Establish objective, roles, constraints, acceptance criteria | S | Two ordinary ChatGPT chats and autonomous relay are explicit baseline |
 | G1.1 | P0 | Review first-party ChatGPT capabilities | S | Supported features and gaps documented |
 | G1.2 | P0 | Establish whether an authorized chat-to-chat integration path exists | M | Conditional MCP Events path documented; current-plan and endpoint-mode gates made explicit |
-| G1.2a | P0 | Owner decision: retain ordinary Chat chats or approve Work chats + eligible workspace | XS | Explicit approval or rejection; no assumption or automatic scope change |
-| G1.3 | P1 | Validate MCP Events eligibility and intended-use boundary if approved | S | Two Work chats, custom MCP write tools, and MCP Events confirmed available and suitable |
-| G1.4 | P1 | Select/adapt minimum supported MCP server and coordinator | S | Smallest viable supported integration selected; no model-provider API |
-| G1.5 | P1 | Run a bounded integration smoke test | M | Two separate eligible ChatGPT chats exchange messages autonomously through the supported event/tool path |
+| G1.2a | P0 | Owner decision on Work/Business migration | XS | Closed — rejected by owner; see D-012 |
+| G1.3 | P0 | Research supported integration paths for ordinary Chat-mode chats only | M | Identify a documented/authorized way to deliver and receive messages autonomously without extracting ChatGPT Output; otherwise record blocker |
 | G1.6 | P1 | Design bounded message-routing protocol | S | Message envelope, turn accounting, completion, timeout, stop behavior defined |
 | G2.1 | P1 | Select minimum coordinator/client components | S | ADOPT / CONFIGURE / ADAPT / COMBINE / DEVELOP recommendation with evidence |
 | G3.1 | P1 | Configure MVP and transcript persistence | M | Separate chat roles, bounded routing, status, stop, and transcript demonstrated |
@@ -27,7 +25,7 @@ Replacing the ChatGPT chats with local/self-hosted models or generic autonomous 
 
 ## Execution rules
 
-- Preserve ordinary ChatGPT chats as the current endpoints unless the owner explicitly approves Work chats.
+- Preserve ordinary ChatGPT chats as the endpoints. Work chats and Business/Enterprise migration are rejected by D-012.
 - No manual message transfer and no paid model-provider API.
 - Do not use browser/UI automation that programmatically extracts ChatGPT Output unless explicitly authorized/supported.
 - A technical bridge or provider listing does not establish permission.
@@ -38,7 +36,7 @@ Replacing the ChatGPT chats with local/self-hosted models or generic autonomous 
 
 ## Current next task
 
-G1.2a — owner decision on the conditional MCP Events path. OpenAI documents event delivery into Work chats through a custom MCP app, but current published eligibility requires a Business or Enterprise/Edu workspace for full custom MCP write access. The current ChatGPT Go plan and ordinary Chat-mode endpoint requirement do not meet that documented path. Do not proceed to implementation unless the owner explicitly approves both Work chats and eligible workspace access.
+G1.3 — research only supported/authorized mechanisms that preserve two ordinary Chat-mode conversations. MCP Events / Work chats / Business workspace migration are rejected. Do not implement browser extraction or substitute local agents. Keep the hard requirements intact.
 
 ## Deployment note
 
