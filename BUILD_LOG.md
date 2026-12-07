@@ -111,3 +111,21 @@
 
 ### Verification
 - Updated repository files were fetched again after writing. No code or runtime tests were performed.
+
+## 2026-12-08 — G1.3 follow-up: exact-fit relay candidate
+
+### Candidate reviewed
+- R-13: https://github.com/yunyizhang2202/two-chat-relay
+
+### Findings
+- Purpose-built Chrome extension for autonomous relay between two selected existing ChatGPT conversations; no model API key or third-party relay server.
+- Source inspection confirms assistant-output extraction from ChatGPT DOM and message submission through the ChatGPT page composer.
+- README reports 63 logical regression tests passed, but explicitly cautions that simulated tests do not establish long-term live ChatGPT compatibility. No Windows 10 or live ChatGPT test was performed.
+- README itself warns that automatic extraction may conflict with OpenAI terms.
+- Current OpenAI Terms prohibit automatic/programmatic extraction of data or Output.
+
+### Disposition
+- R-13 is the closest technical match found, but rejected for current use absent explicit authorization.
+- Clarified that R-01 and R-02 are not known to be nonfunctional; neither was installed or run on the owner's Windows 10 environment. Their rejection is about the extraction method, not a demonstrated runtime failure.
+- No candidate installed or executed; no credentials, tokens, or browser sessions accessed.
+- No product scope or acceptance criteria changed.
