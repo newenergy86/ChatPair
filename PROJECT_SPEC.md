@@ -106,3 +106,13 @@ May independently inspect evidence, requirements, reasoning, and results. It mus
 ## 10. Change control
 
 Changes to the objective, scope, constraints, architecture baseline, or acceptance criteria require explicit project-owner approval. Clarifications that do not alter the baseline may be recorded as routine updates with rationale.
+
+## 11. Client hardware independence
+
+The ChatPair client must be lightweight and must not require local model inference. The user must be able to access and operate ChatPair from another PC, including a low-spec machine.
+
+Model inference and orchestration must be deployable separately from the client. A dedicated owner-controlled host or another remote inference arrangement may be evaluated, but no paid service or recurring cost is approved by this requirement alone.
+
+The previously recorded Xeon E5-2670 v3 / 16 GB / RX 6600 workstation is optional development or benchmark hardware, not a required runtime host. Do not make the product architecture dependent on it.
+
+Open deployment question: identify a reliable, affordable compute host that satisfies the no-paid-model-provider-API constraint and remains accessible from lightweight clients.
