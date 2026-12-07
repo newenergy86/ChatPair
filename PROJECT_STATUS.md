@@ -57,3 +57,11 @@ G1.1 — inspect the candidate repositories and verify their implementation and 
 - **Decision:** Do not install or run either candidate for unattended ChatGPT response extraction absent explicit authorization. A local bridge does not remove the terms restriction. Do not try alternative extraction mechanisms such as clipboard, screenshots/OCR, or accessibility tree as a workaround.
 - R-01 and R-02 are rejected for the ChatGPT MVP under the current published terms. No runtime tests will be conducted for that use case.
 - Next: investigate an explicitly authorized integration or alternative provider whose terms permit automated chat interaction. Human-mediated transfer is a fallback for testing dialogue protocol only, not the unattended MVP.
+
+
+## Provider screening update (2026-12-07)
+
+- Confirmed the Europe Terms of Use apply to EEA residents and expressly prohibit automatic/programmatic extraction of data or Output. Source: https://openai.com/policies/eu-terms-of-use/ (updated 2026-01-16).
+- Initial alternative-provider screening also found material restrictions: Qwen Studio prohibits automated interaction/extraction; DeepSeek prohibits copying content through automatic setups; Google restricts automated access where it violates page machine-readable instructions. Gemini first-party browser tasks do not automatically authorize third-party browser bridges.
+- Therefore, switching the provider inside Browser AI Bridge is not an adequate solution by itself.
+- Current research direction: investigate officially supported first-party agent/task workflows and explicitly authorized integrations. A local/self-hosted chat UI is a possible alternative only if the owner agrees to changing the premise from hosted ChatGPT chats.
