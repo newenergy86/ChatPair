@@ -23,3 +23,27 @@
 
 ### Next task
 - G1.1: verify candidate repositories, licenses, maintenance, source implementation, session/security model, and Windows 10 setup effort.
+
+## 2026-12-07 — G1 preliminary candidate inspection
+
+### Sources inspected
+- GitHub repository metadata and recursive source trees for OLmatter/chatgpt-bridge and jeffrey-nz/browser-ai-bridge.
+- Current README pages for both repositories.
+- OpenAI Terms of Use, effective 2026-01-01.
+
+### Evidence established
+- R-01 is a public MIT-licensed Python/Tampermonkey bridge specifically designed for multiple logged-in ChatGPT tabs, with local page enumeration, snapshot, send, and send-and-wait API paths documented.
+- R-02 is a public MIT-licensed Node.js/Playwright/CDP bridge for multiple AI web providers, with recent repository activity and Node.js >=20 / Chrome requirements documented.
+- R-01 appears the quickest direct candidate for two ChatGPT chats; R-02 appears more actively maintained and broader but needs proof of two distinct persistent ChatGPT sessions.
+- OpenAI Terms of Use effective 2026-01-01 prohibit automatic/programmatic extraction of Output and circumvention of restrictions. This raises a potentially disqualifying policy issue for reading ChatGPT replies automatically.
+
+### Not performed
+- No repository cloned or installed.
+- No code executed.
+- No browser session opened or inspected.
+- No Windows 10 compatibility test.
+- No security audit or terms/legal determination.
+- No adoption decision.
+
+### Next action
+- Read relevant implementation files and examine the exact browser data path and policy risk. Do not perform live automated ChatGPT output extraction unless a permitted path is established.
