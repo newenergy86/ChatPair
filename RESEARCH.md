@@ -417,3 +417,24 @@ while preserving the current Go-plan / no-paid-model-API constraints.
 GPT Actions and Apps can make a conversation call external tools, but that is not equivalent to a supported external trigger into another ordinary chat. ChatKit and Workspace Agents change the endpoint product. MCP Events changes the endpoint mode to Work and is rejected by D-012.
 
 **Disposition:** R-12 — **NO FIT for the current MVP**. Keep the product blocked pending a new first-party feature, an explicitly authorized integration path for ordinary Chat-mode chats, or a separately owner-approved change to constraints. Do not build a speculative relay around unsupported behavior.
+
+## R-13 — Two-Chat Relay source review (2026-12-08)
+
+- Repository: https://github.com/yunyizhang2202/two-chat-relay
+- Direct product fit: unusually high. A local Chrome Manifest V3 extension explicitly selects two existing ChatGPT conversations and relays messages A ↔ B. It advertises autonomous relay counts, delivery checks, stop-on-uncertain-delivery, and no model API key or third-party relay server.
+- Project metadata at review: public MIT repository; 23 commits; 0 stars and 0 forks; v1.0.0 baseline. README reports 63 logical regression tests passing in the packaging environment.
+- Source inspected: `content.js` and repository README. The extension reads user/assistant messages from ChatGPT DOM selectors (including `[data-message-author-role]`, `[data-markdown-text-style="assistant-message"]`, and related role-bearing page elements), detects response completion, inserts text into the ChatGPT composer, and activates the Send control. The relay therefore automatically extracts ChatGPT Output from the page and programmatically sends it to the other chat.
+- The project's own README explicitly warns that automatic extraction of ChatGPT output may conflict with OpenAI's applicable terms. It also says simulated tests do not guarantee long-term real-site reliability; background tabs may freeze/discard and ChatGPT DOM changes may break the extension.
+- The reported 63 passing tests are logical regression tests; no evidence in the reviewed README establishes a live end-to-end test against the current ChatGPT service or Windows 10.
+- OpenAI Terms of Use effective 2026-01-01 prohibit automatically or programmatically extracting data or Output. Official source: https://openai.com/policies/terms-of-use/ . A technically direct match does not establish authorization.
+- **Disposition: REJECT for current ChatPair ChatGPT endpoints absent explicit authorization.** Do not install/run it as a live ChatGPT relay, and do not treat it as an approved workaround. It is the closest technical match found so far, not a compliant/approved solution.
+
+### Updated assessment of earlier R-01 and R-02
+- R-01 (OLmatter/chatgpt-bridge) and R-02 (browser-ai-bridge) are not established as broken. Their published designs do implement browser-based message sending and reply retrieval; R-01 explicitly supports multiple logged-in ChatGPT tabs, while R-02 drives authenticated provider tabs through a local REST API.
+- Neither was installed or run on the owner's Windows 10 environment, so their runtime reliability there remains unverified. Their rejection is based on the automated ChatGPT Output extraction method, not a finding that the software does not work.
+- R-02's repository remains active and supports multiple session IDs; this does not change the same policy gate.
+
+### Search outcome
+- R-13 is a stronger direct technical fit than R-01/R-02 because it is purpose-built for exactly two ChatGPT tabs and includes a relay state machine.
+- It still uses the same prohibited/unapproved automatic extraction mechanism. No newly found candidate clears both the product-fit and authorization gates.
+- Continue only if a new first-party feature or explicit written authorization appears. Do not spend implementation time on another UI/DOM/clipboard/API-endpoint extraction variant.
