@@ -122,3 +122,36 @@ No ADOPT / CONFIGURE / ADAPT / COMBINE / DEVELOP outcome has been selected. Cand
 ### G1 result
 - The key technical question is answered: both leading candidates can bridge chats, but both do so by programmatically extracting ChatGPT Output.
 - The key policy gate is currently blocking. The fastest responsible path is to stop ChatGPT bridge implementation and investigate explicitly authorized alternatives rather than spend time installing software that cannot be used for the intended purpose.
+
+
+## Provider-policy screening — initial alternatives (2026-12-07)
+
+The first screening does not identify a safe substitute yet. Browser-AI-Bridge's support for a provider is only a technical claim; it is not evidence that automated UI extraction is permitted.
+
+### OpenAI / ChatGPT — confirmed blocker for current plan
+- Official Europe Terms of Use apply to EEA residents and were updated 2026-01-16.
+- They prohibit automatically or programmatically extracting data or Output, and separately prohibit interference, circumventing restrictions, or bypassing protective/safety measures.
+- Official EEA terms: https://openai.com/policies/eu-terms-of-use/ (lines 24-27 establish scope; lines 57-71 contain the relevant restrictions).
+- This confirms the earlier policy gate applies to the user's EEA account context. This is a reading of published terms, not legal advice; request written clarification for any proposed exception.
+
+### Google / Gemini — no permission established
+- Current Google Terms of Service (effective July 30, 2026) prohibit using automated means to access content from Google services where this violates machine-readable instructions on the pages (e.g. robots.txt).
+- Official terms: https://policies.google.com/terms?hl=en-BE
+- Gemini's own official help documents browser-based agent tasks / Chrome auto browse as a first-party supported user-directed feature, with confirmation and supervision. This is not a public permission for third-party tools to scrape or automate the Gemini web app.
+- Official Gemini task help: https://support.google.com/gemini/answer/17094507?hl=en
+- Conclusion: third-party browser bridge use is unresolved. Do not select Gemini as a bridge provider without checking the actual app path's machine-readable instructions and obtaining clear permission where uncertain.
+
+### Qwen — unsuitable for third-party browser bridge on current published terms
+- Qwen Studio Terms of Service last updated 2026-05-19 expressly prohibit automated interaction with, extraction or download of information/data/content/Outputs from the Services, including use of scripts, software, tools, or agents.
+- Official terms: https://qwen.ai/termsservice
+- Conclusion: do not use Qwen Studio with a third-party browser extraction bridge unless Qwen gives explicit written permission.
+
+### DeepSeek — unsuitable for third-party browser bridge on current published terms
+- DeepSeek Terms of Use last updated 2026-03-27 prohibit capturing/copying service content by any means, including robots, spiders, and other automatic setups.
+- Official terms: https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html
+- Conclusion: do not use DeepSeek web with a third-party browser extraction bridge unless DeepSeek gives explicit written permission.
+
+### Current direction
+- Do not assume that swapping ChatGPT for another consumer web chat solves the problem. Initial screening shows multiple providers explicitly prohibit automated extraction/copying or restrict automated access.
+- The next research focus should be **first-party supported agent/task features or explicitly authorized integration paths**, not a wider list of browser scrapers.
+- A local/self-hosted chat UI may be a technically viable route if the model and UI license permit automation; however, this changes the product premise (it is no longer two hosted ChatGPT chats) and requires owner approval before changing the project objective.
