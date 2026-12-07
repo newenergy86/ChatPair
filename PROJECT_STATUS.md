@@ -65,3 +65,14 @@ G1.1 — inspect the candidate repositories and verify their implementation and 
 - Initial alternative-provider screening also found material restrictions: Qwen Studio prohibits automated interaction/extraction; DeepSeek prohibits copying content through automatic setups; Google restricts automated access where it violates page machine-readable instructions. Gemini first-party browser tasks do not automatically authorize third-party browser bridges.
 - Therefore, switching the provider inside Browser AI Bridge is not an adequate solution by itself.
 - Current research direction: investigate officially supported first-party agent/task workflows and explicitly authorized integrations. A local/self-hosted chat UI is a possible alternative only if the owner agrees to changing the premise from hosted ChatGPT chats.
+
+
+## First-party capability review (2026-12-07)
+
+- New ChatGPT group chats were retired for new creation/joining on 2026-07-09.
+- Shared Projects support separate chats and branching, not synchronous co-authoring in one chat.
+- Scheduled Tasks do not provide a trigger on another ChatGPT chat's response; event triggers are limited to supported connected apps.
+- Workspace Agents and Team Tasks are documented for Business/Enterprise workspaces and are not a confirmed personal consumer chat-pair capability.
+- Current first-party consumer features reviewed do not provide the requested autonomous relay between two separate ChatGPT chats.
+- Combined with the Terms of Use restriction on programmatic Output extraction, the original ChatGPT-only, no-model-API autonomous MVP has no confirmed permitted implementation path at this time.
+- **Owner decision required before changing project premise:** (A) retain ChatGPT chats and accept a human-mediated handoff (not autonomous MVP), or (B) retain autonomy/no paid model API and evaluate local/self-hosted chat agents, or (C) obtain an explicitly authorized integration/exception.
