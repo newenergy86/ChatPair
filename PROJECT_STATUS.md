@@ -1,78 +1,58 @@
 # ChatPair — Project Status
 
 **Last updated:** 2026-12-07  
-**Lifecycle:** G0 — Initiation  
+**Lifecycle:** G1 — Solution research  
 **Overall status:** In progress
 
 ## Verified state
 
-- Private repository exists and was confirmed empty before initialization.
-- Engineering Workflow and Skill Pack sources were accessible through the connected GitHub integration.
-- Both source packages reported version 0.1.0-draft.
-- Initial objective and acceptance criteria have been drafted.
+- Private repository exists and project documentation is initialized.
+- Engineering Workflow and Engineering-Workflow-Skill are the canonical process sources.
+- Two browser-bridge candidates were inspected at source level; neither is approved for unattended ChatGPT Output extraction under the currently published terms.
+- Current first-party consumer ChatGPT capabilities reviewed do not provide a supported autonomous relay between two separate chats.
+
+## Owner direction — confirmed 2026-12-07
+
+The owner has confirmed that **manual copy/paste is unacceptable** and that ChatPair must provide autonomous agent-to-agent message exchange.
+
+The project will therefore proceed along the autonomy-first direction:
+- preserve the two-agent workflow and role model;
+- do not require paid model-provider APIs;
+- evaluate local/self-hosted model runtimes and ready-made agent orchestration platforms;
+- prioritize adoption/configuration/adaptation of existing solutions;
+- write custom coordinator code only where a documented gap remains.
+
+This is a direction decision, not approval of a particular framework, model, UI, or architecture. Those remain subject to evidence and owner review where the baseline changes materially.
 
 ## Current baseline
 
-- Initial scenario: two ChatGPT web sessions.
-- Agent A: follows Engineering Workflow.
-- Agent B: simulates the customer/owner only within explicitly delegated requirements and authority.
-- No model-provider API.
-- Windows 10 is the first test environment; portability is desirable.
-- A third independent reviewer is a future extension, not MVP scope.
-- Candidate solution and implementation architecture are not yet approved.
+- MVP: two autonomous agents, A (Engineering Workflow executor) and B (customer/owner simulator with explicitly bounded authority).
+- No manual message transfer.
+- No paid model-provider API. A local inference endpoint/API is acceptable; it must not incur per-request hosted model charges.
+- Local/self-hosted inference and orchestration are the primary research path.
+- Initial validation environment: Windows 10 desktop; portability remains desirable.
+- Third independent reviewer remains a later extension, outside MVP.
+- Reuse existing solutions; avoid building a platform from scratch.
+- ChatGPT web UI automation is not an implementation path unless an explicitly authorized integration is established.
 
-## Open items
+## Hardware constraint for feasibility checks
 
-- Owner review/approval of G0 documents.
-- Candidate validation (G1.1–G1.2).
-- Exact browser/profile and bridge selection.
-- Operational limits for web UI automation.
-- Handoff and completion protocol.
+The known target PC configuration is Intel Xeon E5-2670 v3, 16 GB RAM, and AMD Radeon RX 6600. Candidate models and runtimes must be assessed against this actual hardware, including Windows support, AMD acceleration support, memory use, and practical tokens/second. Do not assume CUDA or NVIDIA support.
+
+## Completed G1 findings
+
+- R-01 (OLmatter/chatgpt-bridge) and R-02 (jeffrey-nz/browser-ai-bridge) technically automate browser chats but programmatically extract ChatGPT Output. They are rejected for that ChatGPT use case under current published terms; no installation or runtime tests were performed.
+- Initial Qwen Studio and DeepSeek terms screening also found explicit restrictions on automated interaction/extraction. Google/Gemini third-party automation permission was not established.
+- Consumer ChatGPT first-party capabilities reviewed do not supply the required autonomous two-chat relay.
+- These findings rule out simply swapping providers inside an unapproved browser scraper. Local/self-hosted models and platforms must be researched on their own licenses and supported interfaces.
 
 ## Next action
 
-G1.1 — inspect the candidate repositories and verify their implementation and safety claims. Do not implement custom code before the candidate comparison is complete.
+**G1.5 — local/self-hosted solution discovery and shortlist.** Find mature ready-made platforms that can run two role-configured agents against local models, pass messages autonomously, bound turns, preserve transcripts, and run on the target Windows 10 hardware. Compare install effort and actual hardware feasibility before selecting a candidate.
 
 ## Verification record
 
-- Repository existence/access: verified via GitHub integration.
-- Empty initial contents: verified by contents endpoint returning 404 "repository is empty".
-- G0 documentation commit: see repository history after creation.
-- Runtime tests: not performed.
-
-## G1 preliminary findings (2026-12-07)
-
-- R-01 (OLmatter/chatgpt-bridge) is verified as a public MIT/Python project with a narrow multiple-ChatGPT-tab bridge, Tampermonkey userscript, and local monitor. It is the most direct technical candidate for a two-ChatGPT-tab pilot.
-- R-02 (jeffrey-nz/browser-ai-bridge) is verified as a public MIT/Node.js project with recent activity, Playwright/CDP browser control, and multiple providers. Its ability to maintain and route two distinct ChatGPT conversations still requires source validation.
-- Neither candidate has been installed or runtime-tested.
-- Critical policy risk identified: OpenAI Terms of Use effective 2026-01-01 prohibit automatic/programmatic extraction of service data/output and circumvention of restrictions. This may block the exact ChatGPT response-reading design. Do not proceed to unattended extraction without a sound permission/policy assessment.
-- Next: review relevant source files and terms/policy implications, then decide whether a limited compliant smoke test is permissible. If not, stop/redirect rather than building around disallowed extraction.
-
-
-## G1 source-level decision (2026-12-07)
-
-- Source inspection confirmed R-01 reads ChatGPT messages from DOM and returns them via local HTTP API.
-- Source inspection confirmed R-02 reads ChatGPT Output through a page-context conversation API, clipboard/Copy button, and DOM fallback; it also exposes session HTML and arbitrary page-evaluation routes.
-- Current OpenAI Terms of Use effective 2026-01-01 prohibit automatically or programmatically extracting data or Output. The official page states EEA users are governed by the linked regional terms; the EEA terms surfaced by the official source contain the same restriction.
-- **Decision:** Do not install or run either candidate for unattended ChatGPT response extraction absent explicit authorization. A local bridge does not remove the terms restriction. Do not try alternative extraction mechanisms such as clipboard, screenshots/OCR, or accessibility tree as a workaround.
-- R-01 and R-02 are rejected for the ChatGPT MVP under the current published terms. No runtime tests will be conducted for that use case.
-- Next: investigate an explicitly authorized integration or alternative provider whose terms permit automated chat interaction. Human-mediated transfer is a fallback for testing dialogue protocol only, not the unattended MVP.
-
-
-## Provider screening update (2026-12-07)
-
-- Confirmed the Europe Terms of Use apply to EEA residents and expressly prohibit automatic/programmatic extraction of data or Output. Source: https://openai.com/policies/eu-terms-of-use/ (updated 2026-01-16).
-- Initial alternative-provider screening also found material restrictions: Qwen Studio prohibits automated interaction/extraction; DeepSeek prohibits copying content through automatic setups; Google restricts automated access where it violates page machine-readable instructions. Gemini first-party browser tasks do not automatically authorize third-party browser bridges.
-- Therefore, switching the provider inside Browser AI Bridge is not an adequate solution by itself.
-- Current research direction: investigate officially supported first-party agent/task workflows and explicitly authorized integrations. A local/self-hosted chat UI is a possible alternative only if the owner agrees to changing the premise from hosted ChatGPT chats.
-
-
-## First-party capability review (2026-12-07)
-
-- New ChatGPT group chats were retired for new creation/joining on 2026-07-09.
-- Shared Projects support separate chats and branching, not synchronous co-authoring in one chat.
-- Scheduled Tasks do not provide a trigger on another ChatGPT chat's response; event triggers are limited to supported connected apps.
-- Workspace Agents and Team Tasks are documented for Business/Enterprise workspaces and are not a confirmed personal consumer chat-pair capability.
-- Current first-party consumer features reviewed do not provide the requested autonomous relay between two separate ChatGPT chats.
-- Combined with the Terms of Use restriction on programmatic Output extraction, the original ChatGPT-only, no-model-API autonomous MVP has no confirmed permitted implementation path at this time.
-- **Owner decision required before changing project premise:** (A) retain ChatGPT chats and accept a human-mediated handoff (not autonomous MVP), or (B) retain autonomy/no paid model API and evaluate local/self-hosted chat agents, or (C) obtain an explicitly authorized integration/exception.
+- Repository and documentation access: verified via GitHub integration.
+- Candidate source inspections: completed for the files recorded in RESEARCH.md.
+- Runtime tests, model benchmarks, Windows installation tests: not performed.
+- No credentials or session tokens were inspected or exported.
