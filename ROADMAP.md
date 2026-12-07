@@ -28,3 +28,12 @@
 ## Current next task
 
 G1.1 — inspect candidate repositories and verify that prior candidate descriptions match their actual source code and current maintenance/security posture.
+
+## G1 revised path after policy gate
+
+| ID | Priority | Task | Effort | Exit criteria |
+|---|---|---|---|---|
+| G1.4 | P0 | Identify first-party supported or explicitly authorized chat orchestration capabilities | M | At least one concrete permitted path documented, or conclude none is available without model API |
+| G1.5 | P1 | Evaluate self-hosted/local chat UI as a possible scope alternative | M | Cost, model quality, hardware, orchestration, and user impact documented; owner approval before changing objective |
+
+Do not run third-party browser extraction tests against consumer chat services unless provider-specific permission has been established.
