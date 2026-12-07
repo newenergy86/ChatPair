@@ -94,3 +94,16 @@ No implementation approach is approved until the candidate comparison records:
 - security model and network exposure;
 - bounded smoke-test result;
 - adoption recommendation (ADOPT / CONFIGURE / ADAPT / COMBINE / DEVELOP).
+
+## 9. Client / compute separation
+
+The user's workstation is a client device, not the assumed inference host. ChatPair must remain usable from low-spec PCs.
+
+Logical deployment should separate:
+- **Client:** lightweight browser or desktop interface for starting runs, monitoring status, reviewing transcripts, and stopping work.
+- **Coordinator / orchestration service:** maintains agent sessions, routing, turn limits, persistence, and run state on a host independent of the client.
+- **Inference service:** serves the selected model(s) to the coordinator over a private/secured interface. It may run on the same host as the coordinator or on a separate compute host.
+
+The current Xeon/RX 6600 PC may be used for development or optional inference experiments, but it is not a mandatory deployment target. Do not require Ollama or another model runtime to be installed on every client PC.
+
+Deployment location, hosting cost, uptime, network security, and ownership of the compute host remain open decisions. A hosted model-provider API with per-request charges is still outside the approved constraints.
