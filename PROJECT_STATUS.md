@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-09  
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1, C1.2, C2.1, C2.2, C3.1, C3.2 and C4.1 implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1, C1.2, C2.1, C2.2, C3.1, C3.2, C4.1 and C4.2 implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective вЂ” owner-confirmed
 
@@ -102,6 +102,20 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Windows 10 / Python 3.14.6 verification: **70 pytest tests passed**; compileall and diff checks passed.
 - Implemented on branch `c4.1-state-turn-controller`; `main` remains unchanged.
 
+## C4.2 Configurable Workflow Engine status
+
+- Added migration 007 with per-run workflow stages, tasks, acceptance criteria, stage inputs and evidence records. Composite foreign keys keep every record within its project/run/task scope.
+- Added `WorkflowEngine`, `WorkflowRepository` and typed workflow models. A workflow is configured once before run execution and is persisted independently for each run.
+- Stages define an objective, required input keys, ordered tasks, an optional owner-approval gate and an allowed next-stage transition. The MVP progression is sequential; arbitrary branching and parallel stages are not implemented.
+- Tasks can be assigned only to enabled project participants with the Engineer execution capability. Runtime task execution and evidence submission are checked through the existing PermissionManager; Customer cannot execute engineering tasks.
+- Required stage inputs must be recorded before a task can start. Tasks move through READY, IN_PROGRESS, REWORK and COMPLETED states.
+- Every task must define at least one required acceptance criterion. Evidence is stored with submitter, type, content and timestamps; only the trusted human-owner context can verify or reject it. A task completes only when all required criteria have verified evidence.
+- Rejected evidence returns a task to REWORK. The owner can also return a completed task for rework; previous verified evidence is marked SUPERSEDED, preserving provenance.
+- Stages advance only when all tasks are complete. Optional owner approval is routed through the existing C3.2 HUMAN_REQUIRED decision queue. Rejection pauses the run and allows an explicit rework/reapproval cycle. If other decisions keep the run gated, approved stage finalization waits until the run is RUNNING again.
+- Final stage completion moves the run to COMPLETED. Workflow state changes and their audit events are transactional; events record participant or human-owner actor provenance where applicable.
+- Windows 10 / Python 3.14.6 verification: **94 pytest tests passed**; compileall and diff checks passed.
+- Implemented on branch `c4.2-workflow-engine`; `main` remains unchanged.
+
 ## Next action
 
-**C4.2 - Configurable Workflow Engine:** implement workflow stages, task assignment and acceptance-criteria-controlled progression.
+**C5.1 - Project Memory, History Manager and Audit Log:** persist curated project context, provenance, transcript retrieval and audit continuity.

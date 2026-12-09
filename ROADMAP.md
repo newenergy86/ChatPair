@@ -29,7 +29,7 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 | C3.1 | P1 | Implement Role Manager and Permission Manager | **COMPLETE** - role and delegated-authority tests pass (36 total) |
 | C3.2 | P1 | Implement HUMAN_REQUIRED decision queue | **COMPLETE** - requests persist, runs gate safely, owner decisions resolve and one-time approvals are consumed |
 | C4.1 | P1 | Implement State Manager and Turn Controller | **COMPLETE** - transactional state transitions, bounded handoffs, response/run deadlines, cycle detection and restart recovery verified |
-| C4.2 | P1 | Implement configurable Workflow Engine | Stage progression is controlled by acceptance criteria |
+| C4.2 | P1 | Implement configurable Workflow Engine | **COMPLETE** - per-run stages, assigned tasks, required inputs, verified evidence, rework and owner approval gates tested |
 | C5.1 | P1 | Implement Project Memory, History Manager and Audit Log | Provenance, transcript and restart tests pass |
 | C6.1 | P2 | Add minimal local control API/UI | User can configure and operate a mock run |
 | C7.1 | P0 | Verify adapter contract and integration readiness | Contract tests pass; no live provider integration until policy gate clears |
@@ -51,6 +51,6 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 
 ## Current next task
 
-**C4.2 - Configurable Workflow Engine:** implement workflow stages, task assignment and acceptance-criteria-controlled progression.
+**C5.1 - Project Memory, History Manager and Audit Log:** persist curated project context, provenance, transcript retrieval and audit continuity.
 
 G1.3 may continue as a separate, bounded research task. It does not authorize live browser automation and must not block mock-based Core development.

@@ -587,3 +587,18 @@ Do not adopt its Bash Runner, Shell Guard, arbitrary command execution, or AI ap
 - Restart recovery converts any `SENDING` message to `DELIVERY_UNKNOWN` and pauses active `INITIALIZING`/`RUNNING` runs. Queued messages remain queued and are not dispatched until explicit owner resume. `HUMAN_REQUIRED` runs are not altered.
 - Recovery never retries an ambiguous message. Manual reconciliation is required before any later delivery decision.
 - The current `human_owner` actor marker is an internal trusted-principal contract, not authentication; C6 must bind it to actual local owner authentication.
+
+
+## 21. C4.2 Configurable Workflow Engine implementation notes
+
+- A workflow definition is configured once per run while the run is `CREATED` or `INITIALIZING`. Definitions and execution state are stored in SQLite and do not share stage state across separate runs.
+- A stage stores its key/name/objective, required input keys, ordered tasks, optional owner-approval gate and allowed next-stage key. The current MVP is sequential: each stage may allow only the immediately following stage. Branching, parallel stages and a visual workflow editor are deferred.
+- Required stage inputs are persisted with their submitter and provenance. Tasks cannot start until every declared input has been supplied.
+- Tasks may be assigned only to enabled project participants with the `task.execute_in_scope` role capability. PermissionManager is consulted at runtime; the Customer role cannot execute engineering tasks or submit engineering evidence.
+- Each task must define at least one required acceptance criterion. Evidence records preserve submitter, evidence type, content, status, verification note and timestamps. Supported evidence types are text, test result, commit reference, file reference and URL; ChatPair does not fetch or execute evidence references.
+- Evidence remains `SUBMITTED` until the trusted human-owner context verifies or rejects it. A task becomes `COMPLETED` only when every required criterion has at least one `VERIFIED` evidence record. Missing or unverified evidence blocks stage progression.
+- Rejected evidence moves a task to `REWORK`. The owner may return a completed task for rework; its previous verified evidence becomes `SUPERSEDED`, not deleted. A new evidence cycle is then required.
+- A stage advances only when every task is complete. If owner approval is required, the engine creates a C3.2 human-decision request with action `workflow.stage.complete` and scope equal to the stage key. The `HUMAN_REQUIRED` gate cannot be bypassed.
+- Approval rejection leaves the run `PAUSED` and the stage active for explicit rework/reapproval. Each approval attempt has a distinct idempotency key. If other pending decisions or a pre-existing pause keep the run gated/paused after approval, the stage remains `AWAITING_APPROVAL`; after the owner resolves other gates and explicitly resumes the run, `finalize_approved_stage` completes the stage.
+- The final stage transitions the run to `COMPLETED`. Workflow writes and their audit events are transactional. Actor provenance is recorded for participant task actions and human-owner evidence decisions.
+- Owner identity is currently represented by the same trusted-principal marker used in C3.2/C3.1. This is not authentication; C6 must bind it to actual local owner authentication before exposing these operations through the local API/UI.

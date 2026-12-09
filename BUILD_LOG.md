@@ -338,3 +338,32 @@
 
 ### Next task
 - C4.2 - implement the configurable Workflow Engine with stage/task tracking and acceptance-criteria-controlled progression.
+
+
+## 2026-12-09 - C4.2 Configurable Workflow Engine
+
+### Implemented
+- Added migration `007_workflow_engine.sql` with per-run workflow stages, tasks, acceptance criteria, required stage inputs and evidence records. Composite foreign keys enforce project/run/task scope.
+- Added workflow models, repository and `WorkflowEngine` service. Workflow definitions are configured once before run execution and persist per run.
+- Stages define objective, required inputs, ordered tasks, an optional owner-approval gate and the allowed next-stage key. MVP progression is sequential; branching and parallel execution remain deferred.
+- Tasks support optional Engineer assignment. Runtime task execution and evidence submission use the existing PermissionManager capability check; Customer cannot execute engineering tasks.
+- Required stage inputs must be supplied before tasks start. Every task must define at least one required acceptance criterion.
+- Evidence is persisted with submitter, type, content, verification status, reviewer and timestamps. Only the trusted human-owner context may verify evidence. A task completes only when all required criteria have verified evidence.
+- Rejected evidence returns a task to REWORK. Owner-requested rework supersedes prior verified evidence without deleting its history.
+- Stage progression is blocked until every task is complete. Optional stage approval uses the C3.2 HUMAN_REQUIRED queue; rejection pauses the run and supports a later rework/reapproval attempt. Approval waits if another decision gate or pause remains active.
+- Final stage completion transitions the run to COMPLETED. Workflow state changes and audit events are committed transactionally.
+- Added tests for workflow persistence, required inputs, role enforcement, evidence verification, missing criteria, rework, approval/rejection, idempotency, multi-decision gating, paused-run behavior, final run completion, migration and audit rollback.
+
+### Verification
+- Windows 10 / Python 3.14.6: **94 pytest tests passed**.
+- `compileall` passed; `git diff --check` passed.
+- Existing C1-C4.1 tests continue to pass.
+
+### Scope / branch
+- Implemented on branch `c4.2-workflow-engine`, based on `c4.1-state-turn-controller`.
+- `main` remains unchanged.
+- Mock adapters only; no live provider integration, browser automation, paid API or local LLM used.
+- Human-owner identity remains a trusted-principal placeholder; local authentication binding is deferred to C6.
+
+### Next task
+- C5.1 - implement Project Memory, History Manager and Audit Log with provenance and restart-safe retrieval.

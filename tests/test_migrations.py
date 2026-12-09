@@ -14,5 +14,5 @@ def test_migrations_are_idempotent(tmp_path):
             "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projects'"
         ).fetchall()
 
-    assert [row[0] for row in versions] == ["001", "002", "003", "004", "005", "006"]
+    assert [row[0] for row in versions] == ["001", "002", "003", "004", "005", "006", "007"]
     assert len(tables) == 1
