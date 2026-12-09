@@ -1,0 +1,549 @@
+# ChatPair Core — Technical Specification
+
+**Document:** CORE_SPEC.md  
+**Version:** 0.1  
+**Status:** Approved for Core design and mock-adapter implementation  
+**Product baseline:** `PROJECT_SPEC.md` and decisions D-010 / D-012  
+**Target environment:** Windows 10 first; portable Python implementation where practical
+
+## 1. Purpose
+
+Define the implementation requirements for ChatPair's local coordination core.
+
+ChatPair Core coordinates the two ordinary ChatGPT conversations defined in `PROJECT_SPEC.md`:
+
+- **Chat A — Engineer:** follows the Engineering Workflow and performs bounded engineering work.
+- **Chat B — Customer:** simulates the project owner/customer only within the source brief and explicitly delegated authority.
+
+A third independent Reviewer is a future extension and is not part of the MVP.
+
+This document specifies the coordinator, not a replacement model runtime. It does not change the product endpoints, the no-paid-model-API constraint, or the requirement for autonomous message exchange without manual copy/paste.
+
+## 2. Scope and hard constraints
+
+### 2.1 In scope
+
+- A Python coordinator with a clear internal module boundary.
+- Persistent project/run/message state in SQLite.
+- Bounded message routing and turn control.
+- Role configuration and explicit delegated permissions.
+- Workflow stage/task tracking.
+- Project memory, transcript, and audit history.
+- Failure handling, safe stop, and restart recovery.
+- A provider-neutral adapter contract, initially exercised only with deterministic test adapters.
+- A lightweight local control interface/API.
+
+### 2.2 Out of scope
+
+- Local LLMs, Ollama, model hosting, or model inference.
+- Paid model-provider APIs.
+- Manual copy/paste as an operating mode.
+- ChatGPT Work, Business, Enterprise/Edu, or MCP Events migration (rejected by D-012).
+- Browser DOM scraping, hidden endpoints, clipboard/accessibility extraction, screenshots/OCR, or equivalent programmatic extraction of ChatGPT Output without explicit authorization.
+- CAPTCHA, authentication, rate-limit, access-control, or platform-safeguard bypass.
+- Shell Runner, arbitrary OS command execution, autonomous downloads, or other external actions from chat output.
+- A general-purpose visual workflow builder.
+- Third participant in the MVP.
+
+**Integration gate:** Core development and testing must use mock/test adapters until an integration method for ordinary Chat-mode chats is explicitly supported or authorized. Technical feasibility is not permission. Passing mock tests does not establish live ChatGPT compatibility or authorization.
+
+## 3. Architecture
+
+### 3.1 Logical architecture
+
+```text
+             Local Control UI / API
+                       |
+                       v
+                ChatPair Core
+       +--------------------------------+
+       | Workflow Engine                |
+       | Role & Permission Manager      |
+       | Turn Controller                |
+       | Message Router / Queue         |
+       | State Manager                  |
+       | Project Memory                 |
+       | History & Audit                |
+       | Adapter Manager                |
+       +--------------------------------+
+                 |             |
+           Adapter A      Adapter B
+                 |             |
+           ChatGPT A      ChatGPT B
+          Engineer role  Customer role
+
+     Initial implementation: deterministic mock adapters
+     Live provider adapters: blocked by integration gate
+```
+
+### 3.2 Technology baseline
+
+| Area | Baseline |
+|---|---|
+| Language | Python |
+| Local service/API | FastAPI |
+| Persistence | SQLite |
+| Data access | SQLAlchemy or a small repository layer; choose one during C1 |
+| Browser extension | Not part of Core MVP implementation until integration is authorized |
+| UI | Minimal local web UI/API; avoid elaborate GUI |
+| Message envelope | JSON |
+| Tests | pytest |
+| Initial OS | Windows 10; avoid unnecessary OS-specific coupling |
+
+Use existing maintained libraries where they reduce work. Do not introduce a dependency without a concrete requirement.
+
+### 3.3 Module responsibilities
+
+1. **Message Router** — validates message envelopes, resolves recipient, enqueues and routes messages, correlates replies.
+2. **Workflow Engine** — owns project stages, tasks, acceptance conditions, and allowed transitions.
+3. **Role Manager** — defines participant identity, role prompt/instructions, and role-specific context.
+4. **Permission Manager** — evaluates whether a participant may make a decision or perform a workflow action.
+5. **State Manager** — validates state transitions and coordinates persistence/recovery.
+6. **Turn Controller** — serializes handoffs, enforces turn/run limits, response deadlines, and cycle prevention.
+7. **Project Memory** — stores durable requirements, decisions, constraints, open questions, and current plan separately from raw transcript.
+8. **History Manager** — stores and queries messages and run history.
+9. **Audit Log** — records consequential operations and their causes.
+10. **Adapter Manager** — registers and selects adapters through a stable contract.
+11. **Error Handler** — classifies errors and selects retry, pause, or stop behavior.
+12. **Local API / UI** — project setup, run controls, status, transcript, and human decision queue.
+
+Modules should remain small. Avoid introducing distributed services or microservices for this local MVP.
+
+## 4. Roles and authority
+
+### 4.1 Engineer
+
+May:
+- analyze requirements and constraints;
+- ask the Customer role questions;
+- propose architecture and implementation choices;
+- execute tasks that are within the approved project scope and available tools;
+- report evidence, uncertainty, and completion status.
+
+May not:
+- approve material scope changes;
+- invent owner preferences;
+- treat an unanswered question as approval;
+- perform external or destructive actions merely because a chat suggested them.
+
+### 4.2 Customer
+
+Represents the project owner only within the supplied source brief and explicit delegation.
+
+May:
+- clarify existing requirements;
+- answer questions where the brief contains sufficient information;
+- choose among options only where the relevant choice was explicitly delegated;
+- identify when the source brief is insufficient.
+
+May not:
+- invent preferences, facts, budgets, or approvals;
+- authorize a material scope, safety, budget, procurement, architecture-baseline, or external-action change unless that exact authority was delegated;
+- present a simulated answer as a real statement from the owner.
+
+### 4.3 Human owner
+
+Retains final authority over:
+- project objective and scope;
+- material requirements and acceptance-criteria changes;
+- architecture baseline changes;
+- budget, procurement, safety, and external actions;
+- changes to role permissions.
+
+### 4.4 Future Reviewer
+
+Not implemented in MVP. The architecture must not hard-code exactly two database participant slots, but no Reviewer workflow or UI is required now.
+
+### 4.5 Permission evaluation
+
+Permission checks must be deterministic and performed by Core, not left solely to participant prompt instructions.
+
+A permission decision returns:
+- `ALLOW`;
+- `DENY`;
+- `HUMAN_REQUIRED`.
+
+Every nontrivial decision should record actor, requested action, applicable permission, result, timestamp, and rationale. Absence of a permission means no authority.
+
+## 5. Message contract and routing
+
+### 5.1 Message envelope
+
+Every internal message must contain:
+
+| Field | Meaning |
+|---|---|
+| `message_id` | Unique immutable identifier |
+| `project_id` | Owning project |
+| `run_id` | Active run |
+| `conversation_id` | Internal participant conversation |
+| `sender_id` | Participant identifier |
+| `recipient_id` | Intended participant identifier |
+| `message_type` | Typed protocol category |
+| `content` | Message body |
+| `correlation_id` | Links request and response |
+| `created_at` | UTC timestamp |
+| `status` | Controlled delivery/processing state |
+| `metadata` | Optional validated structured metadata |
+
+### 5.2 Initial message types
+
+- `TASK`
+- `QUESTION`
+- `ANSWER`
+- `DECISION_REQUEST`
+- `DECISION`
+- `RESULT`
+- `REVIEW_REQUEST` (reserved for future Reviewer)
+- `REVIEW_RESULT` (reserved for future Reviewer)
+- `APPROVAL_REQUEST`
+- `HUMAN_REQUIRED`
+- `COMPLETE`
+- `ERROR`
+
+Unknown message types must be rejected or explicitly treated as plain untrusted content; they must not trigger privileged behavior.
+
+### 5.3 Routing rules
+
+- Every message has one explicit sender and recipient.
+- Routing must be deterministic and recorded.
+- Requests and replies must be correlated.
+- Messages must not be delivered to a participant merely because it was the last active tab/session.
+- Queue processing is serialized for the MVP.
+- Idempotency keys prevent duplicate processing.
+- A duplicate delivery acknowledgement must not create a second logical turn.
+
+## 6. Turn control and completion
+
+Turn Controller must:
+- serialize handoffs;
+- maintain the active participant and expected reply;
+- enforce configurable maximum handoffs and total run duration;
+- enforce response deadlines;
+- detect repeated/cyclic handoffs;
+- support pause, resume, and immediate stop;
+- distinguish message submission from accepted delivery and completed assistant response.
+
+### 6.1 Safe delivery semantics
+
+Use explicit states such as:
+- `QUEUED`;
+- `SENDING`;
+- `SUBMITTED`;
+- `DELIVERED`;
+- `WAITING_RESPONSE`;
+- `RESPONSE_COMPLETE`;
+- `FAILED`;
+- `DELIVERY_UNKNOWN`;
+- `CANCELLED`.
+
+If a send outcome is ambiguous, mark `DELIVERY_UNKNOWN`, pause the run, and require reconciliation. Do not blindly resend; this could create duplicate turns.
+
+A quiet DOM period or elapsed delay alone is not a valid response-completion signal. A future live adapter must use a supported, documented completion signal and must distinguish a stable partial response from a completed response. Mock adapters may provide deterministic completion events for tests.
+
+## 7. State model and recovery
+
+### 7.1 Project/run states
+
+- `CREATED`
+- `INITIALIZING`
+- `RUNNING`
+- `PAUSED`
+- `HUMAN_REQUIRED`
+- `COMPLETED`
+- `FAILED`
+- `STOPPED`
+
+### 7.2 Transition requirements
+
+- All transitions pass through State Manager.
+- Invalid transitions are rejected.
+- Every transition records previous state, next state, timestamp, and reason.
+- State and associated event must be committed transactionally.
+- Restart recovery must not assume an in-flight send succeeded.
+- On restart, unresolved `SENDING` operations become `DELIVERY_UNKNOWN` unless a reliable adapter receipt proves the outcome.
+
+### 7.3 Recovery
+
+Core must restore:
+- project configuration;
+- participant and role assignments;
+- permissions;
+- active run state;
+- queued messages;
+- transcript;
+- project memory;
+- unresolved human decisions.
+
+Recovery must fail closed when delivery or authority is ambiguous.
+
+## 8. Persistence model
+
+SQLite is the MVP source of truth. Initial logical tables:
+
+| Table | Purpose |
+|---|---|
+| `projects` | Project identity and configuration |
+| `participants` | Participant endpoints and role assignment |
+| `roles` | Role definitions and instruction versions |
+| `permissions` | Delegated authorities |
+| `runs` | Run state and limits |
+| `conversations` | Internal participant conversation mapping |
+| `messages` | Immutable message records and status |
+| `message_queue` | Pending delivery work |
+| `workflow_stages` | Stage definitions and state |
+| `tasks` | Tasks and acceptance criteria |
+| `decisions` | Decisions, authority, and rationale |
+| `project_memory` | Durable project facts and context |
+| `events` | Append-oriented state/audit events |
+| `adapter_sessions` | Adapter connection and health metadata |
+
+Requirements:
+- primary keys and foreign keys;
+- UTC timestamps;
+- database migrations from the first schema;
+- transactional state/event updates;
+- indexes for project, run, participant, timestamp, and correlation lookups;
+- do not store passwords, cookies, browser session tokens, or other authentication secrets;
+- retain raw transcript separately from curated Project Memory.
+
+## 9. Workflow Engine
+
+Workflow is configurable data, not hard-coded chat behavior.
+
+A workflow stage should define:
+- stage identifier and name;
+- objective;
+- required inputs;
+- tasks;
+- completion/acceptance criteria;
+- allowed transitions;
+- whether human approval is required.
+
+The engine must support:
+- start stage;
+- create/assign task;
+- mark task complete with evidence;
+- return task for rework;
+- pause for missing information or approval;
+- advance only when exit criteria pass.
+
+No AI participant may silently alter baseline requirements or mark a stage complete without satisfying its defined criteria.
+
+## 10. Project Memory, history, and audit
+
+### 10.1 Project Memory
+
+Store curated, versioned project facts:
+- original brief and requirements;
+- approved constraints;
+- approved decisions;
+- current plan and stage;
+- completed work and evidence references;
+- open questions and blockers.
+
+Each memory item should include source, timestamp, status (proposed/approved/superseded), and provenance. Proposed AI statements must not be represented as approved owner decisions.
+
+### 10.2 History
+
+Store the complete internal message transcript and delivery/processing outcomes. Provide chronological retrieval by project and run.
+
+### 10.3 Audit
+
+Record:
+- project/run creation and control actions;
+- role and permission changes;
+- messages sent/received/failed;
+- state transitions;
+- permission decisions;
+- human approvals/rejections;
+- workflow completion/rework;
+- recovery and error events.
+
+Audit entries must identify actor, action, target, time, outcome, and reason/correlation where applicable.
+
+## 11. Adapter contract
+
+Core must depend on an adapter interface, not provider-specific page logic.
+
+Conceptual contract:
+- `connect()`
+- `disconnect()`
+- `send_message(message, idempotency_key)`
+- `get_delivery_status(message_id)`
+- `get_response(correlation_id)`
+- `get_conversation_info()`
+- `health_check()`
+
+The interface must define typed results and errors, including a distinct unknown/ambiguous delivery outcome.
+
+Adapter responsibilities:
+- implement only the permitted transport;
+- identify the intended conversation;
+- return reliable receipts/completion signals where supported;
+- expose health and session-expiry state;
+- never return credentials or secrets to Core.
+
+Core responsibilities:
+- role/prompt construction;
+- permissions;
+- routing;
+- workflow;
+- turn accounting;
+- persistence;
+- retry/stop decisions.
+
+**Current implementation:** deterministic `MockAdapter` only. It simulates latency, success, timeout, failure, partial response, and ambiguous delivery. It must not access real provider pages.
+
+## 12. Error handling
+
+Classify errors as:
+- transient and safely retryable;
+- permanent;
+- timeout;
+- session/connection unavailable;
+- delivery unknown;
+- invalid state/protocol;
+- permission denied;
+- human intervention required;
+- storage/integrity failure.
+
+Retry only when the adapter can prove that retry is safe. Use bounded retry counts and backoff for explicitly idempotent operations. Do not retry an ambiguous message submission automatically.
+
+Critical storage or state-integrity errors must stop the run and preserve diagnostic context.
+
+## 13. Local API and UI
+
+MVP controls:
+- create/open project;
+- configure two participants and their roles;
+- inspect and edit delegated permissions;
+- start, pause, resume, and stop a run;
+- configure maximum handoffs and timeout;
+- view participant status;
+- view transcript and audit events;
+- review pending `HUMAN_REQUIRED` decisions;
+- export project history.
+
+Keep the UI minimal. Core functionality must be testable without a complex frontend.
+
+The local API must bind to loopback by default and require an authentication token for state-changing operations. Do not expose it to the network by default.
+
+## 14. Test strategy and acceptance criteria
+
+All C1–C6 development tests use mock adapters. Tests must be deterministic and must not automate real ChatGPT pages.
+
+### 14.1 Required test groups
+
+**Messaging**
+- correct routing;
+- wrong recipient rejected;
+- correlation preserved;
+- duplicate/idempotent delivery;
+- queue ordering;
+- unknown delivery pauses safely.
+
+**Roles and permissions**
+- permitted delegated decision;
+- denied out-of-scope decision;
+- missing authority produces `HUMAN_REQUIRED`;
+- Customer cannot invent owner preference or approve material scope change;
+- Engineer cannot change approved baseline.
+
+**Workflow**
+- valid stage progression;
+- missing acceptance evidence blocks completion;
+- rework path;
+- human approval gate.
+
+**State and recovery**
+- valid/invalid transitions;
+- restart during queue processing;
+- restart during ambiguous send;
+- transactional state/event consistency.
+
+**Turn Controller**
+- alternating turns;
+- maximum handoff boundary;
+- timeout;
+- cyclic exchange detection;
+- immediate stop.
+
+**Memory/history/audit**
+- approved vs proposed memory distinction;
+- transcript chronology;
+- decision provenance;
+- audit completeness.
+
+**Adapters**
+- mock success, latency, timeout, failure, partial reply, and ambiguous delivery;
+- contract conformance.
+
+### 14.2 Core MVP acceptance
+
+Core MVP is accepted when:
+1. A project can be created and reloaded from SQLite.
+2. Two participants can be configured with Engineer and Customer roles.
+3. Role instructions and delegated permissions are persisted.
+4. A task can be routed A → B → A using mock adapters without manual copy/paste.
+5. Message identity, correlation, ordering, and status are preserved.
+6. Run limits, timeouts, pause, resume, and stop work.
+7. Out-of-authority requests are blocked or routed to the human decision queue.
+8. Customer cannot approve an undelegated material change.
+9. Workflow tasks and acceptance criteria control stage progression.
+10. Transcript, memory, decisions, and audit events survive restart.
+11. Ambiguous delivery never triggers blind duplicate submission.
+12. All automated tests pass.
+
+This acceptance does **not** certify live ChatGPT integration, provider compatibility, or provider authorization.
+
+## 15. Implementation phases
+
+| Phase | Scope | Exit criteria |
+|---|---|---|
+| C1 — Foundation | Project skeleton, config, SQLite, migrations, logging, test harness | Project create/load tests pass |
+| C2 — Messaging | Message envelope, queue, router, mock adapters | Deterministic A → B → A test passes |
+| C3 — Roles & Permissions | Role Manager, Permission Manager, human decision queue | Delegation and denial tests pass |
+| C4 — Workflow & Turns | Workflow Engine, State Manager, Turn Controller | Bounded workflow and stop/recovery tests pass |
+| C5 — Memory & Audit | Project Memory, transcript, decisions, audit events | Provenance and restart tests pass |
+| C6 — Control UI/API | Minimal local controls and status views | User can operate and inspect a mock run |
+| C7 — Integration readiness | Adapter contract and documentation | Contract tests pass; live integration remains gated |
+
+## 16. Development and change control
+
+- Work in small, verifiable tasks with explicit acceptance criteria.
+- Prefer reuse over custom implementation.
+- Do not add a feature merely because the reference projects contain it.
+- Do not add Shell Runner or local model runtime.
+- Keep project decisions in `DECISIONS.md`, progress in `BUILD_LOG.md`, and milestones in `ROADMAP.md`.
+- Changes to the product objective, endpoint type, no-API constraint, or integration policy require explicit owner approval.
+- The ordinary ChatGPT endpoint baseline in `PROJECT_SPEC.md` remains authoritative.
+
+## 17. Reference audits
+
+### Two-Chat Relay — reuse concepts, not provider extraction code
+
+Adopt as design references:
+- sequential message queue;
+- message/turn identity;
+- delivery confirmation;
+- fail-closed handling of ambiguous submission;
+- bounded relay and diagnostics.
+
+Do not adopt its DOM-based ChatGPT response extraction or page submission without explicit authorization. Its simulated tests do not establish live-site reliability.
+
+### Project Relay — reuse coordinator patterns, not command execution
+
+Adopt as design references:
+- SQLite-backed state;
+- explicit state machine and event history;
+- role-separated conversations;
+- structured protocol markers;
+- project memory;
+- watchdog/recovery concepts.
+
+Do not adopt its Bash Runner, Shell Guard, arbitrary command execution, or AI approval of risky OS commands. ChatPair uses a deterministic Permission Manager and human approval boundary instead.
+
+---
+
+**Core design conclusion:** build the coordination, permission, workflow, persistence, and recovery logic independently of the live browser transport. Use mock adapters until a supported/authorized integration for the two ordinary ChatGPT conversations is established.
