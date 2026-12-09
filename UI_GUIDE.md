@@ -24,3 +24,7 @@ Created, Initializing, Running, Paused, Human Required, Completed, Failed and St
 
 ## Dialogue
 The Dialogue tab is the default view when a project is opened. It displays the unified chronological message stream for the selected run, including sender, recipient, message type, timestamp and queue/delivery state. Select two participants, enter a message and choose Send Message. The message is persisted in the queue. Choose Process Queue to pass queued messages through the current MockAdapter; its test reply is added to the same conversation stream. The queue processor is bounded to 20 messages per click. This is a mock exchange only: it does not send messages to ChatGPT or other real web chats. A run must be RUNNING and at least two participants must exist.
+
+
+### Simplified message round trip
+The main action is now Send and receive reply. After a message is added to the run queue, ChatPair automatically processes the mock queue and refreshes the conversation. The separate Process Queue button remains available as a manual fallback. Participant role labels are localized in the composer. This is still a deterministic MockAdapter demonstration, not an AI-generated answer from a real chat.

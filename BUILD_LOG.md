@@ -465,3 +465,12 @@
 - Added bounded queue processing through MockAdapter; generated mock replies are stored and shown in the same transcript.
 - Added API/UI tests for full mock exchange and primary dialogue view.
 - Real ChatGPT integration remains gated; no browser automation or external API was introduced.
+
+
+## UI.3 - Guided Dialogue
+
+- Simplified the primary conversation action to Send and receive reply.
+- Sending a message now automatically processes the mock queue and refreshes the same transcript; manual queue processing remains as a fallback.
+- Localized participant role labels in the composer.
+- Added a UI regression test for the automatic round-trip action.
+- Full suite: 141 passed; JavaScript syntax check passed.

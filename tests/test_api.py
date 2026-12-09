@@ -310,3 +310,11 @@ def test_dialog_is_the_primary_workspace_tab(client):
     assert "sendDialogMessage()" in response.text
     assert "processDialogQueue()" in response.text
     assert "MockAdapter" in response.text
+
+
+def test_dialog_ui_automatically_processes_mock_exchange_after_send():
+    from pathlib import Path
+    html=(Path(__file__).parents[1]/"src/chatpair/static/index.html").read_text(encoding="utf-8-sig")
+    assert "await processDialogQueue(true)" in html
+    assert "\u0418\u043d\u0436\u0435\u043d\u0435\u0440" in html and "\u0417\u0430\u043a\u0430\u0437\u0447\u0438\u043a" in html
+    assert "\u041e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u0438 \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u043e\u0442\u0432\u0435\u0442" in html

@@ -70,3 +70,11 @@ G1.3 may continue as a separate, bounded research task. It does not authorize li
 - [x] Add message composition and queue processing through MockAdapter.
 - [x] Verify a full mock request/reply exchange.
 - [ ] Browser walkthrough and UX refinement.
+
+
+### UI.3 - Guided Dialogue
+- [x] Simplify message submission to one primary action.
+- [x] Automatically process the mock request/reply cycle after submission.
+- [x] Retain manual queue processing as a fallback.
+- [x] Localize participant role labels.
+- [ ] Browser walkthrough and visual polish.

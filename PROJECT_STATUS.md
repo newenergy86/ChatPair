@@ -173,3 +173,9 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 
 - Dialogue is now the primary project view. It reads persisted messages from the selected run, supports composing and queueing messages between participants, and processes the queue through MockAdapter for an end-to-end demonstration.
 - Message status and delivery metadata are visible in the conversation stream. The feature remains explicitly mock-only until a supported live transport is authorized.
+
+
+## UI.3 Guided Dialogue
+
+- The primary message action now automatically processes the queued MockAdapter exchange and refreshes the transcript. Manual queue processing remains available as a fallback. Participant role labels are localized.
+- This improves the demonstration workflow only; live chat connectivity and real AI responses remain unimplemented and gated.
