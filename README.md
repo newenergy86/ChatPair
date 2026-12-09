@@ -21,6 +21,17 @@ uvicorn chatpair.main:app --host 127.0.0.1 --port 8000
 
 The API binds to loopback in the documented command. `GET /health`, `POST /projects`, and `GET /projects/{project_id}` are available. Set `CHATPAIR_API_TOKEN` before using state-changing endpoints; `POST /projects` requires `Authorization: Bearer <token>`.
 
+## Persistence baseline
+
+The current SQLite schema contains:
+
+- `projects` — project identity and metadata.
+- `participants` — project-scoped participant identity, role key, instructions and mock adapter configuration.
+- `runs` — run status and handoff/timeout limits.
+- `events` — append-only event history with actor, target, outcome, correlation and JSON payload fields.
+
+Database migrations are versioned and applied automatically. Events cannot be updated or deleted through SQLite; run-scoped events must reference a run belonging to the same project. Participant, run and event operations are currently exposed through the Python service/repository layer; the HTTP API remains intentionally minimal.
+
 ## Configuration
 
 - `CHATPAIR_DATA_DIR`: data directory. Defaults to `%LOCALAPPDATA%\ChatPair` on Windows or `~/.local/share/chatpair` elsewhere.
