@@ -6,7 +6,7 @@ from chatpair.db.connection import open_database
 from chatpair.db.migrations import apply_migrations
 from chatpair.adapters.protocol import (
     AdapterDeliveryError, AdapterReply, AdapterResult, AdapterTimeoutError,
-    DeliveryOutcome, DeliveryUnknownError,
+    DeliveryOutcome, DeliveryUnknownError, MessageAdapter,
 )
 from chatpair.models.message import MessageType, QueueState
 from chatpair.router import MessageRouter
@@ -110,12 +110,69 @@ def test_missing_adapter_is_a_definite_failure(tmp_path):
 def test_mock_adapter_success_returns_typed_receipt(tmp_path):
     db, project, a, b, run, router, queued = setup_pair(tmp_path)
     adapter = MockAdapter(reply=MockReply(MessageType.ANSWER, "Accepted"))
-    result = adapter.send_message(queued.envelope)
+    result = adapter.send_message(queued.envelope, queued.idempotency_key)
     assert isinstance(result, AdapterResult)
     assert result.outcome == DeliveryOutcome.DELIVERED
     assert result.reply.content == "Accepted"
     assert result.response_complete is True
 
+
+
+
+def test_router_passes_persisted_idempotency_key_to_adapter(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+
+    class CapturingAdapter:
+        def __init__(self):
+            self.key = None
+        def send_message(self, message, idempotency_key):
+            self.key = idempotency_key
+            return AdapterResult(outcome=DeliveryOutcome.DELIVERED)
+
+    adapter = CapturingAdapter()
+    result = router.dispatch_next({b.id: adapter})
+    assert result.queue_state == QueueState.DELIVERED
+    assert adapter.key == queued.idempotency_key
+
+def test_mock_adapter_implements_v1_message_adapter_protocol(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    adapter = MockAdapter(reply=MockReply(MessageType.ANSWER, "Accepted"))
+    assert isinstance(adapter, MessageAdapter)
+    result = adapter.send_message(queued.envelope, queued.idempotency_key)
+    assert result.outcome == DeliveryOutcome.DELIVERED
+
+
+def test_mock_adapter_idempotency_key_prevents_duplicate_submission(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    adapter = MockAdapter(reply=MockReply(MessageType.ANSWER, "Accepted"))
+    first = adapter.send_message(queued.envelope, queued.idempotency_key)
+    second = adapter.send_message(queued.envelope, queued.idempotency_key)
+    assert second is first
+    assert adapter.calls == 1
+    assert len(adapter.received) == 1
+
+
+def test_mock_adapter_rejects_idempotency_key_reuse_for_different_message(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    second_message = router.enqueue(
+        project_id=project.id, run_id=run.id, conversation_id="conversation-a-b",
+        sender_id=a.id, recipient_id=b.id, message_type=MessageType.TASK,
+        content="Another task", correlation_id="workflow-002", idempotency_key="task-002")
+    adapter = MockAdapter()
+    adapter.send_message(queued.envelope, "same-key")
+    with pytest.raises(ValueError, match="different message"):
+        adapter.send_message(second_message.envelope, "same-key")
+
+
+def test_mock_adapter_ambiguous_submission_is_not_repeated_for_same_key(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    adapter = MockAdapter(fault=MockFault.AMBIGUOUS)
+    with pytest.raises(DeliveryUnknownError):
+        adapter.send_message(queued.envelope, queued.idempotency_key)
+    with pytest.raises(DeliveryUnknownError):
+        adapter.send_message(queued.envelope, queued.idempotency_key)
+    assert adapter.calls == 1
+    assert len(adapter.received) == 1
 
 def test_mock_adapter_delay_uses_injected_sleeper(tmp_path):
     db, project, a, b, run, router, queued = setup_pair(tmp_path)
@@ -166,7 +223,7 @@ def test_ambiguous_delivery_is_not_retried(tmp_path):
     class AmbiguousAdapter:
         def __init__(self):
             self.calls = 0
-        def send_message(self, message):
+        def send_message(self, message, idempotency_key):
             self.calls += 1
             raise DeliveryUnknownError("cannot confirm submission")
     adapter = AmbiguousAdapter()
@@ -182,7 +239,7 @@ def test_unclassified_exception_is_treated_as_ambiguous(tmp_path):
     class BrokenAdapter:
         def __init__(self):
             self.calls = 0
-        def send_message(self, message):
+        def send_message(self, message, idempotency_key):
             self.calls += 1
             raise RuntimeError("connection reset after request")
     adapter = BrokenAdapter()
@@ -196,7 +253,7 @@ def test_unclassified_exception_is_treated_as_ambiguous(tmp_path):
 def test_invalid_adapter_return_is_ambiguous_not_a_retry_signal(tmp_path):
     db, project, a, b, run, router, queued = setup_pair(tmp_path)
     class InvalidAdapter:
-        def send_message(self, message):
+        def send_message(self, message, idempotency_key):
             return "OK"
     result = router.dispatch_next({b.id: InvalidAdapter()})
     assert result.queue_state == QueueState.DELIVERY_UNKNOWN

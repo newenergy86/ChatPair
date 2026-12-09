@@ -1,13 +1,14 @@
 """Deterministic project-scoped message router and serialized queue dispatcher."""
 from contextlib import closing
 from pathlib import Path
-from typing import Mapping, Protocol
+from typing import Mapping
 
 from chatpair.adapters.protocol import (
     AdapterDeliveryError,
     AdapterResult,
     DeliveryOutcome,
     DeliveryUnknownError,
+    MessageAdapter,
 )
 from chatpair.db.connection import open_database
 from chatpair.db.migrations import apply_migrations
@@ -15,10 +16,6 @@ from chatpair.models.message import MessageEnvelope, MessageType, QueueState, Qu
 from chatpair.repositories.messages import MessageRepository
 from chatpair.services.state import StateManager
 from chatpair.services.turns import TurnController, TurnCycleDetected, TurnLimitExceeded
-
-
-class MessageAdapter(Protocol):
-    def send_message(self, message: MessageEnvelope) -> AdapterResult: ...
 
 
 class MessageRouter:
@@ -96,7 +93,7 @@ class MessageRouter:
                 return repo.get(envelope.message_id)
 
         try:
-            adapter_result = adapter.send_message(envelope)
+            adapter_result = adapter.send_message(envelope, queued.idempotency_key)
             if not isinstance(adapter_result, AdapterResult):
                 raise DeliveryUnknownError("adapter returned an invalid result; delivery cannot be confirmed")
         except AdapterDeliveryError as exc:

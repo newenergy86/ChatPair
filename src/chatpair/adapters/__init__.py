@@ -1,4 +1,4 @@
-﻿"""Message transport adapters and provider-neutral contract."""
+"""Message transport adapters and provider-neutral contract."""
 from chatpair.adapters.protocol import (
     AdapterDeliveryError,
     AdapterReply,
@@ -6,6 +6,7 @@ from chatpair.adapters.protocol import (
     AdapterTimeoutError,
     DeliveryOutcome,
     DeliveryUnknownError,
+    MessageAdapter,
 )
 
 __all__ = [
@@ -15,5 +16,6 @@ __all__ = [
     "AdapterTimeoutError",
     "DeliveryOutcome",
     "DeliveryUnknownError",
+    "MessageAdapter",
 ]
 

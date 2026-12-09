@@ -53,3 +53,8 @@ Database migrations are versioned and applied automatically. Events cannot be up
 - `CHATPAIR_API_TOKEN`: bearer token required by all `/api/*` endpoints; minimum 32 characters. `scripts/start-local.ps1` generates an ephemeral token when unset.
 
 No provider credentials or browser session data are stored. No live chat adapter, browser automation, model API, or local LLM is included.
+
+
+## Adapter boundary
+
+The implemented mock transport contract and its limitations are documented in [`ADAPTER_CONTRACT.md`](ADAPTER_CONTRACT.md). Only deterministic MockAdapter is available; lifecycle/status observation and live provider integration remain deferred behind the authorization gate.

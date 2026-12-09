@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-09  
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1 through C6.1 implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1 through C7.1 implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective вЂ” owner-confirmed
 
@@ -145,6 +145,16 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Implemented on branch `c6.1-local-control-api-ui`, based on `c5.1-memory-history-audit`; `main` remains unchanged.
 - The mock dispatcher is a development/test facility only. It does not connect to ChatGPT, scrape web pages, use provider APIs or represent live adapter authorization.
 
+## C7.1 Adapter Contract & Integration Readiness status
+
+- Added `MessageAdapter` v1 Protocol with `send_message(message, idempotency_key) -> AdapterResult`; moved the protocol definition into the adapter package so Core and adapters share one contract.
+- `MessageRouter` passes the persisted queue idempotency key unchanged to the selected adapter.
+- `MockAdapter` deduplicates successful/partial submissions by key, rejects key reuse for a different message, and remembers ambiguous outcomes so repeating the same key cannot trigger a second simulated submission. Definite pre-submission failures remain distinguishable.
+- Added contract tests for protocol conformance, typed success, duplicate-key behavior, key collision rejection, and ambiguous submission replay protection. Existing router tests cover failure classification, partial response suppression, unknown delivery pause and no blind retry.
+- Added `ADAPTER_CONTRACT.md` defining the implemented v1 boundary, responsibilities, error semantics, tests and integration gate. Clarified in `CORE_SPEC.md` that lifecycle/status/response-observation methods remain conceptual and deferred; they are not falsely represented as implemented.
+- Windows 10 / Python 3.14.6 verification: **136 pytest tests passed**; `compileall` and `git diff --check` passed.
+- No live provider adapter, browser automation, paid API, local LLM or external service was added. `main` remains unchanged.
+
 ## Next action
 
-**C7.1 - Adapter contract and integration readiness:** verify the provider-neutral adapter contract and its failure semantics; keep the live integration authorization gate unchanged.
+**G1.3 - Supported/authorized integration research:** continue bounded research for a permitted connection method for two ordinary Chat-mode chats. The live integration gate remains closed until explicit authorization is established.

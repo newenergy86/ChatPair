@@ -1,8 +1,11 @@
-﻿"""Provider-neutral adapter contract for message submission."""
+"""Provider-neutral adapter contract for message submission."""
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from chatpair.models.message import MessageType
+if TYPE_CHECKING:
+    from chatpair.models.message import MessageEnvelope
 
 
 class DeliveryOutcome(StrEnum):
@@ -54,3 +57,14 @@ class DeliveryUnknownError(Exception):
 class AdapterTimeoutError(DeliveryUnknownError):
     """The adapter timed out after submission may have started."""
 
+
+
+@runtime_checkable
+class MessageAdapter(Protocol):
+    """Minimal v1 transport contract consumed by MessageRouter.
+
+    The idempotency key must be passed unchanged to the transport. Implementations
+    must not submit the same logical message twice for the same key.
+    """
+
+    def send_message(self, message: "MessageEnvelope", idempotency_key: str) -> AdapterResult: ...

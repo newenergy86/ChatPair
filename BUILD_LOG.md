@@ -421,3 +421,27 @@
 
 ### Next task
 - C7.1 - verify adapter contract and integration readiness without changing the live provider authorization gate.
+
+
+## 2026-12-09 - C7.1 Adapter Contract & Integration Readiness
+
+### Implemented
+- Added the shared `MessageAdapter` v1 Protocol in `chatpair.adapters.protocol` with `send_message(message, idempotency_key) -> AdapterResult`.
+- Updated `MessageRouter` to pass the persisted queue idempotency key unchanged to the adapter.
+- Updated `MockAdapter` to deduplicate repeated successful/partial submissions, reject reuse of one key for a different message, and remember ambiguous outcomes so the same key cannot trigger another simulated submission.
+- Added contract tests for runtime protocol conformance, typed success, repeated-key deduplication, key collision rejection and ambiguous-key replay protection. Existing tests continue to cover failure classification, timeout, partial replies, unknown delivery and run gating.
+- Added `ADAPTER_CONTRACT.md`. Clarified that connect/disconnect/status/response/conversation/health operations remain conceptual and deferred to a future Adapter Manager increment; they are not implemented by the current router.
+- Updated `CORE_SPEC.md`, `ROADMAP.md` and `PROJECT_STATUS.md`.
+
+### Verification
+- Targeted messaging tests: **26 passed**.
+- Full Windows 10 / Python 3.14.6 suite: **136 pytest tests passed**.
+- `compileall` passed; `git diff --check` passed.
+
+### Scope / branch
+- Implemented on branch `c7.1-adapter-contract-readiness`, based on `c6.1-local-control-api-ui`.
+- `main` remains unchanged.
+- No live provider adapter, browser automation, paid API, local LLM or external service used. Live integration remains blocked by the authorization gate.
+
+### Next task
+- G1.3 - bounded research for a supported/authorized integration path for two ordinary Chat-mode chats.

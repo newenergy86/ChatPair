@@ -1,4 +1,4 @@
-﻿"""Deterministic fault-injectable adapter used only by tests and development."""
+"""Deterministic fault-injectable adapter used only by tests and development."""
 from collections.abc import Callable
 from enum import StrEnum
 from time import sleep
@@ -47,8 +47,24 @@ class MockAdapter:
         self._sleeper = sleeper
         self.received: list[MessageEnvelope] = []
         self.calls = 0
+        self._idempotency_results: dict[str, tuple[str, AdapterResult]] = {}
+        self._idempotency_errors: dict[str, tuple[str, Exception]] = {}
 
-    def send_message(self, message: MessageEnvelope) -> AdapterResult:
+    def send_message(self, message: MessageEnvelope, idempotency_key: str) -> AdapterResult:
+        if not isinstance(idempotency_key, str) or not idempotency_key.strip():
+            raise ValueError("idempotency_key must be a non-empty string")
+        previous_error = self._idempotency_errors.get(idempotency_key)
+        if previous_error is not None:
+            previous_message_id, previous_exception = previous_error
+            if previous_message_id != message.message_id:
+                raise ValueError("idempotency_key was already used for a different message")
+            raise previous_exception
+        previous = self._idempotency_results.get(idempotency_key)
+        if previous is not None:
+            previous_message_id, previous_result = previous
+            if previous_message_id != message.message_id:
+                raise ValueError("idempotency_key was already used for a different message")
+            return previous_result
         self.calls += 1
         if self._fault == MockFault.FAILURE:
             raise AdapterDeliveryError("mock definite failure before submission")
@@ -56,15 +72,23 @@ class MockAdapter:
             self._sleeper(self._delay_seconds)
         self.received.append(message)
         if self._fault == MockFault.TIMEOUT:
-            raise AdapterTimeoutError("mock timeout; submission outcome is unknown")
+            error = AdapterTimeoutError("mock timeout; submission outcome is unknown")
+            self._idempotency_errors[idempotency_key] = (message.message_id, error)
+            raise error
         if self._fault == MockFault.AMBIGUOUS:
-            raise DeliveryUnknownError("mock submission outcome cannot be confirmed")
+            error = DeliveryUnknownError("mock submission outcome cannot be confirmed")
+            self._idempotency_errors[idempotency_key] = (message.message_id, error)
+            raise error
         reply = self._handler(message)
         if self._fault == MockFault.PARTIAL_RESPONSE:
-            return AdapterResult(
+            result = AdapterResult(
                 outcome=DeliveryOutcome.DELIVERED,
                 reply=reply,
                 response_complete=False,
             )
-        return AdapterResult(outcome=DeliveryOutcome.DELIVERED, reply=reply)
+            self._idempotency_results[idempotency_key] = (message.message_id, result)
+            return result
+        result = AdapterResult(outcome=DeliveryOutcome.DELIVERED, reply=reply)
+        self._idempotency_results[idempotency_key] = (message.message_id, result)
+        return result
 

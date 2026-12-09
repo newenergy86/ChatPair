@@ -364,36 +364,25 @@ Audit entries must identify actor, action, target, time, outcome, and reason/cor
 
 ## 11. Adapter contract
 
-Core must depend on an adapter interface, not provider-specific page logic.
+Core must depend on a provider-neutral adapter interface, not provider-specific page logic. The implemented v1 contract is documented in `ADAPTER_CONTRACT.md`.
 
-Conceptual contract:
-- `connect()`
-- `disconnect()`
-- `send_message(message, idempotency_key)`
-- `get_delivery_status(message_id)`
-- `get_response(correlation_id)`
-- `get_conversation_info()`
-- `health_check()`
+The current router contract is `send_message(message, idempotency_key) -> AdapterResult`. The persisted idempotency key is passed unchanged to the adapter. Typed outcomes distinguish confirmed delivery, provable pre-submission failure, and ambiguous/unknown delivery. Ambiguous submissions must never be automatically retried. Partial replies must not be forwarded as complete answers.
 
-The interface must define typed results and errors, including a distinct unknown/ambiguous delivery outcome.
+The broader lifecycle operations `connect()`, `disconnect()`, `get_delivery_status(message_id)`, `get_response(correlation_id)`, `get_conversation_info()` and `health_check()` remain conceptual and are not implemented or consumed by the current router. They are deferred to a future Adapter Manager/session-observation increment.
 
 Adapter responsibilities:
-- implement only the permitted transport;
+- implement only a specifically permitted transport;
 - identify the intended conversation;
-- return reliable receipts/completion signals where supported;
-- expose health and session-expiry state;
+- preserve idempotency keys and return reliable typed receipts/completion signals where supported;
 - never return credentials or secrets to Core.
 
 Core responsibilities:
 - role/prompt construction;
-- permissions;
-- routing;
-- workflow;
-- turn accounting;
-- persistence;
-- retry/stop decisions.
+- permissions and routing;
+- workflow and turn accounting;
+- persistence and retry/stop decisions.
 
-**Current implementation:** deterministic `MockAdapter` only. It simulates latency, success, timeout, failure, partial response, and ambiguous delivery. It must not access real provider pages.
+**Current implementation:** deterministic `MockAdapter` only. It simulates latency, success, timeout, failure, partial response and ambiguous delivery. It must not access real provider pages. Passing mock contract tests does not establish live provider compatibility or authorization.
 
 ## 12. Error handling
 
