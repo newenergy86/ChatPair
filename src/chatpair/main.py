@@ -236,7 +236,7 @@ def create_app(settings: Settings|None=None)->FastAPI:
     def transition_run(project_id:str,run_id:str,payload:RunTransition,owner:str=Depends(require_owner),db=Depends(connection)):
         run_in_project(db,project_id,run_id)
         target=payload.status; reason=payload.reason
-        if target not in {"INITIALIZING","RUNNING","PAUSED","STOPPED","FAILED"}:
+        if target not in {"INITIALIZING","RUNNING","PAUSED","COMPLETED","STOPPED","FAILED"}:
             raise HTTPException(status_code=422,detail="Unsupported owner transition")
         if not isinstance(reason,str) or not reason.strip(): raise HTTPException(status_code=422,detail="A reason is required")
         try: return StateManager(db).transition(run_id,target,reason=reason,actor_type="human_owner",actor_id=owner)

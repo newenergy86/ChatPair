@@ -318,3 +318,33 @@ def test_dialog_ui_automatically_processes_mock_exchange_after_send():
     assert "await processDialogQueue(true)" in html
     assert "\u0418\u043d\u0436\u0435\u043d\u0435\u0440" in html and "\u0417\u0430\u043a\u0430\u0437\u0447\u0438\u043a" in html
     assert "\u041e\u0442\u043f\u0440\u0430\u0432\u0438\u0442\u044c \u0438 \u043f\u043e\u043b\u0443\u0447\u0438\u0442\u044c \u043e\u0442\u0432\u0435\u0442" in html
+
+
+def test_owner_can_pause_resume_complete_and_stop_run(client,auth):
+    project=make_project(client,auth); run=make_run(client,auth,project); start_run(client,auth,project,run)
+    path=f"/api/projects/{project['id']}/runs/{run['id']}/transition"
+    paused=client.post(path,headers=auth,json={"status":"PAUSED","reason":"Owner pause"})
+    assert paused.status_code==200 and paused.json()["status"]=="PAUSED"
+    resumed=client.post(path,headers=auth,json={"status":"RUNNING","reason":"Owner resume"})
+    assert resumed.status_code==200 and resumed.json()["status"]=="RUNNING"
+    completed=client.post(path,headers=auth,json={"status":"COMPLETED","reason":"Owner finished dialogue"})
+    assert completed.status_code==200 and completed.json()["status"]=="COMPLETED"
+    assert client.post(path,headers=auth,json={"status":"RUNNING","reason":"Cannot restart"}).status_code==409
+
+
+def test_owner_can_stop_paused_run(client,auth):
+    project=make_project(client,auth); run=make_run(client,auth,project); start_run(client,auth,project,run)
+    path=f"/api/projects/{project['id']}/runs/{run['id']}/transition"
+    assert client.post(path,headers=auth,json={"status":"PAUSED","reason":"Pause"}).status_code==200
+    stopped=client.post(path,headers=auth,json={"status":"STOPPED","reason":"Owner stop"})
+    assert stopped.status_code==200 and stopped.json()["status"]=="STOPPED"
+
+
+def test_dialog_ui_exposes_run_controls_limits_and_localized_roles():
+    from pathlib import Path
+    html=(Path(__file__).parents[1]/"src/chatpair/static/index.html").read_text(encoding="utf-8-sig")
+    assert "pauseRunButton" in html and "resumeRunButton" in html
+    assert "completeRunButton" in html and "stopRunButton" in html
+    assert "active.handoff_count" in html and "active.max_handoffs" in html
+    assert "\\u0418\\u043d\\u0436\\u0435\\u043d\\u0435\\u0440" in html
+    assert "\\u0417\\u0430\\u043a\\u0430\\u0437\\u0447\\u0438\\u043a" in html

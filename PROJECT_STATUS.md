@@ -184,3 +184,9 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 ## Runtime fix
 
 - SQLite request-scoped connections now support FastAPI worker-thread handoff. Each request owns its connection; concurrent use of one connection is not permitted. Regression test added.
+
+
+## UI.4 Dialogue Control
+
+- Dialogue now exposes run pause/resume/finish/stop controls and visible handoff/time limits. Finish and stop require user confirmation. HUMAN_REQUIRED cannot be bypassed by resume.
+- Participant role labels are localized using Unicode escapes to avoid source-encoding corruption.

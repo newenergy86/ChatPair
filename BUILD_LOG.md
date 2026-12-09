@@ -481,3 +481,13 @@
 - Fixed SQLite connections for FastAPI synchronous dependency/endpoint execution across worker threads by disabling sqlite3 thread affinity. Connections remain request-scoped and must not be used concurrently.
 - Added a regression test that creates a connection in one thread and uses it sequentially in a worker thread.
 - Full suite: 142 passed.
+
+
+## UI.4 - Dialogue Control
+
+- Connected existing run state machine to the Dialogue view: Pause, Continue, Finish and Stop controls.
+- Added explicit owner-confirmed terminal completion; ordinary state transition API still cannot bypass HUMAN_REQUIRED.
+- Displayed handoff usage, max handoffs, response timeout and max run duration in the dialogue panel.
+- Replaced broken question-mark role labels with JavaScript Unicode escapes for stable Russian labels.
+- Added API/UI tests for owner run controls, terminal states and localized roles.
+- Full suite: 145 passed; compileall and JavaScript syntax checks passed.

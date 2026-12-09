@@ -28,3 +28,7 @@ The Dialogue tab is the default view when a project is opened. It displays the u
 
 ### Simplified message round trip
 The main action is now Send and receive reply. After a message is added to the run queue, ChatPair automatically processes the mock queue and refreshes the conversation. The separate Process Queue button remains available as a manual fallback. Participant role labels are localized in the composer. This is still a deterministic MockAdapter demonstration, not an AI-generated answer from a real chat.
+
+
+### Dialogue run controls
+The Dialogue panel shows the current run state, handoff usage (used/maximum), response timeout and total duration limit. Owner controls: Pause, Continue, Finish, Stop. Finish and Stop are terminal actions and require confirmation. HUMAN_REQUIRED remains protected and cannot be bypassed by the ordinary Continue action; only the Human Decision Queue may release that gate. Automatic queue processing is bounded to 20 dispatch attempts per click/send operation and also respects the run handoff limit.

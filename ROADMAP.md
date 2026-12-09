@@ -83,3 +83,12 @@ G1.3 may continue as a separate, bounded research task. It does not authorize li
 ### Runtime reliability
 - [x] Fix SQLite thread-affinity failure in FastAPI request handling.
 - [x] Add cross-thread regression test for request-scoped connections.
+
+
+### UI.4 - Dialogue Control
+- [x] Add pause and resume controls to the main dialogue view.
+- [x] Add explicit finish and stop controls with confirmation.
+- [x] Display handoff and timeout limits.
+- [x] Preserve HUMAN_REQUIRED approval gate.
+- [x] Fix localized participant role labels.
+- [ ] Add owner-configurable run limits and deadline status handling in the UI.
