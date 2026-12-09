@@ -179,3 +179,8 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 
 - The primary message action now automatically processes the queued MockAdapter exchange and refreshes the transcript. Manual queue processing remains available as a fallback. Participant role labels are localized.
 - This improves the demonstration workflow only; live chat connectivity and real AI responses remain unimplemented and gated.
+
+
+## Runtime fix
+
+- SQLite request-scoped connections now support FastAPI worker-thread handoff. Each request owns its connection; concurrent use of one connection is not permitted. Regression test added.

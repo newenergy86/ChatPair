@@ -474,3 +474,10 @@
 - Localized participant role labels in the composer.
 - Added a UI regression test for the automatic round-trip action.
 - Full suite: 141 passed; JavaScript syntax check passed.
+
+
+## Fix - SQLite worker-thread compatibility
+
+- Fixed SQLite connections for FastAPI synchronous dependency/endpoint execution across worker threads by disabling sqlite3 thread affinity. Connections remain request-scoped and must not be used concurrently.
+- Added a regression test that creates a connection in one thread and uses it sequentially in a worker thread.
+- Full suite: 142 passed.

@@ -78,3 +78,8 @@ G1.3 may continue as a separate, bounded research task. It does not authorize li
 - [x] Retain manual queue processing as a fallback.
 - [x] Localize participant role labels.
 - [ ] Browser walkthrough and visual polish.
+
+
+### Runtime reliability
+- [x] Fix SQLite thread-affinity failure in FastAPI request handling.
+- [x] Add cross-thread regression test for request-scoped connections.

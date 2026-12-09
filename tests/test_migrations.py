@@ -16,3 +16,16 @@ def test_migrations_are_idempotent(tmp_path):
 
     assert [row[0] for row in versions] == ["001", "002", "003", "004", "005", "006", "007", "008"]
     assert len(tables) == 1
+
+
+def test_request_scoped_connection_can_be_used_by_fastapi_worker_thread(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from chatpair.db.connection import open_database
+
+    connection = open_database(tmp_path / "worker-thread.sqlite3")
+    try:
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            result = pool.submit(lambda: connection.execute("SELECT 42").fetchone()[0]).result()
+        assert result == 42
+    finally:
+        connection.close()
