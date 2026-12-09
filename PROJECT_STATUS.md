@@ -1,8 +1,8 @@
 # ChatPair — Project Status
 
 **Last updated:** 2026-12-09  
-**Lifecycle:** Core specification / pre-implementation  
-**Overall status:** Core design recorded; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Lifecycle:** Core implementation  
+**Overall status:** C1.1 Foundation implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective — owner-confirmed
 
@@ -24,7 +24,18 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Roadmap updated with C1–C7 implementation phases.
 - Core may be developed and tested against deterministic mock adapters.
 - No live provider adapter is approved or implemented.
-- No code, dependencies, runtime, or browser extension have been installed or tested as part of this specification update.
+- Core code is implemented on branch `c1.1-foundation`, installed in a Windows virtual environment, and verified with focused tests.
+
+## C1.1 implementation status
+
+- Python package, environment configuration, SQLite connection and numbered migrations implemented.
+- Project repository/service layer and minimal FastAPI application added.
+- Windows installation with Python 3.14.6 and `pip install -e ".[dev]"` succeeded.
+- `pytest`: **3 passed**; `compileall`: passed.
+- Windows create/close/reopen/reload smoke test: passed.
+- Uvicorn startup and application lifespan initialization: passed.
+- Wheel build: passed; verified `001_initial.sql` is included in the wheel.
+- API HTTP endpoint/auth behavior has not yet been verified end-to-end.
 
 ## Reusable audit findings
 
@@ -62,6 +73,6 @@ No supported/authorized method has been identified for autonomous message exchan
 
 - GitHub repository records inspected before this update.
 - Core specification added and project architecture/roadmap/status prepared for mock-adapter development.
-- No runtime code or integration tests performed during this documentation task.
+- C1.1 Windows verification completed on `DESKTOP-7DTJF0N`; see `BUILD_LOG.md`.
 - No browser bridge installed or run; no credentials/session tokens accessed.
 - No paid model-provider API used.
