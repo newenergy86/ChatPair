@@ -180,3 +180,32 @@
 - Code and packaging fixes committed on branch `c1.1-foundation`; `main` was not modified.
 - C1.1 acceptance criteria are met on the connected Windows machine. End-to-end HTTP endpoint/auth checks remain a separate verification item.
 - No live provider integration, paid model API, local LLM, browser automation, or manual-copy workflow was introduced.
+
+
+## 2026-12-09 — C1.2 persistence models and repositories
+
+### Implemented
+- Added additive SQLite migration `002_participants_runs_events.sql`; the original `001_initial.sql` migration remains unchanged.
+- Added immutable dataclass models for Participant, Run and Event.
+- Added ParticipantRepository with project-scoped participant keys, role/instruction persistence, enabled flag and mock-only adapter type.
+- Added RunRepository with initial `CREATED` state and persisted handoff/response/run-duration limits.
+- Added EventRepository with JSON payloads, actor/target/outcome/reason/correlation fields and chronological project/run queries.
+- Enforced append-only events with SQLite update/delete triggers.
+- Added database foreign-key constraints, including project/run consistency for run-scoped events.
+- Exposed create/get/list operations through the application service layer.
+- No role permission engine, message queue, live adapter or browser integration was introduced; those remain in later phases.
+
+### Verification
+- Windows 10 / Python 3.14.6: **12 pytest tests passed**.
+- Python bytecode compilation: passed.
+- Verified migration idempotency and forward upgrade from an existing version-001 database without loss of project records.
+- Verified participant uniqueness, run limits, event JSON/correlation persistence, append-only enforcement, and rejection of cross-project run/event links.
+- Local working tree clean after pulling the final branch commits.
+
+### Scope / branch
+- Implemented on branch `c1.2-persistence`, based on `c1.1-foundation`.
+- `main` remains unchanged.
+- No paid model-provider API, local LLM, browser automation, provider credentials or real chat sessions used.
+
+### Next task
+- C2.1 — define the message envelope, queue and Message Router; establish deterministic A → B → A routing over MockAdapters.
