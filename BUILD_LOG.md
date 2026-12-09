@@ -129,3 +129,27 @@
 - Clarified that R-01 and R-02 are not known to be nonfunctional; neither was installed or run on the owner's Windows 10 environment. Their rejection is about the extraction method, not a demonstrated runtime failure.
 - No candidate installed or executed; no credentials, tokens, or browser sessions accessed.
 - No product scope or acceptance criteria changed.
+
+
+## 2026-12-09 — Consolidated audits and recorded ChatPair Core specification
+
+### Work performed
+- Reviewed the existing product baseline, architecture, roadmap, decision log, build log, and status before editing.
+- Added `CORE_SPEC.md` as the detailed technical specification for ChatPair Core.
+- Consolidated Two-Chat Relay findings: sequential queue, message identity/correlation, delivery confirmation, bounded handoffs, diagnostics, and fail-closed handling of ambiguous delivery.
+- Consolidated Project Relay findings: SQLite-backed state, state machine, event history, role-separated conversations, structured protocol, project memory, watchdog/recovery patterns.
+- Explicitly excluded DOM extraction without authorization, Bash Runner, Shell Guard, arbitrary OS command execution, local LLMs, Work-chat migration, and paid model-provider APIs.
+- Updated ARCHITECTURE.md, ROADMAP.md, PROJECT_STATUS.md, and README.md to reference the Core specification and establish mock-adapter development as the next implementation path.
+- Added D-013 to record that mock-based Core implementation may proceed without changing the product endpoint baseline or authorizing live integration.
+
+### Verification / not performed
+- Confirmed the repository's default branch is `main` and that the connected GitHub integration has push permission.
+- Read existing project records and their current blob SHAs before updates.
+- Documentation changes were committed through GitHub contents operations.
+- No code was written, built, or executed.
+- No tests were run.
+- No browser bridge was installed or run; no live ChatGPT session, credentials, or tokens were accessed.
+- No paid model-provider API or local model runtime was used.
+
+### Next task
+- C1.1 — create the minimal Python Core skeleton, configuration, SQLite connection, migration baseline, logging, and pytest setup. Acceptance: application starts, creates a project record, reloads it after restart, and passes focused tests.
