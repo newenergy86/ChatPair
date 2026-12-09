@@ -167,3 +167,9 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Kept the API and Core unchanged; the live adapter authorization gate remains closed.
 - User guide: `UI_GUIDE.md`.
 - Branch: `ui.1-friendly-workspace`; `main` unchanged.
+
+
+## UI.2 Dialogue Center
+
+- Dialogue is now the primary project view. It reads persisted messages from the selected run, supports composing and queueing messages between participants, and processes the queue through MockAdapter for an end-to-end demonstration.
+- Message status and delivery metadata are visible in the conversation stream. The feature remains explicitly mock-only until a supported live transport is authorized.

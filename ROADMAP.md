@@ -62,3 +62,11 @@ G1.3 may continue as a separate, bounded research task. It does not authorize li
 - [x] Move logs and low-level controls into diagnostics.
 - [x] Clearly label MockAdapter and the absence of live chat connectivity.
 - [ ] Verify the complete workflow in a browser.
+
+
+### UI.2 - Dialogue Center
+- [x] Make Dialogue the default and central project view.
+- [x] Display the persisted conversation in chronological order with sender, recipient and delivery state.
+- [x] Add message composition and queue processing through MockAdapter.
+- [x] Verify a full mock request/reply exchange.
+- [ ] Browser walkthrough and UX refinement.

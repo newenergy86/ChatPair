@@ -271,3 +271,42 @@ def test_workspace_ui_exposes_actionable_api_diagnostics(client):
     assert "HTTP ${r.status}" in response.text
     assert "?? ??????? ??????? ??????" in response.text
     assert "?????? ??????? ?? ????????" in response.text
+
+
+def test_dialog_api_lists_and_dispatches_mock_exchange(client,auth):
+    project=make_project(client,auth)
+    engineer=make_participant(client,auth,project,"engineer","engineer")
+    customer=make_participant(client,auth,project,"customer","customer")
+    run=make_run(client,auth,project); start_run(client,auth,project,run)
+    message_id="dialog-test-message"
+    created=client.post(f"/api/projects/{project['id']}/messages",headers=auth,json={
+        "run_id":run["id"],"conversation_id":f"{project['id']}:{run['id']}",
+        "sender_id":engineer["id"],"recipient_id":customer["id"],"message_type":"QUESTION",
+        "content":"Please clarify the requirements.","correlation_id":message_id,
+        "idempotency_key":message_id,"metadata":{"source":"dialog-test"}})
+    assert created.status_code==201,created.text
+    messages_path=f"/api/projects/{project['id']}/runs/{run['id']}/messages"
+    assert len(client.get(messages_path,headers=auth).json())==1
+    dispatched=client.post(f"/api/projects/{project['id']}/runs/{run['id']}/dispatch-next",headers=auth)
+    assert dispatched.status_code==200,dispatched.text
+    rows=client.get(messages_path,headers=auth).json()
+    assert len(rows)==2
+    assert rows[0]["queue_state"]=="DELIVERED"
+    assert rows[1]["envelope"]["sender_id"]==customer["id"]
+    assert rows[1]["envelope"]["recipient_id"]==engineer["id"]
+    assert rows[1]["queue_state"]=="QUEUED"
+    reply=client.post(f"/api/projects/{project['id']}/runs/{run['id']}/dispatch-next",headers=auth)
+    assert reply.status_code==200,reply.text
+    rows=client.get(messages_path,headers=auth).json()
+    assert rows[1]["queue_state"]=="DELIVERED"
+    assert "Mock response:" in rows[1]["envelope"]["content"]
+
+
+def test_dialog_is_the_primary_workspace_tab(client):
+    response=client.get("/")
+    assert response.status_code==200
+    assert 'data-tab="dialog"' in response.text
+    assert 'id="tab-dialog"' in response.text
+    assert "sendDialogMessage()" in response.text
+    assert "processDialogQueue()" in response.text
+    assert "MockAdapter" in response.text

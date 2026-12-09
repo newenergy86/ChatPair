@@ -455,3 +455,13 @@
 - Updated UI availability test and added `UI_GUIDE.md`.
 - Full suite: 136 tests passed before the final lifecycle correction; final verification follows below.
 - Live ChatGPT integration remains unavailable; MockAdapter is clearly labelled as a demonstration transport.
+
+
+## UI.2 - Dialogue Center
+
+- Added Dialogue as the first and default project tab.
+- Added a chronological message stream with participant names, sender/recipient, message type, timestamp and queue state.
+- Added message composer with participant selection and persistent enqueue through the existing API.
+- Added bounded queue processing through MockAdapter; generated mock replies are stored and shown in the same transcript.
+- Added API/UI tests for full mock exchange and primary dialogue view.
+- Real ChatGPT integration remains gated; no browser automation or external API was introduced.
