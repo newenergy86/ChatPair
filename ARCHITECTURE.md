@@ -1,130 +1,112 @@
-# ChatPair — Provisional Architecture
+# ChatPair — Architecture
 
-**Status:** Original ChatGPT-chat architecture; integration path not yet approved or selected.
+**Status:** Core design approved for mock-adapter implementation. Live integration remains blocked by the authorization gate.  
+**Product baseline:** `PROJECT_SPEC.md` and decisions D-010 / D-012.  
+**Detailed Core requirements:** [CORE_SPEC.md](CORE_SPEC.md).
 
 ## 1. Architectural intent
 
-Coordinate two separate ordinary ChatGPT conversations. ChatPair is a relay/controller around those chats, not a replacement model runtime and not a generic local-agent framework.
+ChatPair coordinates two separate **ordinary ChatGPT conversations**:
+- Chat A — Engineer, following the Engineering Workflow.
+- Chat B — Customer, simulating the owner only within the source brief and explicitly delegated authority.
 
-## 2. Logical components
+ChatPair is a coordinator/relay around those chats, not a replacement model runtime or a generic local-agent platform. Manual copy/paste and paid model-provider APIs remain out of scope.
+
+## 2. Logical architecture
 
 ```text
-             ChatPair client / UI
-        (start, monitor, transcript, stop)
+             Local Control UI / API
                        |
                        v
-             ChatPair coordinator
-       (routing, turns, timeout, state)
-                 /           \
-                v             v
-       ChatGPT Chat A     ChatGPT Chat B
-       Engineering        Owner/customer
-       Workflow           simulator
-                ^             |
-                |_____________|
-                 authorized message
-                    handoff path
+                ChatPair Core
+       +--------------------------------+
+       | Workflow Engine                |
+       | Role & Permission Manager      |
+       | Turn Controller                |
+       | Message Router / Queue         |
+       | State Manager                  |
+       | Project Memory                 |
+       | History & Audit                |
+       | Adapter Manager                |
+       +--------------------------------+
+                 |             |
+           Adapter A      Adapter B
+                 |             |
+           ChatGPT A      ChatGPT B
+            Engineer      Customer
+
+       Initial implementation: MockAdapter A/B
+       Live adapters: blocked pending authorization
 ```
 
-The exact connection/bridge mechanism is an unresolved research question. No browser scraping, hidden endpoints, clipboard extraction, or equivalent programmatic extraction may be used unless an explicitly authorized/supported basis is established.
+## 3. Core responsibilities
 
-## 3. Responsibilities
+- **Message Router:** message envelope validation, recipient resolution, queueing, routing, correlation, idempotency.
+- **Workflow Engine:** stages, tasks, acceptance criteria, rework and approval gates.
+- **Role Manager:** participant identities, role instructions and context.
+- **Permission Manager:** deterministic ALLOW / DENY / HUMAN_REQUIRED decisions.
+- **State Manager:** validated state transitions, persistence and recovery.
+- **Turn Controller:** serialized handoffs, timeouts, turn limits, cycle detection and safe stop.
+- **Project Memory:** curated requirements, approved decisions, constraints, plan and open questions.
+- **History Manager:** complete transcript and retrieval.
+- **Audit Log:** actor, action, target, time, outcome and rationale.
+- **Adapter Manager:** stable transport contract and adapter health.
+- **Error Handler:** bounded retry only when safe; fail closed on ambiguous delivery.
+- **Local API/UI:** setup, run controls, status, transcript and human decision queue.
 
-### ChatPair client
-- Start and monitor a run.
-- Display each chat's status and the combined transcript.
-- Provide a reliable stop control.
-- Remain lightweight.
-
-### Coordinator
-- Maintains the identities/configuration of the two intended chats.
-- Routes messages between them through the approved integration.
-- Enforces maximum handoffs, timeouts, and total duration.
-- Detects response completion through supported signals.
-- Maintains transcript and run state.
-- Does not execute arbitrary actions from chat messages.
-
-### Chat A
-- Ordinary ChatGPT conversation following Engineering Workflow instructions.
-
-### Chat B
-- Ordinary ChatGPT conversation simulating the owner/customer only within the supplied task brief and delegated authority.
+See CORE_SPEC.md for the full data model, message protocol, state model, API/UI requirements, tests and acceptance criteria.
 
 ## 4. Integration policy gate
 
-A technically functional browser bridge is not sufficient. Before any live integration test, establish that the exact method is supported/authorized for programmatic sending and receiving of ChatGPT messages.
+A technically functional browser bridge is not sufficient. Before any live integration test, establish that the exact method is supported/authorized for programmatic sending and receiving of messages in two ordinary Chat-mode chats.
 
 Do not use as a workaround:
 - DOM scraping;
 - hidden/internal conversation APIs;
 - clipboard or accessibility-tree scraping;
-- screenshots/OCR or other automated extraction of chat Output;
-- bypassing authentication, access controls, rate limits, or safeguards.
+- screenshots/OCR or equivalent automated extraction of ChatGPT Output;
+- bypassing authentication, access controls, rate limits or safeguards.
 
-If no authorized path exists, record the blocker and seek first-party capability or written clarification. Do not silently substitute a local model.
+If no authorized path exists, retain the blocker and continue Core work using mock adapters. Do not silently substitute local models, Work chats, or a paid API.
 
-## 5. Reuse strategy
+## 5. Technology baseline
 
-1. ADOPT an existing explicitly supported integration if it meets the requirements.
-2. CONFIGURE it for the two chats and bounded routing.
-3. ADAPT a small integration only where authorization and documented interfaces allow it.
-4. COMBINE existing components if necessary.
-5. DEVELOP custom code only as a last resort and only against an authorized interface.
+| Area | Baseline |
+|---|---|
+| Language | Python |
+| Local API | FastAPI |
+| Persistence | SQLite |
+| Data access | SQLAlchemy or small repository layer; select during C1 |
+| Tests | pytest |
+| Initial OS | Windows 10 |
+| UI | Minimal local UI/API |
+| Transport | Adapter interface; mock adapters initially |
 
-## 6. Security and control
+Avoid microservices and unnecessary infrastructure for the MVP. Keep the client lightweight and the coordinator logic independent of provider-specific transport.
 
-- Never extract or log passwords, cookies, session tokens, or browser secrets.
-- Keep coordinator endpoints private and authenticated.
-- Require explicit human authorization for consequential external actions.
-- Keep a visible stop control and bounded run limits.
-- Treat all chat output as untrusted input.
-- Do not expose private chat content to unrelated services.
+## 6. Reuse strategy
 
-## 7. Open architecture questions
+### Two-Chat Relay — transport/control concepts
+Reuse ideas for sequential queueing, message identity, delivery confirmation, bounded relay, diagnostics, and fail-closed handling of ambiguous submission. Do not reuse DOM-based extraction/submission code absent explicit authorization.
 
-- Does an official ChatGPT capability support two independent chats exchanging messages automatically?
-- Is there a documented API or integration permission for user-directed chat-to-chat orchestration that does not require paid model inference?
-- Can an existing bridge use that supported path without extracting ChatGPT Output from the web UI?
-- What is the lightest coordinator/client arrangement once the integration path is known?
+### Project Relay — coordinator concepts
+Reuse ideas for SQLite-backed state, state machine, event history, role-separated conversations, structured protocol markers, project memory, watchdog and recovery. Do not reuse Bash Runner, Shell Guard, arbitrary command execution, or AI approval of risky OS commands.
 
+## 7. Security and control
 
-## 8. Conditional first-party integration candidate — MCP Events
+- Local API binds to loopback by default and requires authorization for state-changing operations.
+- Never store or log passwords, cookies, browser session tokens or other authentication secrets.
+- Chat output is untrusted input.
+- No automatic execution of commands, code, downloads or external actions.
+- Permission checks are enforced by Core, not only by prompts.
+- Customer role cannot approve undelegated material changes.
+- Ambiguous delivery pauses the run; it is never blindly resent.
+- Human stop and approval controls are mandatory.
 
-This is a research candidate only; it does not change the D-010 baseline.
+## 8. Open integration questions
 
-OpenAI documents MCP Events for ChatGPT Work chats. A custom MCP server can expose message-routing tools and publish signed webhook events to separately subscribed Work chats. A possible arrangement is:
+- Is there a first-party or explicitly authorized mechanism for autonomous message delivery into a second ordinary Chat-mode chat?
+- Does that mechanism provide a supported reply/completion path without programmatic extraction of ChatGPT Output?
+- Which adapter implementation, if any, can satisfy the contract under the approved no-paid-model-API constraint?
 
-```text
-ChatGPT Work A  <---- MCP Events / MCP tools ---->  ChatPair MCP server
-                                                    |
-ChatGPT Work B  <---- MCP Events / MCP tools -------+
-```
-
-Potential server operations:
-- `send_message(run_id, target_chat, message, correlation_id)`
-- `read_next_message(run_id, chat_id)`
-- `acknowledge_message(message_id)`
-- `get_run_state(run_id)`
-- `stop_run(run_id)`
-
-Each Work chat would subscribe to its own inbound-message event. The coordinator would enforce run limits, ordering/idempotency, timeouts, transcript persistence, and stop state. ChatGPT's event subscription would deliver a message to the subscribed Work chat; the chat would then use the MCP tools to process and reply.
-
-**Eligibility and scope gates**
-- MCP Events is documented for Work chats, not ordinary Chat-mode chats.
-- Full custom MCP write access is currently documented for Business and Enterprise/Edu; Pro is read/fetch only, and Go is not listed.
-- The current ChatGPT Go plan therefore does not meet the published requirements for this route.
-- The owner must explicitly approve both Work chats as endpoints and access to an eligible workspace before implementation.
-- No paid model-provider API is required by the proposed relay design, but workspace-plan cost and hosting costs are separate and not approved.
-
-**Status:** Conditional lead only. Do not implement, deploy, or modify the ordinary Chat endpoint baseline until the owner approves the two gates and the intended-use boundary is confirmed.
-
-
-## 9. Disposition of the MCP Events candidate
-
-The Work-chat MCP Events architecture in Section 8 is **rejected for this project by owner decision D-012**.
-
-- Do not implement or deploy it.
-- Do not migrate endpoints to Work chats.
-- Do not obtain Business or Enterprise/Edu access for this route.
-- The active architecture remains two ordinary Chat-mode conversations.
-- Any future integration proposal must preserve this endpoint mode and must demonstrate both autonomous inbound delivery to the second ordinary chat and a supported reply path, without extracting ChatGPT Output.
+ChatGPT Work / MCP Events / Business / Enterprise/Edu migration is rejected by D-012 and is not an open option under the current baseline.
