@@ -47,9 +47,16 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 
 No supported/authorized method has been identified for autonomous message exchange between two ordinary Chat-mode conversations under the current constraints. This remains a separate research task (G1.3). Core implementation must use mock adapters until the integration gate is cleared.
 
+## C1.1 implementation status
+
+- Python package, configuration, SQLite connection, numbered migration runner, initial project schema, repository/service layer, minimal FastAPI endpoints, and focused tests are implemented on branch `c1.1-foundation`.
+- Isolated verification: 3 pytest tests passed; bytecode compilation and create/reload smoke test passed.
+- Target Windows 10 runtime verification remains pending because the registered desktop device was offline during implementation.
+- `POST /projects` requires `CHATPAIR_API_TOKEN`; the API should be run on loopback only.
+
 ## Next action
 
-**C1.1 — Foundation:** create the Python Core skeleton, configuration, SQLite connection, migration baseline, logging and pytest setup. Acceptance: the application starts, creates a project record, reloads it after restart, and passes focused tests.
+**C1.1-WIN — Windows verification:** install the project in a Windows 10 virtual environment, run `pytest`, start the local API, and verify project creation/reload. Then proceed to C1.2.
 
 ## Verification record
 
