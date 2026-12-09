@@ -153,3 +153,30 @@
 
 ### Next task
 - C1.1 — create the minimal Python Core skeleton, configuration, SQLite connection, migration baseline, logging, and pytest setup. Acceptance: application starts, creates a project record, reloads it after restart, and passes focused tests.
+
+
+## 2026-12-09 — C1.1 Core foundation implementation
+
+### Implemented
+- Added a Python package layout under `src/chatpair` and project/development configuration in `pyproject.toml`.
+- Added environment-based settings for data directory, SQLite path, log level, and API bearer token.
+- Added standard-library logging configuration.
+- Added SQLite connection setup with foreign-key enforcement, busy timeout, and WAL journal mode.
+- Added numbered SQL migration runner and initial `projects` schema.
+- Added a small ProjectRepository and service operations to create/reload projects.
+- Added a minimal FastAPI application with health and project endpoints; state-changing project creation requires `CHATPAIR_API_TOKEN`.
+- Added focused pytest coverage and Windows 10 setup instructions.
+- Kept the implementation independent of provider/browser transport; no real chat adapter or automation was added.
+
+### Verification
+- Local isolated test run: **3 passed**.
+- Python bytecode compilation: passed.
+- Create → close/reopen database → reload project smoke test: passed.
+- Migration idempotency test: passed.
+- Windows 10 runtime and FastAPI server startup were not verified because the owner's Desktop Commander device was offline.
+- Editable package installation could not be completed in the isolated environment because build dependency retrieval required unavailable network access; this is an environment limitation, not a test failure.
+
+### Scope notes
+- Code committed on branch `c1.1-foundation`; `main` was not modified.
+- C1.1 is implemented; final acceptance on the target Windows 10 machine remains pending.
+- No live provider integration, paid model API, local LLM, browser automation, or manual-copy workflow was introduced.
