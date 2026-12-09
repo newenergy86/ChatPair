@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-09  
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1, C1.2, C2.1, C2.2, C3.1, C3.2, C4.1, C4.2 and C5.1 implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1 through C6.1 implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective вЂ” owner-confirmed
 
@@ -24,7 +24,7 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Roadmap updated with C1вЂ“C7 implementation phases.
 - Core may be developed and tested against deterministic mock adapters.
 - No live provider adapter is approved or implemented.
-- Core code is implemented on branch `c1.2-persistence` (based on `c1.1-foundation`), installed in a Windows virtual environment, and verified with focused tests.
+- Core implementation is maintained on incremental feature branches; the latest completed phase is `c6.1-local-control-api-ui`. The `main` branch remains unchanged until an explicit integration decision.
 
 ## C1.1 implementation status
 
@@ -129,6 +129,22 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Windows 10 / Python 3.14.6 verification: **114 pytest tests passed**; compileall and diff checks passed.
 - Implemented on branch `c5.1-memory-history-audit`; `main` remains unchanged.
 
+
+## C6.1 Minimal Local Control API/UI status
+
+- Replaced the initial project-only FastAPI surface with an authenticated local control API covering project listing/creation, participant creation/listing, run creation/state transitions, workflow configuration and execution, task inputs/evidence/review/rework, stage approvals, human-decision queue, project memory lifecycle/source links, message queue, transcript, activity and audit retrieval.
+- Every `/api/*` route requires a bearer token. Tokens shorter than 32 characters are rejected; comparisons use `hmac.compare_digest`. Owner-only actions derive the `human_owner` principal exclusively from the validated server-side token dependency. Request payloads cannot select or impersonate the owner role.
+- Added loopback-client enforcement at the ASGI middleware. The API rejects non-loopback client addresses even if the server is accidentally bound beyond localhost. No CORS access is enabled. The static UI shell and health endpoint expose no project data without API authentication.
+- Added `scripts/start-local.ps1`: generates an ephemeral cryptographically random token when not configured, prints it in the local terminal, and starts Uvicorn on `127.0.0.1:8000`. The browser UI holds the token in tab memory only and does not persist it to browser storage.
+- Added a minimal browser UI for project/participant/run control, JSON workflow configuration, task start/evidence submission/owner review, stage advancement/approval, message enqueue and deterministic mock dispatch, decision resolution, project-memory proposal/approval/rejection, transcript, activity and audit viewing. Dynamic text is HTML-escaped before rendering.
+- Added run-scoped mock dispatch to `MessageRouter` and `MessageRepository`; queue selection is filtered by project and run, so a control action cannot accidentally dispatch another project's pending message. The demo MockAdapter produces at most one ANSWER per initial non-ANSWER message, preventing an endless mock reply loop.
+- Message enqueue API delegates to `MessageRouter`, retaining enabled-participant validation and idempotent retrieval. Run transitions still pass through `StateManager`; `HUMAN_REQUIRED` cannot be bypassed by the UI/API.
+- Added 17 API tests covering auth, weak/missing tokens, loopback rejection, project/participant/run operations, state-gate protection, workflow and owner evidence review, stage approval resolution, decision queue, memory authority, transcript/activity/audit, idempotent enqueue and mock dispatch.
+- Windows 10 / Python 3.14.6 verification: **131 pytest tests passed**; `compileall`, `git diff --check`, JavaScript `node --check`, PowerShell script parse and live Uvicorn HTTP smoke test passed.
+- Live smoke verified `/health`, authenticated `/api/projects`, static UI HTTP 200 and unauthenticated API rejection HTTP 401.
+- Implemented on branch `c6.1-local-control-api-ui`, based on `c5.1-memory-history-audit`; `main` remains unchanged.
+- The mock dispatcher is a development/test facility only. It does not connect to ChatGPT, scrape web pages, use provider APIs or represent live adapter authorization.
+
 ## Next action
 
-**C6.1 - Minimal local control API/UI:** expose project, participant, run, workflow, memory, transcript, audit and human-decision controls through the loopback-only local interface. Bind owner-only operations to actual local authentication before enabling approvals.
+**C7.1 - Adapter contract and integration readiness:** verify the provider-neutral adapter contract and its failure semantics; keep the live integration authorization gate unchanged.

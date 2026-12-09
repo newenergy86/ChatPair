@@ -394,3 +394,30 @@
 
 ### Next task
 - C6.1 - expose the core through a minimal loopback-only local control API/UI.
+
+
+## 2026-12-09 - C6.1 Minimal Local Control API/UI
+
+### Implemented
+- Expanded FastAPI into an authenticated loopback control API for projects, participants, runs, workflow, task inputs/evidence/review/rework, stage approval, human decisions, project memory, message queue, transcript, activity and audit.
+- Added a minimum 32-character bearer token requirement and constant-time comparison. Every `/api/*` endpoint requires authentication. The owner principal is derived from the verified server-side token; request payloads cannot claim the owner role.
+- Added ASGI loopback-client enforcement and documented loopback-only Uvicorn startup. Added `scripts/start-local.ps1` to generate and print an ephemeral strong token when no token is configured.
+- Added a minimal same-origin browser UI for project/participant/run management, workflow configuration and execution, task/evidence review, decision resolution, memory management, message enqueue/mock dispatch and history/audit inspection. Token remains in tab memory only; dynamic HTML values are escaped.
+- Added project/run-scoped mock dispatch filtering in MessageRepository/MessageRouter. MockAdapter returns one synthetic ANSWER for a non-ANSWER input and does not create an endless response loop.
+- Routed workflow-stage decision resolution through WorkflowEngine so the approved stage is finalized and the final run reaches COMPLETED when appropriate.
+- Added API tests for authentication, weak/missing token, loopback enforcement, project/participant/run CRUD, state-gate behavior, workflow/evidence/stage approval, decision queue, memory, history/audit, idempotent enqueue and mock dispatch.
+
+### Verification
+- Windows 10 / Python 3.14.6: **131 pytest tests passed**.
+- `compileall` passed; `git diff --check` passed.
+- UI JavaScript `node --check` passed; PowerShell launcher parse passed.
+- Live Uvicorn HTTP smoke test passed: `/health` returned 200, authenticated project API succeeded, UI returned 200 and unauthenticated project API returned 401.
+
+### Scope / branch
+- Implemented on branch `c6.1-local-control-api-ui`, based on `c5.1-memory-history-audit`.
+- `main` remains unchanged.
+- Only deterministic MockAdapter is available. No live chat integration, browser automation, paid API or local LLM was used.
+- Authentication is a single local owner bearer token, not multi-user authentication. Keep the service bound to loopback.
+
+### Next task
+- C7.1 - verify adapter contract and integration readiness without changing the live provider authorization gate.

@@ -63,11 +63,12 @@ class MessageRouter:
             apply_migrations(connection)
             return MessageRepository(connection).list_for_run(project_id, run_id)
 
-    def dispatch_next(self, adapters: Mapping[str, MessageAdapter]) -> QueuedMessage | None:
+    def dispatch_next(self, adapters: Mapping[str, MessageAdapter], *, project_id: str | None = None,
+                      run_id: str | None = None) -> QueuedMessage | None:
         with closing(open_database(self.database_path)) as connection:
             apply_migrations(connection)
             repo = MessageRepository(connection)
-            queued = repo.next_queued()
+            queued = repo.next_queued(project_id=project_id, run_id=run_id)
             if queued is None:
                 return None
             envelope = queued.envelope

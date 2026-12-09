@@ -56,13 +56,16 @@ class MessageRepository:
                                        (project_id,run_id,key)).fetchone()
         return _from_row(row) if row else None
 
-    def next_queued(self) -> QueuedMessage | None:
-        row = self._connection.execute(
-            _SELECT + """ WHERE q.state='QUEUED'
+    def next_queued(self, project_id: str | None = None, run_id: str | None = None) -> QueuedMessage | None:
+        sql = _SELECT + """ WHERE q.state='QUEUED'
                 AND EXISTS (SELECT 1 FROM runs r WHERE r.id=m.run_id
-                            AND r.project_id=m.project_id AND r.status='RUNNING')
-                ORDER BY q.queue_id LIMIT 1"""
-        ).fetchone()
+                            AND r.project_id=m.project_id AND r.status='RUNNING')"""
+        params = []
+        if project_id is not None:
+            sql += " AND m.project_id=?"; params.append(project_id)
+        if run_id is not None:
+            sql += " AND m.run_id=?"; params.append(run_id)
+        row = self._connection.execute(sql + " ORDER BY q.queue_id LIMIT 1", params).fetchone()
         return _from_row(row) if row else None
 
     def set_state(self, message_id: str, state: QueueState, error: str | None = None) -> None:

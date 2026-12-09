@@ -1,85 +1,456 @@
-"""FastAPI application factory."""
-
-from contextlib import asynccontextmanager
+"""Authenticated loopback control API and minimal browser UI."""
+from contextlib import asynccontextmanager, closing
+import ipaddress
+from dataclasses import asdict, is_dataclass
 import hmac
+import json
 import logging
+from typing import Any
 
-from fastapi import FastAPI, Header, HTTPException
-from pydantic import BaseModel, Field
+from fastapi import Depends, FastAPI, Header, HTTPException, Query
+from fastapi.responses import HTMLResponse, JSONResponse
+from pydantic import BaseModel, ConfigDict, Field
 
 from chatpair.config import Settings
+from chatpair.db.connection import open_database
+from chatpair.db.migrations import apply_migrations
 from chatpair.logging_config import configure_logging
-from chatpair.service import create_project, get_project, initialize_database
+from chatpair.repositories.projects import ProjectRepository
+from chatpair.repositories.participants import ParticipantRepository
+from chatpair.repositories.runs import RunRepository
+from chatpair.repositories.messages import MessageRepository
+from chatpair.repositories.workflow import WorkflowRepository
+from chatpair.repositories.decisions import HumanDecisionRepository
+from chatpair.services.state import StateManager
+from chatpair.services.decisions import HumanDecisionQueue
+from chatpair.services.workflow import WorkflowEngine
+from chatpair.services.memory import ProjectMemoryService
+from chatpair.services.history import HistoryManager
+from chatpair.services.audit import AuditLog
+from chatpair.models.message import MessageType
+from chatpair.adapters.mock import MockAdapter
+from chatpair.adapters.protocol import AdapterReply
+from chatpair.router import MessageRouter
 
-logger = logging.getLogger(__name__)
-
+logger=logging.getLogger(__name__)
 
 class ProjectCreate(BaseModel):
-    name: str = Field(min_length=1, max_length=200)
-    description: str = Field(default="", max_length=4000)
+    name: str=Field(min_length=1,max_length=200)
+    description: str=Field(default="",max_length=4000)
+
+class ParticipantCreate(BaseModel):
+    participant_key: str=Field(min_length=1,max_length=100)
+    display_name: str=Field(min_length=1,max_length=200)
+    role_key: str=Field(min_length=1,max_length=50)
+    instructions: str=Field(default="",max_length=10000)
+    enabled: bool=True
+
+class RunCreate(BaseModel):
+    max_handoffs: int=Field(default=20,ge=1,le=10000)
+    response_timeout_seconds: int=Field(default=300,ge=1,le=86400)
+    max_duration_seconds: int=Field(default=3600,ge=1,le=604800)
+
+class RunTransition(BaseModel):
+    status: str
+    reason: str=Field(min_length=1,max_length=2000)
+
+class ReasonRequest(BaseModel):
+    reason: str=Field(min_length=1,max_length=2000)
+
+class WorkflowConfigure(BaseModel):
+    stages: list[dict[str,Any]]=Field(min_length=1,max_length=50)
+
+class StageInput(BaseModel):
+    input_key: str=Field(min_length=1,max_length=100)
+    content: str=Field(min_length=1,max_length=20000)
+    supplied_by: str
+
+class TaskStart(BaseModel):
+    actor_id: str
+
+class EvidenceSubmit(BaseModel):
+    criterion_id: str
+    submitted_by: str
+    evidence_type: str
+    content: str=Field(min_length=1,max_length=50000)
+
+class EvidenceReview(BaseModel):
+    accepted: bool
+    note: str=Field(min_length=1,max_length=2000)
+
+class DecisionResolve(BaseModel):
+    approved: bool
+    note: str|None=Field(default=None,max_length=2000)
+
+class MemoryPropose(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    memory_key: str=Field(min_length=1,max_length=200)
+    category: str=Field(min_length=1,max_length=100)
+    content: dict[str,Any]
+    source_type: str=Field(default="manual")
+    source_id: str|None=None
+    supersedes_entry_id: str|None=None
+
+class MemorySourceLink(BaseModel):
+    source_type: str
+    source_id: str|None=None
+
+class MemoryReject(BaseModel):
+    reason: str=Field(min_length=1,max_length=2000)
+
+class MessageCreate(BaseModel):
+    run_id: str
+    conversation_id: str=Field(min_length=1,max_length=200)
+    sender_id: str
+    recipient_id: str
+    message_type: MessageType
+    content: str=Field(min_length=1,max_length=100000)
+    correlation_id: str=Field(min_length=1,max_length=200)
+    idempotency_key: str=Field(min_length=1,max_length=200)
+    metadata: dict[str,Any]=Field(default_factory=dict)
 
 
-class ProjectResponse(BaseModel):
-    id: str
-    name: str
-    description: str
-    created_at: str
-    updated_at: str
+def _data(value):
+    if is_dataclass(value): return asdict(value)
+    if isinstance(value,list): return [_data(item) for item in value]
+    if isinstance(value,tuple): return [_data(item) for item in value]
+    if isinstance(value,dict): return {k:_data(v) for k,v in value.items()}
+    if hasattr(value,"value") and isinstance(value.value,str): return value.value
+    return value
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
-    app_settings = settings or Settings.from_env()
-    configure_logging(app_settings.log_level)
+def create_app(settings: Settings|None=None)->FastAPI:
+    cfg=settings or Settings.from_env()
+    configure_logging(cfg.log_level)
 
     @asynccontextmanager
-    async def lifespan(_: FastAPI):
-        initialize_database(app_settings.database_path)
-        logger.info("ChatPair Core initialized")
+    async def lifespan(_:FastAPI):
+        apply_startup()
+        logger.info("ChatPair local control API initialized")
         yield
 
-    app = FastAPI(title="ChatPair Core", version="0.1.0", lifespan=lifespan)
+    def apply_startup():
+        with closing(open_database(cfg.database_path)) as connection: apply_migrations(connection)
+
+    app=FastAPI(title="ChatPair Local Control",version="0.2.0",lifespan=lifespan)
+
+    @app.middleware("http")
+    async def enforce_loopback(request, call_next):
+        host=request.client.host if request.client else ""
+        try: is_loopback=ipaddress.ip_address(host).is_loopback
+        except ValueError: is_loopback=False
+        if not is_loopback:
+            return JSONResponse({"detail":"ChatPair control API accepts loopback connections only"},status_code=403)
+        return await call_next(request)
+
+    def connection():
+        db=open_database(cfg.database_path)
+        try:
+            apply_migrations(db)
+            yield db
+        finally: db.close()
+
+    def require_owner(authorization: str|None=Header(default=None))->str:
+        if not cfg.api_token or len(cfg.api_token)<32:
+            raise HTTPException(status_code=503,detail="CHATPAIR_API_TOKEN must be configured with at least 32 characters")
+        scheme,_,token=(authorization or "").partition(" ")
+        if scheme.lower()!="bearer" or not token or not hmac.compare_digest(token,cfg.api_token):
+            raise HTTPException(status_code=401,detail="Valid bearer token required",headers={"WWW-Authenticate":"Bearer"})
+        return "human_owner"
+
+    def not_found_if_none(value,message):
+        if value is None: raise HTTPException(status_code=404,detail=message)
+        return value
+
+    def run_in_project(db,project_id,run_id):
+        row=db.execute("SELECT * FROM runs WHERE id=? AND project_id=?",(run_id,project_id)).fetchone()
+        if row is None: raise HTTPException(status_code=404,detail="Run not found in project")
+        return dict(row)
+
+    def project_exists(db,project_id):
+        return not_found_if_none(ProjectRepository(db).get(project_id),"Project not found")
+
+    def handle_value_error(exc):
+        message=str(exc)
+        status=404 if any(x in message.lower() for x in ("not found","does not belong")) else 409 if any(x in message.lower() for x in ("already","invalid run transition","cannot ","only ","changed state","no longer")) else 422
+        raise HTTPException(status_code=status,detail=message) from exc
 
     @app.get("/health")
-    def health() -> dict[str, str]:
-        return {"status": "ok"}
+    def health(): return {"status":"ok"}
 
-    @app.post("/projects", response_model=ProjectResponse, status_code=201)
-    def post_project(
-        payload: ProjectCreate, authorization: str | None = Header(default=None)
-    ) -> ProjectResponse:
-        if not app_settings.api_token:
-            raise HTTPException(status_code=503, detail="CHATPAIR_API_TOKEN is not configured")
-        supplied_token = authorization.removeprefix("Bearer ") if authorization else ""
-        if not hmac.compare_digest(supplied_token, app_settings.api_token):
-            raise HTTPException(status_code=401, detail="Invalid or missing bearer token")
+    @app.get("/",response_class=HTMLResponse)
+    def ui(): return HTMLResponse(UI_HTML)
+
+    @app.get("/api/projects")
+    def list_projects(owner:str=Depends(require_owner),db=Depends(connection)):
+        rows=db.execute("SELECT * FROM projects ORDER BY created_at,id").fetchall()
+        return [_data(dict(r)) for r in rows]
+
+    @app.post("/api/projects",status_code=201)
+    def create_project(payload:ProjectCreate,owner:str=Depends(require_owner),db=Depends(connection)):
+        try: return _data(ProjectRepository(db).create(payload.name,payload.description))
+        except ValueError as exc: handle_value_error(exc)
+
+    @app.get("/api/projects/{project_id}")
+    def get_project(project_id:str,owner:str=Depends(require_owner),db=Depends(connection)):
+        return _data(project_exists(db,project_id))
+
+    @app.get("/api/projects/{project_id}/participants")
+    def list_participants(project_id:str,owner:str=Depends(require_owner),db=Depends(connection)):
+        project_exists(db,project_id); return _data(ParticipantRepository(db).list_for_project(project_id))
+
+    @app.post("/api/projects/{project_id}/participants",status_code=201)
+    def create_participant(project_id:str,payload:ParticipantCreate,owner:str=Depends(require_owner),db=Depends(connection)):
+        project_exists(db,project_id)
+        try: return _data(ParticipantRepository(db).create(project_id,payload.participant_key,payload.display_name,payload.role_key,payload.instructions,"mock",payload.enabled))
+        except ValueError as exc: handle_value_error(exc)
+        except Exception as exc:
+            import sqlite3
+            if isinstance(exc,sqlite3.IntegrityError): handle_value_error(exc)
+            raise
+
+    @app.get("/api/projects/{project_id}/runs")
+    def list_runs(project_id:str,owner:str=Depends(require_owner),db=Depends(connection)):
+        project_exists(db,project_id); return _data(RunRepository(db).list_for_project(project_id))
+
+    @app.post("/api/projects/{project_id}/runs",status_code=201)
+    def create_run(project_id:str,payload:RunCreate,owner:str=Depends(require_owner),db=Depends(connection)):
+        project_exists(db,project_id)
+        try: return _data(RunRepository(db).create(project_id,payload.max_handoffs,payload.response_timeout_seconds,payload.max_duration_seconds))
+        except ValueError as exc: handle_value_error(exc)
+
+    @app.get("/api/projects/{project_id}/runs/{run_id}")
+    def get_run(project_id:str,run_id:str,owner:str=Depends(require_owner),db=Depends(connection)):
+        return run_in_project(db,project_id,run_id)
+
+    @app.post("/api/projects/{project_id}/runs/{run_id}/transition")
+    def transition_run(project_id:str,run_id:str,payload:RunTransition,owner:str=Depends(require_owner),db=Depends(connection)):
+        run_in_project(db,project_id,run_id)
+        target=payload.status; reason=payload.reason
+        if target not in {"INITIALIZING","RUNNING","PAUSED","STOPPED","FAILED"}:
+            raise HTTPException(status_code=422,detail="Unsupported owner transition")
+        if not isinstance(reason,str) or not reason.strip(): raise HTTPException(status_code=422,detail="A reason is required")
+        try: return StateManager(db).transition(run_id,target,reason=reason,actor_type="human_owner",actor_id=owner)
+        except ValueError as exc: handle_value_error(exc)
+
+    @app.get("/api/projects/{project_id}/runs/{run_id}/workflow")
+    def get_workflow(project_id:str,run_id:str,owner:str=Depends(require_owner),db=Depends(connection)):
+        run_in_project(db,project_id,run_id); repo=WorkflowRepository(db)
+        stages=repo.list_stages(run_id)
+        return [{"stage":_data(stage),"tasks":[{"task":_data(task),"criteria":_data(repo.list_criteria(task.id)),"evidence":_data(repo.list_evidence(task.id))} for task in repo.list_tasks(stage.id)]} for stage in stages]
+
+    @app.put("/api/projects/{project_id}/runs/{run_id}/workflow")
+    def configure_workflow(project_id:str,run_id:str,payload:WorkflowConfigure,owner:str=Depends(require_owner),db=Depends(connection)):
+        run_in_project(db,project_id,run_id)
+        try: return _data(WorkflowEngine(db).configure(project_id=project_id,run_id=run_id,stages=payload.stages))
+        except (ValueError,PermissionError) as exc: handle_value_error(exc)
+
+    @app.post("/api/projects/{project_id}/runs/{run_id}/workflow/start")
+    def start_workflow(project_id:str,run_id:str,owner:str=Depends(require_owner),db=Depends(connection)):
+        run_in_project(db,project_id,run_id)
+        try: return _data(WorkflowEngine(db).start(run_id=run_id))
+        except ValueError as exc: handle_value_error(exc)
+
+    @app.post("/api/projects/{project_id}/workflow/stages/{stage_id}/inputs")
+    def supply_input(project_id:str,stage_id:str,payload:StageInput,owner:str=Depends(require_owner),db=Depends(connection)):
+        stage=not_found_if_none(WorkflowRepository(db).get_stage(stage_id),"Stage not found")
+        if stage.project_id!=project_id: raise HTTPException(status_code=404,detail="Stage not found in project")
+        try: return _data(WorkflowEngine(db).supply_stage_input(stage_id=stage_id,input_key=payload.input_key,content=payload.content,supplied_by=payload.supplied_by))
+        except (ValueError,PermissionError) as exc: handle_value_error(exc)
+
+    @app.post("/api/projects/{project_id}/workflow/tasks/{task_id}/start")
+    def start_task(project_id:str,task_id:str,payload:TaskStart,owner:str=Depends(require_owner),db=Depends(connection)):
+        task=not_found_if_none(WorkflowRepository(db).get_task(task_id),"Task not found")
+        if task.project_id!=project_id: raise HTTPException(status_code=404,detail="Task not found in project")
+        try: return _data(WorkflowEngine(db).start_task(task_id=task_id,actor_id=payload.actor_id))
+        except (ValueError,PermissionError) as exc: handle_value_error(exc)
+
+    @app.post("/api/projects/{project_id}/workflow/tasks/{task_id}/evidence",status_code=201)
+    def submit_evidence(project_id:str,task_id:str,payload:EvidenceSubmit,owner:str=Depends(require_owner),db=Depends(connection)):
+        task=not_found_if_none(WorkflowRepository(db).get_task(task_id),"Task not found")
+        if task.project_id!=project_id: raise HTTPException(status_code=404,detail="Task not found in project")
+        try: return _data(WorkflowEngine(db).submit_evidence(task_id=task_id,criterion_id=payload.criterion_id,submitted_by=payload.submitted_by,evidence_type=payload.evidence_type,content=payload.content))
+        except (ValueError,PermissionError) as exc: handle_value_error(exc)
+
+    @app.post("/api/projects/{project_id}/workflow/evidence/{evidence_id}/review")
+    def review_evidence(project_id:str,evidence_id:str,payload:EvidenceReview,owner:str=Depends(require_owner),db=Depends(connection)):
+        evidence=not_found_if_none(WorkflowRepository(db).get_evidence(evidence_id),"Evidence not found")
+        if evidence.project_id!=project_id: raise HTTPException(status_code=404,detail="Evidence not found in project")
+        try: return _data(WorkflowEngine(db).verify_evidence(evidence_id=evidence_id,accepted=payload.accepted,verified_by_role=owner,note=payload.note))
+        except (ValueError,PermissionError) as exc: handle_value_error(exc)
+
+    @app.post("/api/projects/{project_id}/workflow/stages/{stage_id}/request-approval")
+    def request_stage_approval(project_id:str,stage_id:str,payload:dict[str,str],owner:str=Depends(require_owner),db=Depends(connection)):
+        stage=not_found_if_none(WorkflowRepository(db).get_stage(stage_id),"Stage not found")
+        if stage.project_id!=project_id: raise HTTPException(status_code=404,detail="Stage not found in project")
+        try: return _data(WorkflowEngine(db).request_stage_approval(stage_id=stage_id,requester_id=payload.get("requester_id","")))
+        except (ValueError,PermissionError) as exc: handle_value_error(exc)
+
+    @app.post("/api/projects/{project_id}/workflow/tasks/{task_id}/rework")
+    def return_task_for_rework(project_id:str,task_id:str,payload:ReasonRequest,owner:str=Depends(require_owner),db=Depends(connection)):
+        task=not_found_if_none(WorkflowRepository(db).get_task(task_id),"Task not found")
+        if task.project_id!=project_id: raise HTTPException(status_code=404,detail="Task not found in project")
+        try: return _data(WorkflowEngine(db).return_task_for_rework(task_id=task_id,requested_by_role=owner,reason=payload.reason))
+        except (ValueError,PermissionError) as exc: handle_value_error(exc)
+
+    @app.post("/api/projects/{project_id}/workflow/stages/{stage_id}/advance")
+    def advance_stage(project_id:str,stage_id:str,owner:str=Depends(require_owner),db=Depends(connection)):
+        stage=not_found_if_none(WorkflowRepository(db).get_stage(stage_id),"Stage not found")
+        if stage.project_id!=project_id: raise HTTPException(status_code=404,detail="Stage not found in project")
+        try: return _data(WorkflowEngine(db).advance_stage(stage_id=stage_id))
+        except ValueError as exc: handle_value_error(exc)
+
+    @app.get("/api/projects/{project_id}/decisions")
+    def list_decisions(project_id:str,pending:bool=True,limit:int=Query(default=100,ge=1,le=500),owner:str=Depends(require_owner),db=Depends(connection)):
+        project_exists(db,project_id); repo=HumanDecisionRepository(db)
+        if pending: return _data(repo.list_pending(project_id,limit))
+        rows=db.execute("SELECT * FROM human_decision_requests WHERE project_id=? ORDER BY created_at,id LIMIT ?",(project_id,limit)).fetchall()
+        return [dict(row) for row in rows]
+
+    @app.post("/api/projects/{project_id}/decisions/{request_id}/resolve")
+    def resolve_decision(project_id:str,request_id:str,payload:DecisionResolve,owner:str=Depends(require_owner),db=Depends(connection)):
+        request=not_found_if_none(HumanDecisionRepository(db).get(request_id),"Decision request not found")
+        if request.project_id!=project_id: raise HTTPException(status_code=404,detail="Decision request not found in project")
         try:
-            project = create_project(
-                app_settings.database_path, payload.name, payload.description
-            )
-        except ValueError as exc:
-            raise HTTPException(status_code=422, detail=str(exc)) from exc
-        return ProjectResponse(
-            id=project.id,
-            name=project.name,
-            description=project.description,
-            created_at=project.created_at,
-            updated_at=project.updated_at,
-        )
+            if request.action_key=="workflow.stage.complete":
+                stage_id=request.context.get("stage_id")
+                stage=WorkflowRepository(db).get_stage(stage_id) if stage_id else None
+                if stage is None or stage.project_id!=project_id:
+                    raise HTTPException(status_code=409,detail="Workflow stage approval reference is invalid")
+                return _data(WorkflowEngine(db).resolve_stage_approval(stage_id=stage.id,approved=payload.approved,resolved_by_role=owner,note=payload.note))
+            return _data(HumanDecisionQueue(db).resolve(request_id=request_id,approved=payload.approved,resolved_by_role=owner,note=payload.note))
+        except HTTPException: raise
+        except (ValueError,PermissionError) as exc: handle_value_error(exc)
 
-    @app.get("/projects/{project_id}", response_model=ProjectResponse)
-    def read_project(project_id: str) -> ProjectResponse:
-        project = get_project(app_settings.database_path, project_id)
-        if project is None:
-            raise HTTPException(status_code=404, detail="Project not found")
-        return ProjectResponse(
-            id=project.id,
-            name=project.name,
-            description=project.description,
-            created_at=project.created_at,
-            updated_at=project.updated_at,
-        )
+    @app.get("/api/projects/{project_id}/memory")
+    def list_memory(project_id:str,status:str|None=None,category:str|None=None,limit:int=Query(default=100,ge=1,le=500),owner:str=Depends(require_owner),db=Depends(connection)):
+        project_exists(db,project_id)
+        if status is not None and status not in {"PROPOSED","APPROVED","SUPERSEDED","REJECTED"}: raise HTTPException(status_code=422,detail="Invalid memory status")
+        return _data(ProjectMemoryService(db).list_entries(project_id,status=status,category=category,limit=limit))
+
+    @app.post("/api/projects/{project_id}/memory",status_code=201)
+    def propose_memory(project_id:str,payload:MemoryPropose,owner:str=Depends(require_owner),db=Depends(connection)):
+        project_exists(db,project_id)
+        try: return _data(ProjectMemoryService(db).propose(project_id=project_id,memory_key=payload.memory_key,category=payload.category,content=payload.content,source_type=payload.source_type,source_id=payload.source_id,created_by_type="human_owner",created_by_id=owner,supersedes_entry_id=payload.supersedes_entry_id))
+        except (ValueError,PermissionError) as exc: handle_value_error(exc)
+
+    @app.post("/api/projects/{project_id}/memory/{entry_id}/sources",status_code=201)
+    def link_memory_source(project_id:str,entry_id:str,payload:MemorySourceLink,owner:str=Depends(require_owner),db=Depends(connection)):
+        entry=ProjectMemoryService(db).repo.get(entry_id)
+        if entry is None or entry.project_id!=project_id: raise HTTPException(status_code=404,detail="Memory entry not found")
+        try: return {"link_id":ProjectMemoryService(db).link_source(entry_id=entry_id,source_type=payload.source_type,source_id=payload.source_id)}
+        except ValueError as exc: handle_value_error(exc)
+
+    @app.post("/api/projects/{project_id}/memory/{entry_id}/approve")
+    def approve_memory(project_id:str,entry_id:str,owner:str=Depends(require_owner),db=Depends(connection)):
+        entry=ProjectMemoryService(db).repo.get(entry_id)
+        if entry is None or entry.project_id!=project_id: raise HTTPException(status_code=404,detail="Memory entry not found")
+        try: return _data(ProjectMemoryService(db).approve(entry_id=entry_id,approved_by_role=owner))
+        except (ValueError,PermissionError) as exc: handle_value_error(exc)
+
+    @app.post("/api/projects/{project_id}/memory/{entry_id}/reject")
+    def reject_memory(project_id:str,entry_id:str,payload:MemoryReject,owner:str=Depends(require_owner),db=Depends(connection)):
+        entry=ProjectMemoryService(db).repo.get(entry_id)
+        if entry is None or entry.project_id!=project_id: raise HTTPException(status_code=404,detail="Memory entry not found")
+        try: return _data(ProjectMemoryService(db).reject(entry_id=entry_id,rejected_by_role=owner,reason=payload.reason))
+        except (ValueError,PermissionError) as exc: handle_value_error(exc)
+
+    @app.get("/api/projects/{project_id}/runs/{run_id}/transcript")
+    def transcript(project_id:str,run_id:str,limit:int=Query(default=100,ge=1,le=500),cursor_created_at:str|None=None,cursor_id:str|None=None,owner:str=Depends(require_owner),db=Depends(connection)):
+        run_in_project(db,project_id,run_id)
+        if (cursor_created_at is None)!=(cursor_id is None): raise HTTPException(status_code=422,detail="Both cursor fields are required")
+        page=HistoryManager(db).transcript(project_id,run_id,cursor=(cursor_created_at,cursor_id) if cursor_id else None,limit=limit)
+        return {"items":_data(page.items),"next_cursor":page.next_cursor}
+
+    @app.get("/api/projects/{project_id}/activity")
+    def activity(project_id:str,run_id:str|None=None,limit:int=Query(default=100,ge=1,le=500),cursor_created_at:str|None=None,cursor_id:str|None=None,owner:str=Depends(require_owner),db=Depends(connection)):
+        project_exists(db,project_id)
+        if (cursor_created_at is None)!=(cursor_id is None): raise HTTPException(status_code=422,detail="Both cursor fields are required")
+        page=HistoryManager(db).activity(project_id,run_id=run_id,cursor=(cursor_created_at,cursor_id) if cursor_id else None,limit=limit)
+        return {"items":_data(page.items),"next_cursor":page.next_cursor}
+
+    @app.get("/api/projects/{project_id}/audit")
+    def audit(project_id:str,run_id:str|None=None,event_type:str|None=None,actor_id:str|None=None,correlation_id:str|None=None,limit:int=Query(default=100,ge=1,le=500),cursor_created_at:str|None=None,cursor_id:str|None=None,owner:str=Depends(require_owner),db=Depends(connection)):
+        project_exists(db,project_id)
+        if (cursor_created_at is None)!=(cursor_id is None): raise HTTPException(status_code=422,detail="Both cursor fields are required")
+        page=AuditLog(db).list_events(project_id,run_id=run_id,event_type=event_type,actor_id=actor_id,correlation_id=correlation_id,limit=limit,cursor=(cursor_created_at,cursor_id) if cursor_id else None)
+        return {"items":_data(page.events),"next_cursor":page.next_cursor}
+
+    @app.post("/api/projects/{project_id}/runs/{run_id}/dispatch-next")
+    def dispatch_next(project_id:str,run_id:str,owner:str=Depends(require_owner),db=Depends(connection)):
+        run=run_in_project(db,project_id,run_id)
+        if run["status"]!="RUNNING": raise HTTPException(status_code=409,detail="Run must be RUNNING before dispatch")
+        participants=ParticipantRepository(db).list_for_project(project_id)
+        adapters={p.id:MockAdapter(handler=lambda message: AdapterReply(MessageType.ANSWER,
+            "Mock response: "+message.content) if message.message_type!=MessageType.ANSWER else None)
+            for p in participants if p.enabled}
+        try:
+            result=MessageRouter(cfg.database_path).dispatch_next(adapters,project_id=project_id,run_id=run_id)
+            return _data(result) if result is not None else {"status":"empty","message":"No queued messages for this run"}
+        except (ValueError,PermissionError) as exc: handle_value_error(exc)
+
+    @app.get("/api/projects/{project_id}/runs/{run_id}/messages")
+    def messages(project_id:str,run_id:str,owner:str=Depends(require_owner),db=Depends(connection)):
+        run_in_project(db,project_id,run_id); return _data(MessageRepository(db).list_for_run(project_id,run_id))
+
+    @app.post("/api/projects/{project_id}/messages",status_code=201)
+    def enqueue_message(project_id:str,payload:MessageCreate,owner:str=Depends(require_owner),db=Depends(connection)):
+        run_in_project(db,project_id,payload.run_id)
+        try:
+            message=MessageRouter(cfg.database_path).enqueue(project_id=project_id,run_id=payload.run_id,conversation_id=payload.conversation_id,
+                sender_id=payload.sender_id,recipient_id=payload.recipient_id,message_type=payload.message_type,content=payload.content,
+                correlation_id=payload.correlation_id,idempotency_key=payload.idempotency_key,metadata=payload.metadata)
+            return _data(message)
+        except (ValueError,PermissionError) as exc: handle_value_error(exc)
 
     return app
 
 
-app = create_app()
+UI_HTML="""<!doctype html>
+<html lang='ru'><head><meta charset='utf-8'><meta name='viewport' content='width=device-width,initial-scale=1'><title>ChatPair Control</title>
+<style>
+:root{color-scheme:light dark;font:15px system-ui}body{max-width:1100px;margin:32px auto;padding:0 18px}header,.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap}input,button,select{font:inherit;padding:9px;border-radius:7px;border:1px solid #888}button{cursor:pointer}button:disabled{opacity:.5}section{border:1px solid #8886;border-radius:10px;padding:16px;margin:16px 0}pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto}#status{margin-left:auto}.muted{opacity:.7}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}</style></head>
+<body><header><h1>ChatPair Control</h1><span id='status' class='muted'>?? ??????????</span></header>
+<section><h2>???????????</h2><div class='bar'><input id='token' type='password' autocomplete='off' placeholder='????????? API bearer token' style='min-width:320px'><button onclick='connect()'>????????????</button><button onclick='disconnect()'>???????????</button></div><p class='muted'>????? ???????? ?????? ? ?????? ???? ??????? ? ?? ???????????? ? localStorage.</p></section>
+<div class='grid'><section><h2>???????</h2><div class='bar'><input id='projectName' placeholder='???????? ???????'><button onclick='createProject()'>???????</button></div><select id='projects' onchange='loadProject()' style='width:100%;margin-top:10px'><option value=''>???????? ??????</option></select><pre id='projectInfo'></pre></section>
+<section><h2>?????????</h2><div class='bar'><input id='participantKey' placeholder='????'><input id='participantName' placeholder='???'></div><div class='bar'><select id='participantRole'><option value='engineer'>Engineer</option><option value='customer'>Customer</option></select><button onclick='createParticipant()'>????????</button></div><pre id='participants'></pre></section>
+<section><h2>???????</h2><div class='bar'><button onclick='createRun()'>??????? ??????</button><button onclick='loadRuns()'>????????</button></div><select id='runs' onchange='loadRun()' style='width:100%;margin-top:10px'><option value=''>???????? ??????</option></select><div class='bar'><button onclick="transition('INITIALIZING','Initialize')">?????????????</button><button onclick="transition('RUNNING','Start')">?????????</button><button onclick="transition('PAUSED','Owner pause')">?????</button><button onclick="transition('RUNNING','Owner resume')">??????????</button><button onclick="transition('STOPPED','Owner stop')">??????????</button></div><pre id='runInfo'></pre></section>
+<section><h2>Workflow</h2><textarea id='workflowJson' rows='8' style='width:100%' placeholder='JSON-???????? ?????? ? ?????'></textarea><div class='bar'><button onclick='sampleWorkflow()'>???????? ??????</button><button onclick='configureWorkflow()'>????????? workflow</button><button onclick='startWorkflow()'>????????? workflow</button><button onclick='loadWorkflow()'>????????</button><button onclick='requestStageApproval()'>????????? ??????????? ?????</button></div><div id='workflow'></div></section>
+<section><h2>????????? (MockAdapter)</h2><div class='bar'><select id='sender'></select><select id='recipient'></select></div><input id='messageText' placeholder='????? ?????????' style='width:100%;margin:8px 0'><div class='bar'><button onclick='enqueueMessage()'>????????? ? ???????</button><button onclick='dispatchNext()'>?????????? ?????????</button><button onclick='loadMessages()'>???????? ???????</button></div><pre id='messages'></pre><p class='muted'>?????? ????????? ?????? ????????????????? MockAdapter. ??? ???????? ?????????, ?? ??????????? ? ChatGPT.</p></section>
+<section><h2>??????? ?????????</h2><button onclick='loadDecisions()'>???????? ???????</button><div id='decisions'></div></section>
+<section><h2>?????? ???????</h2><div class='bar'><input id='memoryKey' placeholder='???? ??????'><input id='memoryCategory' placeholder='?????????'></div><textarea id='memoryContent' rows='3' style='width:100%' placeholder='JSON, ???????? {"text":"???? ???????"}'></textarea><div class='bar'><button onclick='createMemory()'>?????????? ??????</button><button onclick='loadMemory()'>????????</button></div><div id='memory'></div></section>
+<section><h2>??????? ? ?????</h2><div class='bar'><button onclick='loadTranscript()'>?????????</button><button onclick='loadActivity()'>??????????</button><button onclick='loadAudit()'>?????</button></div><pre id='history'></pre></section></div>
+<script>
+let token='',projectId='',runId='',participants=[];const $=id=>document.getElementById(id);const esc=s=>String(s??'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));const api=async(path,method='GET',body)=>{if(!token)throw Error('??????? ????????????');const r=await fetch('/api'+path,{method,headers:{'Authorization':'Bearer '+token,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.detail||r.statusText);return d};const show=(id,v)=>$(id).textContent=JSON.stringify(v,null,2);const status=s=>$('status').textContent=s;const err=e=>{status('??????');alert(e.message)};
+async function connect(){try{token=$('token').value;await api('/projects');status('??????????');await loadProjects()}catch(e){token='';err(e)}}function disconnect(){token='';projectId='';runId='';$('token').value='';status('?????????');$('projects').innerHTML='';$('runs').innerHTML=''}
+async function loadProjects(){try{const a=await api('/projects');$('projects').innerHTML='<option value="">???????? ??????</option>'+a.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}catch(e){err(e)}}
+async function createProject(){try{const p=await api('/projects','POST',{name:$('projectName').value});await loadProjects();$('projects').value=p.id;await loadProject()}catch(e){err(e)}}
+async function loadProject(){projectId=$('projects').value;if(!projectId)return;try{show('projectInfo',await api('/projects/'+projectId));await loadParticipants();await loadRuns();await loadDecisions();await loadMemory()}catch(e){err(e)}}
+async function loadParticipants(){participants=await api(`/projects/${projectId}/participants`);show('participants',participants);const options=participants.map(x=>`<option value="${x.id}">${esc(x.display_name)} (${esc(x.role_key)})</option>`).join('');$('sender').innerHTML=options;$('recipient').innerHTML=options}
+function sampleWorkflow(){const engineer=participants.find(x=>x.role_key==='engineer');if(!engineer){alert('??????? ???????? ????????? Engineer');return}const stages=[{key:'design',name:'Design',objective:'Prepare and verify a short specification',required_inputs:[],allowed_next_stage_keys:[],requires_human_approval:false,tasks:[{key:'spec',title:'Prepare specification',description:'Prepare a bounded test specification',assigned_participant_id:engineer.id,acceptance_criteria:[{key:'document',description:'Specification is documented and testable',required:true}]}]}];$('workflowJson').value=JSON.stringify(stages,null,2)}
+async function createParticipant(){try{await api(`/projects/${projectId}/participants`,'POST',{participant_key:$('participantKey').value,display_name:$('participantName').value,role_key:$('participantRole').value});await loadParticipants()}catch(e){err(e)}}
+async function loadRuns(){const a=await api(`/projects/${projectId}/runs`);$('runs').innerHTML='<option value="">???????? ??????</option>'+a.map(x=>`<option value="${x.id}">${x.status} ? ${x.id.slice(0,8)}</option>`).join('')}
+async function createRun(){try{const r=await api(`/projects/${projectId}/runs`,'POST',{});await loadRuns();$('runs').value=r.id;await loadRun()}catch(e){err(e)}}async function loadRun(){runId=$('runs').value;if(runId){show('runInfo',await api(`/projects/${projectId}/runs/${runId}`));await loadWorkflow();await loadMessages()}}
+async function transition(state,reason){try{if(!runId)throw Error('???????? ??????');await api(`/projects/${projectId}/runs/${runId}/transition`,'POST',{status:state,reason});await loadRun();await loadRuns()}catch(e){err(e)}}
+async function configureWorkflow(){try{if(!runId)throw Error('???????? ??????');const stages=JSON.parse($('workflowJson').value);await api(`/projects/${projectId}/runs/${runId}/workflow`,'PUT',{stages});await loadWorkflow()}catch(e){err(e)}}
+async function startWorkflow(){try{await api(`/projects/${projectId}/runs/${runId}/workflow/start`,'POST');await loadWorkflow()}catch(e){err(e)}}
+async function loadWorkflow(){try{const data=await api(`/projects/${projectId}/runs/${runId}/workflow`);renderWorkflow(data)}catch(e){err(e)}}
+function renderWorkflow(data){$('workflow').innerHTML=data.map(({stage,tasks})=>`<section><b>${esc(stage.name)} ? ${esc(stage.status)}</b><p>${esc(stage.objective)}</p>${stage.status==='ACTIVE'?(stage.required_inputs||[]).map(k=>`<button onclick="supplyStageInput('${stage.id}','${esc(k)}')">?????????: ${esc(k)}</button>`).join(''):''}${tasks.map(({task,criteria,evidence})=>`<div class="section"><b>${esc(task.title)} ? ${esc(task.status)}</b><p>${esc(task.description)}</p>${task.status==='READY'||task.status==='REWORK'?`<button onclick="startTask('${task.id}','${task.assigned_participant_id||''}')">?????? ??????</button>`:''}${task.status==='IN_PROGRESS'||task.status==='REWORK'?criteria.map(c=>`<button onclick="submitEvidence('${task.id}','${c.id}','${task.assigned_participant_id||''}')">???????? ??????????????: ${esc(c.criterion_key)}</button>`).join(''):''}${evidence.map(e=>`<p>${esc(e.evidence_type)} ? ${esc(e.status)}: ${esc(e.content)}</p>${e.status==='SUBMITTED'?`<button onclick="reviewEvidence('${e.id}',true)">???????????</button><button onclick="reviewEvidence('${e.id}',false)">?????????</button>`:''}`).join('')}</div>`).join('')}${stage.status==='ACTIVE'&&stage.requires_human_approval?'<small>???? ??????? ????????????? ?????????.</small>':''}${stage.status==='ACTIVE'&&!stage.requires_human_approval?`<button onclick="advanceStage('${stage.id}')">????????? ???? / ??????? ??????</button>`:''}</section>`).join('')||'<p class="muted">Workflow ??? ?? ????????.</p>'}
+async function supplyStageInput(stage,key){try{const engineer=participants.find(x=>x.role_key==='engineer');if(!engineer)throw Error('???????? ????????? Engineer');const content=prompt('???????? ????????????? ?????: '+key);if(!content)return;await api(`/projects/${projectId}/workflow/stages/${stage}/inputs`,'POST',{input_key:key,content,supplied_by:engineer.id});await loadWorkflow()}catch(e){err(e)}}
+async function startTask(id,assigned){try{const actor=assigned||prompt('ID ????????? Engineer');if(!actor)return;await api(`/projects/${projectId}/workflow/tasks/${id}/start`,'POST',{actor_id:actor});await loadWorkflow()}catch(e){err(e)}}
+async function submitEvidence(task,criterion,assigned){try{const actor=assigned||prompt('ID ????????? Engineer');if(!actor)return;const content=prompt('????? ?????????????? / ????????? ????????');if(!content)return;await api(`/projects/${projectId}/workflow/tasks/${task}/evidence`,'POST',{criterion_id:criterion,submitted_by:actor,evidence_type:'text',content});await loadWorkflow()}catch(e){err(e)}}
+async function reviewEvidence(id,accepted){try{const note=prompt(accepted?'??????????? ????????':'??????? ??????????')|| (accepted?'Verified':'Needs rework');await api(`/projects/${projectId}/workflow/evidence/${id}/review`,'POST',{accepted,note});await loadWorkflow()}catch(e){err(e)}}
+async function advanceStage(id){try{await api(`/projects/${projectId}/workflow/stages/${id}/advance`,'POST',{});await loadWorkflow();await loadRun()}catch(e){err(e)}}
+async function requestStageApproval(){try{const data=await api(`/projects/${projectId}/runs/${runId}/workflow`);const active=data.find(x=>x.stage.status==='ACTIVE'&&x.stage.requires_human_approval);const engineer=participants.find(x=>x.role_key==='engineer');if(!active||!engineer)throw Error('??? ????????? ????? ? ???????????? ??? ????????? Engineer');await api(`/projects/${projectId}/workflow/stages/${active.stage.id}/request-approval`,'POST',{requester_id:engineer.id});await loadWorkflow();await loadDecisions()}catch(e){err(e)}}
+async function enqueueMessage(){try{const sender=$('sender').value,recipient=$('recipient').value;if(!sender||!recipient||sender===recipient)throw Error('???????? ?????? ??????????? ? ??????????');const content=$('messageText').value;if(!content.trim())throw Error('??????? ?????');await api(`/projects/${projectId}/messages`,'POST',{run_id:runId,conversation_id:'mock-conversation',sender_id:sender,recipient_id:recipient,message_type:'TASK',content,correlation_id:'ui-'+Date.now(),idempotency_key:'ui-'+crypto.randomUUID()});$('messageText').value='';await loadMessages()}catch(e){err(e)}}
+async function dispatchNext(){try{show('messages',await api(`/projects/${projectId}/runs/${runId}/dispatch-next`,'POST',{}));await loadMessages()}catch(e){err(e)}}
+async function loadMessages(){try{show('messages',await api(`/projects/${projectId}/runs/${runId}/messages`))}catch(e){err(e)}}
+async function loadDecisions(){if(!projectId)return;const a=await api(`/projects/${projectId}/decisions?pending=true`);$('decisions').innerHTML=a.map(x=>`<section><b>${esc(x.action_key)}</b><p>${esc(x.reason)}</p><small>${esc(x.scope_key||'')}</small><div class="bar"><button onclick="resolveDecision('${x.id}',true)">????????</button><button onclick="resolveDecision('${x.id}',false)">?????????</button></div></section>`).join('')||'<p class="muted">??? ????????? ???????</p>'}
+async function resolveDecision(id,approved){try{const note=prompt('??????????? (?????????????)')||null;await api(`/projects/${projectId}/decisions/${id}/resolve`,'POST',{approved,note});await loadDecisions();await loadRuns()}catch(e){err(e)}}
+async function createMemory(){try{const content=JSON.parse($('memoryContent').value);await api(`/projects/${projectId}/memory`,'POST',{memory_key:$('memoryKey').value,category:$('memoryCategory').value,content});$('memoryContent').value='';await loadMemory()}catch(e){err(e)}}
+async function loadMemory(){if(!projectId)return;const a=await api(`/projects/${projectId}/memory`);$('memory').innerHTML=a.map(x=>`<section><b>${esc(x.category)} / ${esc(x.memory_key)}</b><p>${esc(JSON.stringify(x.content))}</p><small>${esc(x.status)} ? ${x.id.slice(0,8)}</small>${x.status==='PROPOSED'?`<div class="bar"><button onclick="memoryAction('${x.id}','approve')">?????????</button><button onclick="memoryAction('${x.id}','reject')">?????????</button></div>`:''}</section>`).join('')||'<p class="muted">?????? ???? ?????</p>'}
+async function memoryAction(id,action){try{const body=action==='reject'?{reason:prompt('??????? ??????????')||'Rejected by owner'}:undefined;await api(`/projects/${projectId}/memory/${id}/${action}`,'POST',body);await loadMemory()}catch(e){err(e)}}
+async function loadTranscript(){try{show('history',await api(`/projects/${projectId}/runs/${runId}/transcript`))}catch(e){err(e)}}async function loadActivity(){try{show('history',await api(`/projects/${projectId}/activity${runId?'?run_id='+encodeURIComponent(runId):''}`))}catch(e){err(e)}}async function loadAudit(){try{show('history',await api(`/projects/${projectId}/audit${runId?'?run_id='+encodeURIComponent(runId):''}`))}catch(e){err(e)}}
+</script></body></html>"""
+
+app=create_app()

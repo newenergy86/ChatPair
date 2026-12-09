@@ -626,3 +626,32 @@ Do not adopt its Bash Runner, Shell Guard, arbitrary command execution, or AI ap
 - `AuditLog` provides filtered, cursor-paginated retrieval by project, run, event type, actor and correlation ID. Event payload and actor provenance remain queryable.
 - Memory state changes and their audit records are transactional. Existing event-producing services outside C5.1 retain their earlier transactional behavior and are not silently reworked by this phase.
 - C5.1 does not introduce tamper-evident cryptographic chaining or external log shipping; those are not required for the local MVP.
+
+
+## 23. C6.1 Local Control API/UI implementation notes
+
+### API and transport boundary
+- FastAPI exposes the local control surface for projects, participants, runs, workflow stages/tasks/evidence, owner decisions, project memory, message queue, transcript, activity and audit.
+- All `/api/*` endpoints require `Authorization: Bearer <token>`. Missing/unconfigured tokens fail closed; tokens shorter than 32 characters are rejected; comparison uses constant-time `hmac.compare_digest`.
+- The authenticated principal is created by the server dependency after token verification. Owner-only service operations receive the fixed trusted principal `human_owner`; request bodies do not accept a role or owner identity override.
+- ASGI middleware accepts only loopback client addresses. The documented launcher binds Uvicorn to `127.0.0.1`; do not expose the control service on a public interface or reverse proxy. No CORS origins are enabled.
+- `/health` and the static UI shell are loopback-only and contain no project data. All project data is behind authenticated `/api/*` routes.
+- Each request opens and closes its own SQLite connection and applies idempotent migrations. Query limits are bounded; transcript/activity/audit use cursor pagination.
+
+### Local browser UI
+- The UI is served from the same origin as the API. It supports project and participant setup, run lifecycle controls, JSON workflow configuration, task/evidence operations, owner decisions, memory proposals/approval/rejection, message enqueue/mock dispatch, transcript, activity and audit views.
+- Bearer token remains in JavaScript memory for the active tab and is not written to localStorage/sessionStorage. Disconnect clears the in-memory token and input field.
+- Dynamic data inserted into HTML is escaped. JSON/history content is rendered as text.
+- `scripts/start-local.ps1` creates an ephemeral 32-byte random URL-safe token if `CHATPAIR_API_TOKEN` is not set, displays it in the local terminal, and launches Uvicorn on loopback. A user-supplied token must be at least 32 characters.
+
+### Mock run operation
+- Message enqueue is delegated to the existing MessageRouter so enabled participant checks and idempotency behavior remain centralized.
+- `MessageRepository.next_queued` and `MessageRouter.dispatch_next` accept optional project/run filters. The API always supplies both filters, preventing dispatch of another project's queued message.
+- The local UI's dispatcher uses deterministic MockAdapters only. An initial non-ANSWER message receives one synthetic ANSWER; an ANSWER is delivered without generating another response, preventing an unbounded mock loop.
+- Run state transitions remain centralized in StateManager. The API does not expose a direct transition into or out of `HUMAN_REQUIRED`; decision resolution remains owned by HumanDecisionQueue/WorkflowEngine.
+- Workflow stage approval requests are resolved through WorkflowEngine, not directly through the generic decision resolver, so approved final stages and terminal run state are finalized consistently.
+
+### Security and limitations
+- The bearer token is a single local owner credential, not multi-user authentication. There are no separate user accounts, password storage, remote access, TLS termination or role-specific browser sessions in C6.1.
+- The control API intentionally supports only the mock adapter. It does not automate ordinary ChatGPT web chats, extract provider output, use paid model APIs or call local LLMs.
+- Live provider integration remains blocked until a supported and explicitly authorized transport is established. Mock dispatch tests do not establish live provider compatibility or permission.
