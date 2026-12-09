@@ -23,7 +23,7 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 |---|---|---|---|
 | G1.3 | P0 | Continue bounded research for a supported/authorized integration for two ordinary Chat-mode chats | Documented/authorized send and receive path found, or blocker reaffirmed |
 | C1.1 | P1 | Foundation implementation (branch `c1.1-foundation`) — **COMPLETE** | Windows install, 3 tests, create/reload smoke test, API startup and wheel contents verified |
-| C1.2 | P1 | Define initial persistence models and repositories | Project, participant, run and event records persist and reload |
+| C1.2 | P1 | Persistence models and repositories — **COMPLETE** | Participants, runs and events persist/reload; migration upgrade, constraints and append-only event tests pass |
 | C2.1 | P1 | Implement message envelope, queue and Message Router | Deterministic A → B → A mock relay passes |
 | C2.2 | P1 | Implement MockAdapter contract and fault simulation | Success, delay, timeout, failure and ambiguous-delivery tests pass |
 | C3.1 | P1 | Implement Role Manager and Permission Manager | Role and delegated-authority tests pass |
@@ -51,6 +51,6 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 
 ## Current next task
 
-**C1.2 — Persistence models:** extend the initial SQLite schema and repositories for participants, runs and events.
+**C2.1 — Messaging foundation:** define the message envelope, queue and Message Router, then prove a deterministic A → B → A relay using MockAdapters.
 
 In parallel, G1.3 may continue as a separate, bounded research task. It must not block mock-based Core development and must not lead to unauthorized live browser automation.
