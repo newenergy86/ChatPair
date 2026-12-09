@@ -367,3 +367,30 @@
 
 ### Next task
 - C5.1 - implement Project Memory, History Manager and Audit Log with provenance and restart-safe retrieval.
+
+
+## 2026-12-09 - C5.1 Project Memory, History Manager and Audit Log
+
+### Implemented
+- Added migration `008_memory_history.sql` with curated project memory entries and provenance links. Memory content/provenance is immutable; records are retained and lifecycle transitions are database-enforced.
+- Added `ProjectMemoryService` and repository. Proposed memory is not part of approved context. Only the trusted owner principal can approve/reject. A partial unique index enforces one approved value per project/category/key; replacing it requires an explicit exact supersession reference.
+- Approval, rejection, supersession and source-link events are recorded atomically with the memory write. Superseded entries retain the original approval actor and timestamp.
+- Memory sources support messages, events, human-decision requests and manual owner input. Source references are validated within project scope; additional provenance links are supported.
+- Added `HistoryManager` and `HistoryRepository`: cursor-paginated immutable run transcript, and unified project/run activity over messages, events and decision records.
+- Added `AuditLog` facade for append-only event recording and cursor-paginated filtering by run, event type, actor and correlation ID.
+- Migration 008 protects message envelopes from update/delete while keeping queue delivery state mutable in the separate queue table.
+- Added tests for memory lifecycle, authority boundary, source validation, explicit supersession, transactional audit rollback, persistence after reopen, transcript pagination, unified activity, audit filters/pagination, project isolation and message immutability.
+
+### Verification
+- Windows 10 / Python 3.14.6: **114 pytest tests passed**.
+- `compileall` passed; `git diff --check` passed.
+- Existing C1-C4.2 tests continue to pass.
+
+### Scope / branch
+- Implemented on branch `c5.1-memory-history-audit`, based on `c4.2-workflow-engine`.
+- `main` remains unchanged.
+- No live provider integration, browser automation, paid API or local LLM used.
+- Owner authentication remains a trusted-principal placeholder and must be bound in C6 before enabling owner-only operations through the UI.
+
+### Next task
+- C6.1 - expose the core through a minimal loopback-only local control API/UI.

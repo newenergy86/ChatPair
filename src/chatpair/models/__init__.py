@@ -2,6 +2,9 @@
 
 from chatpair.models.decision import HumanDecisionRequest
 from chatpair.models.event import Event
+from chatpair.models.audit import AuditPage
+from chatpair.models.history import HistoryItem, HistoryPage
+from chatpair.models.memory import MemorySource, ProjectMemoryEntry
 from chatpair.models.participant import Participant
 from chatpair.models.permission import PermissionDecision, PermissionGrant
 from chatpair.models.roles import PermissionOutcome, RoleDefinition
@@ -13,4 +16,6 @@ __all__ = [
     "Event", "Participant", "Run", "HumanDecisionRequest", "PermissionDecision",
     "PermissionGrant", "PermissionOutcome", "RoleDefinition",
     "WorkflowStage", "WorkflowTask", "AcceptanceCriterion", "TaskEvidence",
+    "AuditPage", "HistoryItem", "HistoryPage", "MemorySource", "ProjectMemoryEntry",
+    "MessageEnvelope", "MessageType", "QueueState", "QueuedMessage",
 ]

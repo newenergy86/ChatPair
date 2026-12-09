@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-09  
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1, C1.2, C2.1, C2.2, C3.1, C3.2, C4.1 and C4.2 implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1, C1.2, C2.1, C2.2, C3.1, C3.2, C4.1, C4.2 and C5.1 implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective вЂ” owner-confirmed
 
@@ -116,6 +116,19 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Windows 10 / Python 3.14.6 verification: **94 pytest tests passed**; compileall and diff checks passed.
 - Implemented on branch `c4.2-workflow-engine`; `main` remains unchanged.
 
+## C5.1 Project Memory, History Manager and Audit Log status
+
+- Added migration 008 with curated project memory entries and source links. Memory content and provenance fields are immutable; entries are retained and move only through PROPOSED ? APPROVED/REJECTED and APPROVED ? SUPERSEDED transitions.
+- Added `ProjectMemoryService` and repository. Proposed memory is excluded from approved context. Only the trusted human-owner context may approve/reject. One approved value per project/category/key is enforced; replacing it requires an explicit reference to the exact approved entry being superseded.
+- Approval, rejection, supersession and source-link changes are audited in the same SQLite transaction as the memory change. Old approved records retain their original approver and approval timestamp after supersession.
+- Memory entries record author, source type/ID, category, key, structured content and timestamps. Sources can be messages, events, human-decision requests or manual owner input. Source IDs are validated within the project; additional source links are supported.
+- Added `HistoryManager`: chronological run transcript with message delivery state and cursor pagination, plus unified project/run activity combining immutable messages, append-only events and decision records. History is read-only and project/run scoped.
+- Added `AuditLog` facade with append-only event recording and cursor-paginated filtering by run, event type, actor and correlation ID. Existing append-only event triggers remain the audit source of truth.
+- Migration 008 also makes message envelopes immutable and retained; delivery state remains separately mutable in `message_queue`.
+- Restart tests verify approved memory and transcript/activity records are persisted in SQLite. Audit and memory rollback tests verify that failed audit writes do not leave partial memory changes.
+- Windows 10 / Python 3.14.6 verification: **114 pytest tests passed**; compileall and diff checks passed.
+- Implemented on branch `c5.1-memory-history-audit`; `main` remains unchanged.
+
 ## Next action
 
-**C5.1 - Project Memory, History Manager and Audit Log:** persist curated project context, provenance, transcript retrieval and audit continuity.
+**C6.1 - Minimal local control API/UI:** expose project, participant, run, workflow, memory, transcript, audit and human-decision controls through the loopback-only local interface. Bind owner-only operations to actual local authentication before enabling approvals.

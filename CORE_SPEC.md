@@ -602,3 +602,27 @@ Do not adopt its Bash Runner, Shell Guard, arbitrary command execution, or AI ap
 - Approval rejection leaves the run `PAUSED` and the stage active for explicit rework/reapproval. Each approval attempt has a distinct idempotency key. If other pending decisions or a pre-existing pause keep the run gated/paused after approval, the stage remains `AWAITING_APPROVAL`; after the owner resolves other gates and explicitly resumes the run, `finalize_approved_stage` completes the stage.
 - The final stage transitions the run to `COMPLETED`. Workflow writes and their audit events are transactional. Actor provenance is recorded for participant task actions and human-owner evidence decisions.
 - Owner identity is currently represented by the same trusted-principal marker used in C3.2/C3.1. This is not authentication; C6 must bind it to actual local owner authentication before exposing these operations through the local API/UI.
+
+
+## 22. C5.1 Project Memory, History Manager and Audit Log implementation notes
+
+### Project Memory
+- Curated memory is separate from the transcript and event log. It stores a stable key, category, structured JSON content, author, source provenance and lifecycle timestamps.
+- A new entry starts as `PROPOSED` and is never included in approved context until the trusted human-owner context approves it. Owner rejection changes it to `REJECTED`; it is retained.
+- Lifecycle transitions are restricted by SQLite triggers: `PROPOSED` ? `APPROVED` or `REJECTED`; `APPROVED` ? `SUPERSEDED`. Memory content, key, category, author and source provenance are immutable. Entries cannot be deleted.
+- Only one `APPROVED` entry may exist for a given project/category/key. Replacing it requires a proposal that explicitly names the exact currently approved entry in `supersedes_entry_id`. Approval atomically supersedes the old entry and approves the new one. The prior approver and approval timestamp remain preserved.
+- Sources may be a message, event, human-decision request or manual owner input. Source references are validated against the same project. Additional source links can be added without altering the original proposal provenance.
+- Proposal, approval, rejection, supersession and source-link events are written in the same transaction as their memory changes. If audit insertion fails, the memory transaction rolls back.
+- AI/participant-authored entries are proposals only. The current owner-role parameter is a trusted-principal placeholder, not authentication; C6 must bind it to local owner authentication.
+
+### History Manager
+- `transcript(project_id, run_id)` returns immutable message envelopes in chronological order, including sender, recipient, message type, correlation ID, content, metadata and current delivery state. It is cursor-paginated and rejects cross-project run IDs.
+- `activity(project_id, run_id?)` returns a unified chronological stream of messages, append-only audit events and human decision records. Project/run scope is enforced in the query.
+- Message envelope rows are immutable and cannot be deleted. Mutable delivery state is stored separately in `message_queue`.
+- History is read-only; it does not rewrite, summarize or silently discard transcript records. Curated summaries belong in Project Memory and retain source links.
+
+### Audit Log
+- The existing `events` table remains the authoritative append-only audit store; its update/delete triggers are preserved.
+- `AuditLog` provides filtered, cursor-paginated retrieval by project, run, event type, actor and correlation ID. Event payload and actor provenance remain queryable.
+- Memory state changes and their audit records are transactional. Existing event-producing services outside C5.1 retain their earlier transactional behavior and are not silently reworked by this phase.
+- C5.1 does not introduce tamper-evident cryptographic chaining or external log shipping; those are not required for the local MVP.

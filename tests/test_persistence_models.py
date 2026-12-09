@@ -165,8 +165,8 @@ def test_migration_002_is_idempotent_and_records_all_tables(tmp_path):
             ).fetchall()
         }
 
-    assert [row[0] for row in versions] == ["001", "002", "003", "004", "005", "006", "007"]
-    assert {"projects", "participants", "runs", "events", "messages", "message_queue", "permission_grants", "human_decision_requests", "run_handoffs", "workflow_stages", "workflow_tasks", "task_acceptance_criteria", "task_evidence", "workflow_stage_inputs"} <= tables
+    assert [row[0] for row in versions] == ["001", "002", "003", "004", "005", "006", "007", "008"]
+    assert {"projects", "participants", "runs", "events", "messages", "message_queue", "permission_grants", "human_decision_requests", "run_handoffs", "workflow_stages", "workflow_tasks", "task_acceptance_criteria", "task_evidence", "workflow_stage_inputs", "project_memory_entries", "project_memory_links"} <= tables
 
 
 def test_migration_002_upgrades_existing_project_database_without_data_loss(tmp_path):
@@ -200,4 +200,4 @@ def test_migration_002_upgrades_existing_project_database_without_data_loss(tmp_
         ).fetchall()
 
     assert existing["name"] == "Existing project"
-    assert [row["version"] for row in versions] == ["001", "002", "003", "004", "005", "006", "007"]
+    assert [row["version"] for row in versions] == ["001", "002", "003", "004", "005", "006", "007", "008"]
