@@ -135,6 +135,14 @@ def create_app(settings: Settings|None=None)->FastAPI:
 
     app=FastAPI(title="ChatPair Local Control",version="0.2.0",lifespan=lifespan)
 
+    @app.exception_handler(Exception)
+    async def report_internal_error(request, exc):
+        # Local-only diagnostic: keep the full traceback in the server log and
+        # return a concise exception description to the authenticated UI.
+        logger.exception("Unhandled API error for %s %s", request.method, request.url.path)
+        detail=f"{type(exc).__name__}: {exc}"
+        return JSONResponse({"detail":detail},status_code=500)
+
     @app.middleware("http")
     async def enforce_loopback(request, call_next):
         host=request.client.host if request.client else ""
