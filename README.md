@@ -1,46 +1,31 @@
-# ChatPair
+# ChatPair Core
 
-**Status:** Core specification recorded; mock-based Core implementation is next.  
-**Repository:** https://github.com/newenergy86/ChatPair
+Initial Python foundation for the ChatPair coordinator. The current increment contains configuration, SQLite persistence, versioned SQL migrations, minimal project operations, a small FastAPI surface, and focused tests.
 
-ChatPair is intended to coordinate **two ordinary ChatGPT conversations**. It is not a project to replace ChatGPT with locally hosted models or to build a generic multi-agent framework.
+## Windows 10 setup
 
-## Current objective
+```powershell
+py -3 -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+pip install -e ".[dev]"
+pytest
+```
 
-Provide an automatic coordinator/bridge between two separate ChatGPT chats:
-- Chat A follows the Engineering Workflow and acts as the Engineer.
-- Chat B simulates the customer/project owner within explicitly delegated authority.
-- ChatPair routes messages, detects completed replies through a supported method, enforces bounded turns/timeouts/stop, and records the transcript.
+Run the local API:
 
-Manual copy/paste is unacceptable. Paid model-provider APIs are outside the approved constraints.
+```powershell
+$env:CHATPAIR_API_TOKEN = "replace-with-a-long-random-token"
+uvicorn chatpair.main:app --host 127.0.0.1 --port 8000
+```
 
-## Constraints
+The API binds to loopback in the documented command. `GET /health`, `POST /projects`, and `GET /projects/{project_id}` are available. Set `CHATPAIR_API_TOKEN` before using state-changing endpoints; `POST /projects` requires `Authorization: Bearer <token>`.
 
-- Preserve ordinary ChatGPT chats as the two agent endpoints.
-- Autonomous message exchange is mandatory; no manual message transfer.
-- No paid model-provider API.
-- Do not use browser automation or programmatic extraction of ChatGPT Output unless an explicitly authorized/supported basis is established.
-- Do not bypass platform safeguards, access controls, rate limits, or other restrictions.
-- Do not migrate to Work chats or Business/Enterprise/Edu for this project (D-012).
-- Do not replace ChatGPT with local/self-hosted model agents.
-- Keep a human stop control and owner approval boundaries.
-- Keep the MVP to two chats. A third independent Reviewer is a future extension.
-- Follow the canonical Engineering Workflow and its operational Skill Pack.
+## Configuration
 
-## Feasibility status
+- `CHATPAIR_DATA_DIR`: data directory. Defaults to `%LOCALAPPDATA%\ChatPair` on Windows or `~/.local/share/chatpair` elsewhere.
+- `CHATPAIR_DATABASE_PATH`: explicit SQLite file path; defaults to `chatpair.sqlite3` inside the data directory.
+- `CHATPAIR_LOG_LEVEL`: Python logging level; defaults to `INFO`.
+- `CHATPAIR_API_TOKEN`: bearer token required by state-changing API endpoints.
 
-The product concept is clear, but live integration remains blocked: no supported way has been identified to automatically exchange messages between two ordinary consumer ChatGPT chats under the no-paid-API constraint.
-
-Core development may proceed independently using deterministic mock adapters. This does not authorize or establish live browser integration.
-
-## Project records
-
-- [Product specification](PROJECT_SPEC.md)
-- [Core technical specification](CORE_SPEC.md)
-- [Architecture](ARCHITECTURE.md)
-- [Roadmap](ROADMAP.md)
-- [Research register](RESEARCH.md)
-- [Decision log](DECISIONS.md)
-- [Build log](BUILD_LOG.md)
-- [Project status](PROJECT_STATUS.md)
-- [Agent instructions](AGENTS.md)
+No provider credentials or browser session data are stored. No live chat adapter, browser automation, model API, or local LLM is included.
