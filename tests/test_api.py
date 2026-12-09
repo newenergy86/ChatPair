@@ -263,3 +263,11 @@ def test_guided_workspace_workflow_lifecycle(client,auth):
     workflow=client.get(base+"/workflow",headers=auth).json()
     assert workflow[0]["stage"]["status"]=="ACTIVE"
     assert workflow[0]["tasks"][0]["task"]["status"]=="READY"
+
+
+def test_workspace_ui_exposes_actionable_api_diagnostics(client):
+    response=client.get("/")
+    assert response.status_code==200
+    assert "HTTP ${r.status}" in response.text
+    assert "?? ??????? ??????? ??????" in response.text
+    assert "?????? ??????? ?? ????????" in response.text
