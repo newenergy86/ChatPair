@@ -108,10 +108,10 @@ def test_events_are_persisted_with_json_payload_and_correlation(tmp_path):
         outcome="success",
         reason="Owner initiated a run",
         correlation_id="corr-001",
-        payload={"max_handoffs": 20, "label": "Проверка"},
+        payload={"max_handoffs": 20, "label": "РџСЂРѕРІРµСЂРєР°"},
     )
 
-    assert event.payload == {"label": "Проверка", "max_handoffs": 20}
+    assert event.payload == {"label": "РџСЂРѕРІРµСЂРєР°", "max_handoffs": 20}
     assert event.run_id == run.id
     assert event.correlation_id == "corr-001"
     assert list_project_events(database_path, project.id) == [event]
@@ -165,8 +165,8 @@ def test_migration_002_is_idempotent_and_records_all_tables(tmp_path):
             ).fetchall()
         }
 
-    assert [row[0] for row in versions] == ["001", "002"]
-    assert {"projects", "participants", "runs", "events"} <= tables
+    assert [row[0] for row in versions] == ["001", "002", "003"]
+    assert {"projects", "participants", "runs", "events", "messages", "message_queue"} <= tables
 
 
 def test_migration_002_upgrades_existing_project_database_without_data_loss(tmp_path):
@@ -200,4 +200,4 @@ def test_migration_002_upgrades_existing_project_database_without_data_loss(tmp_
         ).fetchall()
 
     assert existing["name"] == "Existing project"
-    assert [row["version"] for row in versions] == ["001", "002"]
+    assert [row["version"] for row in versions] == ["001", "002", "003"]

@@ -1,10 +1,10 @@
-# ChatPair — Project Status
+# ChatPair вЂ” Project Status
 
 **Last updated:** 2026-12-09  
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1 and C1.2 implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1, C1.2 and C2.1 implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
-## Product objective — owner-confirmed
+## Product objective вЂ” owner-confirmed
 
 ChatPair coordinates **two ordinary ChatGPT conversations**, not locally hosted model agents.
 
@@ -21,7 +21,7 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 
 - Consolidated technical specification created in `CORE_SPEC.md`.
 - Architecture updated in `ARCHITECTURE.md`.
-- Roadmap updated with C1–C7 implementation phases.
+- Roadmap updated with C1вЂ“C7 implementation phases.
 - Core may be developed and tested against deterministic mock adapters.
 - No live provider adapter is approved or implemented.
 - Core code is implemented on branch `c1.2-persistence` (based on `c1.1-foundation`), installed in a Windows virtual environment, and verified with focused tests.
@@ -46,17 +46,19 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Event records retain actor/target/outcome/reason/correlation metadata and JSON payloads.
 - Events are append-only at the SQLite layer; foreign keys prevent cross-project run/event associations.
 - Windows verification: **12 pytest tests passed**; `compileall` passed.
-- Verified migration 001 → 002 preserves existing project records and repeated migration application is idempotent.
+- Verified migration 001 в†’ 002 preserves existing project records and repeated migration application is idempotent.
 - No live adapters, provider integrations, or permission engine were added.
+
+## C2.1 messaging status
+
+- Added migration 003_messaging.sql with project/run/participant-scoped message records and a persisted FIFO queue.
+- Added typed message envelope and controlled message/queue state enums; unknown message types are rejected by Python and SQLite.
+- Added MessageRouter with enabled-participant validation, explicit recipient routing, correlation preservation and project/run-scoped idempotency.
+- Added deterministic MockAdapter and verified the complete A → B → A exchange without manual transfer.
+- Ambiguous delivery becomes DELIVERY_UNKNOWN and is not automatically retried.
+- Windows verification: 19 pytest tests passed; compileall passed.
+- No live provider adapter or browser integration was implemented.
 
 ## Next action
 
-**C2.1 — Messaging foundation:** define the message envelope, queue and Message Router, then prove a deterministic A → B → A relay using MockAdapters.
-
-## Verification record
-
-- GitHub repository records inspected before this update.
-- Core specification added and project architecture/roadmap/status prepared for mock-adapter development.
-- C1.1 Windows verification completed on `DESKTOP-7DTJF0N`; see `BUILD_LOG.md`.
-- No browser bridge installed or run; no credentials/session tokens accessed.
-- No paid model-provider API used.
+**C2.2 — MockAdapter contract and fault simulation:** formalize adapter outcomes and test success, delay, timeout, failure and ambiguous delivery.

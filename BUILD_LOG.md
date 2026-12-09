@@ -209,3 +209,28 @@
 
 ### Next task
 - C2.1 â€” define the message envelope, queue and Message Router; establish deterministic A â†’ B â†’ A routing over MockAdapters.
+
+## 2026-12-09 — C2.1 messaging foundation
+
+### Implemented
+- Added additive SQLite migration 003_messaging.sql; migrations 001 and 002 remain unchanged.
+- Added typed MessageEnvelope, explicit message-type and queue-state enums, and persisted messages / message_queue tables.
+- Added FIFO queue sequencing, project/run-scoped idempotency keys, message correlation, JSON metadata, and project/run/participant foreign-key constraints.
+- Added MessageRepository and MessageRouter; routing requires an explicit enabled sender and recipient in the same project and a run belonging to that project.
+- Added deterministic MockAdapter / MockReply; an Engineer-to-Customer TASK and Customer-to-Engineer ANSWER complete the A > B > A test flow.
+- Ambiguous delivery is persisted as DELIVERY_UNKNOWN; it is not automatically retried. Missing adapter and definite adapter failures are persisted as FAILED.
+- Reserved Reviewer message types remain outside the active MVP message enum; unknown types are rejected.
+
+### Verification
+- Windows 10 / Python 3.14.6: 19 pytest tests passed.
+- compileall passed.
+- Verified A > B > A routing, correlation and reply linkage, FIFO order, idempotency, cross-project rejection, SQLite message-type constraint, and no retry after ambiguous delivery.
+- Existing project/participant/run/event persistence tests continue to pass.
+
+### Scope / branch
+- Implemented on branch c2.1-messaging, based on c1.2-persistence.
+- main remains unchanged.
+- Mock transport only; no provider credentials, browser automation, live chat access, paid API, or local LLM used.
+
+### Next task
+- C2.2 — formalize the MockAdapter contract and fault simulation (success, delay, timeout, failure, partial response and ambiguous delivery).
