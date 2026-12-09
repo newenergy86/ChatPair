@@ -7,6 +7,7 @@ from chatpair.models.roles import (
     DELEGATABLE_SENSITIVE_ACTIONS, HUMAN_OWNER, OWNER_ONLY_ACTIONS,
     PermissionOutcome, ROLE_DEFINITIONS, RoleDefinition,
 )
+from chatpair.repositories.decisions import HumanDecisionRepository
 from chatpair.repositories.events import EventRepository
 from chatpair.repositories.participants import ParticipantRepository
 from chatpair.repositories.permissions import PermissionGrantRepository
@@ -37,6 +38,7 @@ class PermissionManager:
     def __init__(self, connection: sqlite3.Connection) -> None:
         self._roles = RoleManager(connection)
         self._grants = PermissionGrantRepository(connection)
+        self._decisions = HumanDecisionRepository(connection)
         self._events = EventRepository(connection)
         self._participants = ParticipantRepository(connection)
 
@@ -115,6 +117,18 @@ class PermissionManager:
                 decision = self._decision(PermissionOutcome.DENY, actor_id, role.key, action_key,
                                           scope_key, "Action is not permitted for this role")
 
+        if decision.outcome == PermissionOutcome.HUMAN_REQUIRED and run_id is not None:
+            approval = self._decisions.consume_approved(
+                project_id=project_id, run_id=run_id, requester_id=actor_id,
+                action_key=action_key, scope_key=scope_key,
+            )
+            if approval is not None:
+                decision = PermissionDecision(
+                    PermissionOutcome.ALLOW, actor_id, decision.role_key, action_key,
+                    scope_key, "One-time approval from the human decision queue was consumed",
+                    approval_id=approval.id,
+                )
+
         self._events.record(
             project_id, "PERMISSION_CHECK", run_id=run_id,
             actor_type="participant", actor_id=actor_id,
@@ -122,7 +136,7 @@ class PermissionManager:
             outcome=decision.outcome.value, reason=decision.reason,
             correlation_id=correlation_id,
             payload={"scope_key": scope_key, "role_key": decision.role_key,
-                     "grant_id": decision.grant_id},
+                     "grant_id": decision.grant_id, "approval_id": decision.approval_id},
         )
         return decision
 

@@ -1,4 +1,4 @@
-﻿"""Permission grant and evaluation result models."""
+"""Permission grant and evaluation result models."""
 
 from dataclasses import dataclass
 from chatpair.models.roles import PermissionOutcome
@@ -25,3 +25,4 @@ class PermissionDecision:
     scope_key: str | None
     reason: str
     grant_id: str | None = None
+    approval_id: str | None = None

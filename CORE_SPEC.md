@@ -559,3 +559,17 @@ Do not adopt its Bash Runner, Shell Guard, arbitrary command execution, or AI ap
 - Project objective/scope changes, acceptance-criteria changes, permission changes, and external actions remain human-owner-only in the MVP. Other sensitive changes can be delegated only by the authenticated owner.
 - Permission checks are appended to the existing event log. Grant/revoke calls must receive the authenticated owner principal from trusted application context; an AI participant or untrusted client must never supply that identity.
 - The local API/UI must enforce this owner-authentication boundary when implemented in C6.
+
+
+## 19. C3.2 human decision queue implementation notes
+
+- A request records project/run, requesting participant, exact action and scope, rationale, structured context, idempotency key, timestamps, status, resolver and resolution note.
+- Submission atomically gates a RUNNING or PAUSED run as `HUMAN_REQUIRED`; multiple pending requests keep the run gated until all are resolved.
+- Owner approval restores the prior RUNNING/PAUSED state only when every pending request is resolved and none was rejected. Any rejection leaves the run PAUSED.
+- Approval is not a reusable permission grant. It is an exact, single-use authorization for the requesting participant, action, scope and run. PermissionManager consumes it on the next matching check when the run ID is supplied.
+- Rejected requests do not authorize execution. A rejected request remains in the audit/history and leaves the run paused for an explicit later control decision.
+- Duplicate submissions with the same idempotency key return the original request and do not duplicate request audit events. Reuse of that key for different content is rejected.
+- Only the authenticated human-owner context may resolve a request. C6 must connect this role check to actual local owner authentication; the current core API accepts a trusted principal marker and is not, by itself, an authentication system.
+- Decision requests and resolutions are persisted in SQLite and survive restart.
+
+- A one-time approval may be consumed only while its run is RUNNING. If the run was PAUSED before the request, approval restores PAUSED and the owner must explicitly resume the run before the authorization can be consumed.

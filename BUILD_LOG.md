@@ -286,3 +286,30 @@
 
 ### Next task
 - C3.2 - implement the HUMAN_REQUIRED decision queue and safe pause/visibility behavior.
+
+
+## 2026-12-09 - C3.2 HUMAN_REQUIRED decision queue
+
+### Implemented
+- Added migration `005_human_decisions.sql` and the `human_decision_requests` table.
+- Added `HumanDecisionRequest`, `HumanDecisionRepository`, and `HumanDecisionQueue`.
+- Requests preserve requester, exact action/scope, reason, structured context, idempotency key, status, resolution metadata and one-time consumption state.
+- Submitting a request gates the associated RUNNING/PAUSED run as `HUMAN_REQUIRED`. Multiple pending requests keep the run gated.
+- Owner approval restores the prior run state only after all requests are resolved and none was rejected. Any rejection leaves the run PAUSED. A run that was already PAUSED remains PAUSED after approval.
+- Approval is a single-use authorization bound to the exact project, run, participant, action and scope. PermissionManager consumes it on the next matching check when the run ID is provided. It does not create a broad/persistent permission grant.
+- Duplicate submissions are idempotent and do not create duplicate request audit events. Conflicting reuse of an idempotency key is rejected.
+- Requests and resolutions are recorded in the append-only event log.
+- Only the trusted human-owner principal may resolve requests; actual local authentication remains a C6 integration requirement.
+
+### Verification
+- Windows 10 / Python 3.14.6: **56 pytest tests passed**.
+- `compileall` and `git diff --check` passed.
+- Tests cover request persistence, pause/gate behavior, approve/reject paths, multi-request gating, one-time exact-scope authorization, idempotency, audit, run-state gating and restart persistence.
+
+### Scope / branch
+- Implemented on branch `c3.2-human-required-queue`, based on `c3.1-roles-permissions`.
+- `main` remains unchanged.
+- No live provider integration, browser automation, paid API, local LLM or real chat session used.
+
+### Next task
+- C4.1 - implement State Manager and Turn Controller with bounded transitions, timeouts, stop and recovery.

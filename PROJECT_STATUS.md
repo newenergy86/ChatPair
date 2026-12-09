@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-09  
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1, C1.2, C2.1, C2.2 and C3.1 implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1, C1.2, C2.1, C2.2, C3.1 and C3.2 implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective вЂ” owner-confirmed
 
@@ -69,11 +69,6 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Windows verification: **28 pytest tests passed**; compileall passed.
 - No live provider adapter, browser integration or external service was used.
 
-## Next action
-
-**C3.2 - HUMAN_REQUIRED decision queue:** persist out-of-authority requests and expose a safe pause/decision workflow.
-
-
 ## C3.1 role and permission status
 
 - Added role definitions for Engineer, Customer and Human Owner. Reviewer remains future scope.
@@ -85,6 +80,16 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Windows 10 / Python 3.14.6 verification: **36 pytest tests passed**; compileall and git diff checks passed.
 - Implemented on branch `c3.1-roles-permissions`; `main` remains unchanged.
 
+## C3.2 human decision queue status
+
+- Added migration 005 and persistent human decision requests with exact action/scope, requester, reason, structured context, idempotency and resolution metadata.
+- Submitting a request moves a RUNNING or PAUSED run to HUMAN_REQUIRED. Multiple pending requests keep it gated.
+- Approval restores the prior state only when all requests are resolved and none was rejected. Rejection leaves the run PAUSED.
+- Approval is a one-time authorization for the exact run, requester, action and scope; PermissionManager consumes it on the next matching check. It is not a reusable grant.
+- Requests and resolutions are audited. Duplicate submissions do not duplicate requests or request events.
+- Windows 10 / Python 3.14.6 verification: **56 pytest tests passed**; compileall and diff checks passed.
+- Implemented on branch `c3.2-human-required-queue`; `main` remains unchanged.
+
 ## Next action
 
-**C3.2 - HUMAN_REQUIRED decision queue:** persist out-of-authority requests and expose a safe pause/decision workflow.
+**C4.1 - State Manager and Turn Controller:** implement bounded run transitions, turn/time limits, stop and recovery.
