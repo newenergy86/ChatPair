@@ -1,1 +1,1 @@
-"""Core domain services."""
+"""Application services."""

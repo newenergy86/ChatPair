@@ -27,3 +27,6 @@ class Run:
     updated_at: str
     started_at: str | None
     finished_at: str | None
+    handoff_count: int = 0
+    response_started_at: str | None = None
+    last_handoff_at: str | None = None

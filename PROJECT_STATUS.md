@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-09  
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1, C1.2, C2.1, C2.2, C3.1 and C3.2 implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1, C1.2, C2.1, C2.2, C3.1, C3.2 and C4.1 implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective вЂ” owner-confirmed
 
@@ -90,6 +90,18 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Windows 10 / Python 3.14.6 verification: **56 pytest tests passed**; compileall and diff checks passed.
 - Implemented on branch `c3.2-human-required-queue`; `main` remains unchanged.
 
+## C4.1 State Manager and Turn Controller status
+
+- Added migration 006 with persistent handoff count, response-wait timestamps and a per-run handoff ledger for correlation-scoped cycle detection.
+- Added StateManager with an explicit transition matrix, compare-and-set state updates, transactional append-only transition events, pause/resume/stop controls and terminal-state enforcement.
+- The generic StateManager cannot resume or otherwise release `HUMAN_REQUIRED`; the owner may still stop a gated run. The gate remains owned by the C3.2 human-decision workflow.
+- Added TurnController with atomic handoff accounting, maximum handoff enforcement, response timeout and total run-duration enforcement.
+- Integrated the controller into MessageRouter: queued messages are dispatched only for RUNNING runs; unknown delivery and definite send failures pause the run; exceeded handoff/cycle limits prevent the next send.
+- Repeated directed handoff edges under the same correlation ID pause the run as a cycle. Distinct correlations remain independent.
+- Restart recovery converts in-flight `SENDING` messages to `DELIVERY_UNKNOWN`, pauses active runs and leaves HUMAN_REQUIRED runs gated. No ambiguous send is replayed.
+- Windows 10 / Python 3.14.6 verification: **70 pytest tests passed**; compileall and diff checks passed.
+- Implemented on branch `c4.1-state-turn-controller`; `main` remains unchanged.
+
 ## Next action
 
-**C4.1 - State Manager and Turn Controller:** implement bounded run transitions, turn/time limits, stop and recovery.
+**C4.2 - Configurable Workflow Engine:** implement workflow stages, task assignment and acceptance-criteria-controlled progression.

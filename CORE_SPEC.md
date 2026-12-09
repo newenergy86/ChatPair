@@ -573,3 +573,17 @@ Do not adopt its Bash Runner, Shell Guard, arbitrary command execution, or AI ap
 - Decision requests and resolutions are persisted in SQLite and survive restart.
 
 - A one-time approval may be consumed only while its run is RUNNING. If the run was PAUSED before the request, approval restores PAUSED and the owner must explicitly resume the run before the authorization can be consumed.
+
+
+## 20. C4.1 State Manager and Turn Controller implementation notes
+
+- Run state transitions are centralized in `StateManager`; invalid transitions and transitions out of terminal states are rejected.
+- State updates and their append-only `RUN_STATE_CHANGED` events commit in one SQLite transaction.
+- `HUMAN_REQUIRED` is a hard gate. Generic resume controls cannot release it; the owner may stop a gated run. Only the existing human-decision workflow may resolve the gate.
+- `TurnController` persists handoff count, response start time and last handoff time. Handoff reservation is atomic and bounded by `max_handoffs`.
+- A completed adapter response clears the response deadline. Response timeout pauses the run for owner review; total run-duration timeout fails the run.
+- MessageRouter dispatches only while a run is `RUNNING`. Handoff reservation and the queue transition to `SENDING` commit atomically, so restart recovery can reliably classify an in-flight message. Paused runs are skipped without blocking other runnable runs in the FIFO queue. It does not send beyond configured limits and pauses on delivery failure or unknown delivery.
+- Cycle detection records directed handoffs. Repeating the same sender-to-recipient edge within one correlation ID pauses the run before the repeated message is sent. New correlation IDs start independent exchange chains.
+- Restart recovery converts any `SENDING` message to `DELIVERY_UNKNOWN` and pauses active `INITIALIZING`/`RUNNING` runs. Queued messages remain queued and are not dispatched until explicit owner resume. `HUMAN_REQUIRED` runs are not altered.
+- Recovery never retries an ambiguous message. Manual reconciliation is required before any later delivery decision.
+- The current `human_owner` actor marker is an internal trusted-principal contract, not authentication; C6 must bind it to actual local owner authentication.

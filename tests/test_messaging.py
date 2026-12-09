@@ -1,7 +1,9 @@
-﻿import sqlite3
+import sqlite3
 import pytest
 
 from chatpair.adapters.mock import MockAdapter, MockFault, MockReply
+from chatpair.db.connection import open_database
+from chatpair.db.migrations import apply_migrations
 from chatpair.adapters.protocol import (
     AdapterDeliveryError, AdapterReply, AdapterResult, AdapterTimeoutError,
     DeliveryOutcome, DeliveryUnknownError,
@@ -9,6 +11,7 @@ from chatpair.adapters.protocol import (
 from chatpair.models.message import MessageType, QueueState
 from chatpair.router import MessageRouter
 from chatpair.service import create_participant, create_project, create_run
+from chatpair.services.state import StateManager
 
 
 def setup_pair(tmp_path):
@@ -17,6 +20,10 @@ def setup_pair(tmp_path):
     a = create_participant(db, project.id, "chat-a", "Engineer", "engineer")
     b = create_participant(db, project.id, "chat-b", "Customer", "customer")
     run = create_run(db, project.id)
+    with open_database(db) as connection:
+        apply_migrations(connection)
+        StateManager(connection).transition(run.id, "INITIALIZING", reason="Test setup")
+        StateManager(connection).transition(run.id, "RUNNING", reason="Test setup")
     router = MessageRouter(db)
     queued = router.enqueue(
         project_id=project.id, run_id=run.id, conversation_id="conversation-a-b",
@@ -212,3 +219,85 @@ def test_message_schema_rejects_unknown_message_type(tmp_path):
                  VALUES ('bad',?,?,?,?,?,'UNRECOGNIZED','x','c','bad','{}','2026-01-01T00:00:00Z')""",
                 (project.id,run.id,"c",a.id,b.id))
 
+
+
+def test_router_does_not_dispatch_when_run_is_paused(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    with open_database(db) as connection:
+        StateManager(connection).pause(run.id, reason="Pause before dispatch")
+    adapter = MockAdapter()
+    assert router.dispatch_next({b.id: adapter}) is None
+    assert adapter.calls == 0
+    assert router.get(queued.envelope.message_id).queue_state == QueueState.QUEUED
+
+
+def test_router_enforces_handoff_limit_before_second_delivery(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    with open_database(db) as connection:
+        connection.execute("UPDATE runs SET max_handoffs=1 WHERE id=?", (run.id,))
+        connection.commit()
+    first_adapter = MockAdapter(reply=MockReply(MessageType.ANSWER, "Reply"))
+    first = router.dispatch_next({b.id: first_adapter})
+    assert first.queue_state == QueueState.DELIVERED
+    assert first_adapter.calls == 1
+    reply = next(m for m in router.list_for_run(project.id, run.id) if m.envelope.sender_id == b.id)
+    second_adapter = MockAdapter()
+    result = router.dispatch_next({a.id: second_adapter})
+    assert result.envelope.message_id == reply.envelope.message_id
+    assert result.queue_state == QueueState.QUEUED
+    assert second_adapter.calls == 0
+    with open_database(db) as connection:
+        row = connection.execute("SELECT status,handoff_count FROM runs WHERE id=?", (run.id,)).fetchone()
+    assert row["status"] == "PAUSED"
+    assert row["handoff_count"] == 1
+
+
+def test_unknown_delivery_pauses_run_and_preserves_no_retry(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    adapter = MockAdapter(fault=MockFault.AMBIGUOUS)
+    result = router.dispatch_next({b.id: adapter})
+    assert result.queue_state == QueueState.DELIVERY_UNKNOWN
+    with open_database(db) as connection:
+        row = connection.execute("SELECT status FROM runs WHERE id=?", (run.id,)).fetchone()
+    assert row["status"] == "PAUSED"
+    assert router.dispatch_next({b.id: adapter}) is None
+    assert adapter.calls == 1
+
+
+def test_router_detects_repeated_directed_handoff_cycle(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    adapter_b = MockAdapter(reply=MockReply(MessageType.ANSWER, "B reply"))
+    adapter_a = MockAdapter(reply=MockReply(MessageType.ANSWER, "A reply"))
+    assert router.dispatch_next({b.id: adapter_b}).queue_state == QueueState.DELIVERED
+    assert router.dispatch_next({a.id: adapter_a}).queue_state == QueueState.DELIVERED
+    third = router.dispatch_next({b.id: adapter_b})
+    assert third.queue_state == QueueState.QUEUED
+    assert adapter_b.calls == 1
+    with open_database(db) as connection:
+        run_row = connection.execute("SELECT status,handoff_count FROM runs WHERE id=?", (run.id,)).fetchone()
+        cycle_events = connection.execute(
+            "SELECT COUNT(*) FROM events WHERE run_id=? AND event_type='HANDOFF_CYCLE_DETECTED'",
+            (run.id,),
+        ).fetchone()[0]
+    assert run_row["status"] == "PAUSED"
+    assert run_row["handoff_count"] == 2
+    assert cycle_events == 1
+
+
+def test_paused_run_does_not_block_queue_for_another_running_run(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    with open_database(db) as connection:
+        StateManager(connection).pause(run.id, reason="Pause this run")
+    second_run = create_run(db, project.id)
+    with open_database(db) as connection:
+        StateManager(connection).transition(second_run.id, "INITIALIZING", reason="Test setup")
+        StateManager(connection).transition(second_run.id, "RUNNING", reason="Test setup")
+    second_message = router.enqueue(
+        project_id=project.id, run_id=second_run.id, conversation_id="conversation-2",
+        sender_id=a.id, recipient_id=b.id, message_type=MessageType.TASK,
+        content="Independent task", correlation_id="workflow-2", idempotency_key="task-2")
+    adapter = MockAdapter()
+    result = router.dispatch_next({b.id: adapter})
+    assert result.envelope.message_id == second_message.envelope.message_id
+    assert result.queue_state == QueueState.DELIVERED
+    assert router.get(queued.envelope.message_id).queue_state == QueueState.QUEUED

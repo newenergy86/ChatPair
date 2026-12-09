@@ -313,3 +313,28 @@
 
 ### Next task
 - C4.1 - implement State Manager and Turn Controller with bounded transitions, timeouts, stop and recovery.
+
+
+## 2026-12-09 - C4.1 State Manager and Turn Controller
+
+### Implemented
+- Added migration `006_run_control.sql`: persistent handoff counter, response-wait timestamps and `run_handoffs` ledger.
+- Added `StateManager` with explicit run transition matrix, conditional state updates, transactional state/audit writes, and pause/resume/stop operations. Terminal states cannot be reopened.
+- Generic state transitions cannot release `HUMAN_REQUIRED`; C3.2 remains the only gate-resolution path.
+- Added `TurnController` with atomic handoff reservation, maximum handoff enforcement, response timeout, maximum run duration and correlation-scoped directed-cycle detection.
+- Integrated turn control into `MessageRouter`: dispatch requires `RUNNING`, limit/cycle checks happen before send, and definite/unknown delivery failures pause the run.
+- Restart recovery converts `SENDING` to `DELIVERY_UNKNOWN`, pauses active runs and leaves queued messages untouched. `HUMAN_REQUIRED` remains gated. No blind resend.
+- Added tests for valid/invalid/terminal transitions, transactional audit consistency, owner gate protection, handoff limits, response timeout, run-duration timeout, cycle detection, dispatch gating and restart recovery.
+
+### Verification
+- Windows 10 / Python 3.14.6: **70 pytest tests passed**.
+- `compileall` passed; `git diff --check` passed.
+- Existing C1-C3 tests continue to pass.
+
+### Scope / branch
+- Implemented on branch `c4.1-state-turn-controller`, based on `c3.2-human-required-queue`.
+- `main` remains unchanged.
+- Mock adapters only; no live provider integration, browser automation, paid API or local LLM used.
+
+### Next task
+- C4.2 - implement the configurable Workflow Engine with stage/task tracking and acceptance-criteria-controlled progression.

@@ -1,4 +1,4 @@
-﻿"""Deterministic project-scoped message router and serialized queue dispatcher."""
+"""Deterministic project-scoped message router and serialized queue dispatcher."""
 from contextlib import closing
 from pathlib import Path
 from typing import Mapping, Protocol
@@ -13,6 +13,8 @@ from chatpair.db.connection import open_database
 from chatpair.db.migrations import apply_migrations
 from chatpair.models.message import MessageEnvelope, MessageType, QueueState, QueuedMessage
 from chatpair.repositories.messages import MessageRepository
+from chatpair.services.state import StateManager
+from chatpair.services.turns import TurnController, TurnCycleDetected, TurnLimitExceeded
 
 
 class MessageAdapter(Protocol):
@@ -69,37 +71,58 @@ class MessageRouter:
             if queued is None:
                 return None
             envelope = queued.envelope
+            run = connection.execute(
+                "SELECT status FROM runs WHERE id=? AND project_id=?",
+                (envelope.run_id, envelope.project_id),
+            ).fetchone()
+            if run is None or run["status"] != "RUNNING":
+                return None
             adapter = adapters.get(envelope.recipient_id)
             if adapter is None:
                 repo.set_state(envelope.message_id, QueueState.FAILED, "No adapter registered for recipient")
+                StateManager(connection).pause(
+                    envelope.run_id, reason="No adapter registered for recipient",
+                    actor_type="system",
+                )
                 return repo.get(envelope.message_id)
-            repo.set_state(envelope.message_id, QueueState.SENDING)
+            try:
+                TurnController(connection).begin_handoff(
+                    envelope.run_id, reason=f"{envelope.sender_id} -> {envelope.recipient_id}",
+                    message_id=envelope.message_id, sender_id=envelope.sender_id,
+                    recipient_id=envelope.recipient_id, correlation_id=envelope.correlation_id,
+                )
+            except (TurnLimitExceeded, TurnCycleDetected):
+                return repo.get(envelope.message_id)
 
         try:
             adapter_result = adapter.send_message(envelope)
             if not isinstance(adapter_result, AdapterResult):
                 raise DeliveryUnknownError("adapter returned an invalid result; delivery cannot be confirmed")
         except AdapterDeliveryError as exc:
-            state, error, reply = QueueState.FAILED, str(exc), None
+            state, error, reply, response_complete = QueueState.FAILED, str(exc), None, False
         except DeliveryUnknownError as exc:
-            state, error, reply = QueueState.DELIVERY_UNKNOWN, str(exc), None
+            state, error, reply, response_complete = QueueState.DELIVERY_UNKNOWN, str(exc), None, False
         except Exception as exc:
             # An unexpected transport exception may occur after submission.
             # Do not assume failure and risk an unsafe duplicate resend.
-            state, error, reply = QueueState.DELIVERY_UNKNOWN, f"Unclassified adapter exception: {exc}", None
+            state, error, reply, response_complete = QueueState.DELIVERY_UNKNOWN, f"Unclassified adapter exception: {exc}", None, False
         else:
             if adapter_result.outcome == DeliveryOutcome.DELIVERED:
                 state, error = QueueState.DELIVERED, None
-                reply = adapter_result.reply if adapter_result.response_complete else None
+                response_complete = adapter_result.response_complete
+                reply = adapter_result.reply if response_complete else None
             elif adapter_result.outcome == DeliveryOutcome.FAILED:
-                state, error, reply = QueueState.FAILED, adapter_result.error, None
+                state, error, reply, response_complete = QueueState.FAILED, adapter_result.error, None, False
             else:
-                state, error, reply = QueueState.DELIVERY_UNKNOWN, adapter_result.error, None
+                state, error, reply, response_complete = QueueState.DELIVERY_UNKNOWN, adapter_result.error, None, False
 
         with closing(open_database(self.database_path)) as connection:
             apply_migrations(connection)
             repo = MessageRepository(connection)
-            repo.set_state(envelope.message_id, state, error)
+            TurnController(connection).finish_handoff(
+                envelope.run_id, envelope.message_id, queue_state=state,
+                error=error, response_complete=response_complete,
+            )
             result = repo.get(envelope.message_id)
 
         # A partial response is not a complete ANSWER and must not enter the queue.

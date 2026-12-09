@@ -28,7 +28,7 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 | C2.2 | P1 | Implement MockAdapter contract and fault simulation | **COMPLETE** ? typed delivery receipt; delay, timeout, definite failure, partial response and ambiguous-delivery behavior verified |
 | C3.1 | P1 | Implement Role Manager and Permission Manager | **COMPLETE** - role and delegated-authority tests pass (36 total) |
 | C3.2 | P1 | Implement HUMAN_REQUIRED decision queue | **COMPLETE** - requests persist, runs gate safely, owner decisions resolve and one-time approvals are consumed |
-| C4.1 | P1 | Implement State Manager and Turn Controller | Limits, timeout, cycle detection, stop and recovery tests pass |
+| C4.1 | P1 | Implement State Manager and Turn Controller | **COMPLETE** - transactional state transitions, bounded handoffs, response/run deadlines, cycle detection and restart recovery verified |
 | C4.2 | P1 | Implement configurable Workflow Engine | Stage progression is controlled by acceptance criteria |
 | C5.1 | P1 | Implement Project Memory, History Manager and Audit Log | Provenance, transcript and restart tests pass |
 | C6.1 | P2 | Add minimal local control API/UI | User can configure and operate a mock run |
@@ -51,6 +51,6 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 
 ## Current next task
 
-**C4.1 - State Manager and Turn Controller:** implement bounded run transitions, turn/time limits, stop and recovery.
+**C4.2 - Configurable Workflow Engine:** implement workflow stages, task assignment and acceptance-criteria-controlled progression.
 
 G1.3 may continue as a separate, bounded research task. It does not authorize live browser automation and must not block mock-based Core development.

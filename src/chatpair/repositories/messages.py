@@ -1,4 +1,4 @@
-﻿"""SQLite persistence for message envelopes and the FIFO delivery queue."""
+"""SQLite persistence for message envelopes and the FIFO delivery queue."""
 from datetime import datetime, timezone
 import json
 import sqlite3
@@ -57,7 +57,12 @@ class MessageRepository:
         return _from_row(row) if row else None
 
     def next_queued(self) -> QueuedMessage | None:
-        row = self._connection.execute(_SELECT+" WHERE q.state='QUEUED' ORDER BY q.queue_id LIMIT 1").fetchone()
+        row = self._connection.execute(
+            _SELECT + """ WHERE q.state='QUEUED'
+                AND EXISTS (SELECT 1 FROM runs r WHERE r.id=m.run_id
+                            AND r.project_id=m.project_id AND r.status='RUNNING')
+                ORDER BY q.queue_id LIMIT 1"""
+        ).fetchone()
         return _from_row(row) if row else None
 
     def set_state(self, message_id: str, state: QueueState, error: str | None = None) -> None:
