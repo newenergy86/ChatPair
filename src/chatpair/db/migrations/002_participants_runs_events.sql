@@ -31,7 +31,8 @@ CREATE TABLE runs (
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL,
     started_at TEXT,
-    finished_at TEXT
+    finished_at TEXT,
+    UNIQUE (id, project_id)
 );
 
 CREATE INDEX idx_runs_project_created ON runs(project_id, created_at);
@@ -40,7 +41,7 @@ CREATE INDEX idx_runs_status ON runs(status);
 CREATE TABLE events (
     id TEXT PRIMARY KEY,
     project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
-    run_id TEXT REFERENCES runs(id) ON DELETE CASCADE,
+    run_id TEXT,
     event_type TEXT NOT NULL CHECK (length(trim(event_type)) > 0),
     actor_type TEXT NOT NULL DEFAULT 'system',
     actor_id TEXT,
@@ -50,7 +51,9 @@ CREATE TABLE events (
     reason TEXT,
     correlation_id TEXT,
     payload_json TEXT NOT NULL DEFAULT '{}',
-    created_at TEXT NOT NULL
+    created_at TEXT NOT NULL,
+    FOREIGN KEY (run_id, project_id) REFERENCES runs(id, project_id) ON DELETE RESTRICT,
+    FOREIGN KEY (project_id) REFERENCES projects(id) ON DELETE RESTRICT
 );
 
 CREATE INDEX idx_events_project_created ON events(project_id, created_at, id);
