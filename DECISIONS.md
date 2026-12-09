@@ -105,3 +105,15 @@
 - **Additional eligibility finding:** OpenAI's current documentation limits full custom MCP write access to Business and Enterprise/Edu; Pro is read/fetch only, and Go is not listed. Thus custom MCP tools do not provide a viable write-capable path on the current plan either.
 - **Preserved requirements:** Two ordinary ChatGPT chats; autonomous message relay; no manual copy/paste; no paid model-provider API; no local model substitution.
 - **Next direction:** Continue investigating only paths that preserve ordinary Chat-mode chats and are explicitly supported/authorized. Do not reopen Work/Business or local-agent alternatives unless the owner independently changes this decision.
+
+
+## D-013 — Approve mock-based ChatPair Core development
+
+- **Status:** Adopted
+- **Date:** 2026-12-09
+- **Decision:** Proceed with the design and implementation of ChatPair Core using deterministic mock adapters while the live integration path for two ordinary Chat-mode conversations remains unresolved.
+- **Rationale:** The coordinator, workflow, permission, persistence, turn-control, memory, audit, and recovery logic can be developed and verified independently of the browser transport. This avoids idle time without weakening the product requirements.
+- **Scope:** Follow `CORE_SPEC.md`. The MVP still targets exactly two ordinary ChatGPT conversations, with Engineer and Customer roles. The mock adapters are test fixtures, not replacement AI agents or an alternative operating mode.
+- **Explicit exclusions:** This decision does not authorize browser DOM extraction, hidden endpoints, clipboard/accessibility/OCR extraction, Work-chat migration, paid model-provider APIs, local LLMs, or arbitrary OS command execution.
+- **Acceptance boundary:** Passing mock-adapter tests verifies Core behavior only. It does not prove live ChatGPT compatibility or provider authorization.
+- **Next task:** C1.1 — create the minimal Python project skeleton, configuration, SQLite connection, migration baseline, logging, and pytest setup.
