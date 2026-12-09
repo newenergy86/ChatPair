@@ -75,7 +75,7 @@ def start_run(client,auth,project,run):
 def test_health_and_ui_are_available_without_auth(client):
     assert client.get("/health").json()=={"status":"ok"}
     response=client.get("/")
-    assert response.status_code==200 and "ChatPair Control" in response.text
+    assert response.status_code==200 and "ChatPair" in response.text and "MockAdapter" in response.text
 
 
 def test_all_project_data_endpoints_require_bearer_auth(client):
@@ -247,3 +247,19 @@ def test_memory_client_cannot_supply_a_fake_owner_role(client,auth):
     project=make_project(client,auth)
     response=client.post(f"/api/projects/{project['id']}/memory",headers=auth,json={"memory_key":"source","category":"fact","content":{"fact":"yes"},"created_by_type":"engineer","created_by_id":"attacker"})
     assert response.status_code==422
+
+
+def test_guided_workspace_workflow_lifecycle(client,auth):
+    project=make_project(client,auth)
+    engineer=make_participant(client,auth,project,"engineer","engineer")
+    make_participant(client,auth,project,"customer","customer")
+    run=make_run(client,auth,project)
+    stages=[{"key":"first-stage","name":"First stage","objective":"UI lifecycle smoke","required_inputs":[],"allowed_next_stage_keys":[],"requires_human_approval":False,"tasks":[{"key":"first-task","title":"First task","description":"Smoke test","assigned_participant_id":engineer["id"],"acceptance_criteria":[{"key":"result","description":"A result is recorded","required":True}]}]}]
+    base=f"/api/projects/{project['id']}/runs/{run['id']}"
+    assert client.put(base+"/workflow",headers=auth,json={"stages":stages}).status_code==200
+    assert client.post(base+"/transition",headers=auth,json={"status":"INITIALIZING","reason":"Prepare"}).status_code==200
+    assert client.post(base+"/transition",headers=auth,json={"status":"RUNNING","reason":"Start"}).status_code==200
+    assert client.post(base+"/workflow/start",headers=auth).status_code==200
+    workflow=client.get(base+"/workflow",headers=auth).json()
+    assert workflow[0]["stage"]["status"]=="ACTIVE"
+    assert workflow[0]["tasks"][0]["task"]["status"]=="READY"

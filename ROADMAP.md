@@ -54,3 +54,11 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 **G1.3 - Supported/authorized integration research:** continue only bounded research for a permitted way to connect the two ordinary Chat-mode chats. Core remains mock-only until the authorization gate clears.
 
 G1.3 may continue as a separate, bounded research task. It does not authorize live browser automation and must not block mock-based Core development.
+
+
+### UI.1 Friendly Workspace
+- [x] Rebuild the interface around projects and the primary workflow.
+- [x] Remove mandatory JSON configuration from routine use.
+- [x] Move logs and low-level controls into diagnostics.
+- [x] Clearly label MockAdapter and the absence of live chat connectivity.
+- [ ] Verify the complete workflow in a browser.

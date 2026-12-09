@@ -158,3 +158,12 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 ## Next action
 
 **G1.3 - Supported/authorized integration research:** continue bounded research for a permitted connection method for two ordinary Chat-mode chats. The live integration gate remains closed until explicit authorization is established.
+
+
+## UI.1 Friendly Workspace
+
+- Redesigned the local UI around project creation, overview, participants, workflow progress and diagnostics.
+- Replaced routine JSON workflow setup with a guided demonstration-run action.
+- Kept the API and Core unchanged; the live adapter authorization gate remains closed.
+- User guide: `UI_GUIDE.md`.
+- Branch: `ui.1-friendly-workspace`; `main` unchanged.

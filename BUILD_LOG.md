@@ -445,3 +445,13 @@
 
 ### Next task
 - G1.3 - bounded research for a supported/authorized integration path for two ordinary Chat-mode chats.
+
+
+## 2026-12-09 - UI.1 Friendly Workspace
+
+- Extracted the UI to `src/chatpair/static/index.html` and included it in package data.
+- Added project workspace, project creation, overview, participant management, workflow progress and diagnostics views.
+- Added a guided one-stage demonstration workflow without JSON editing. The run now follows the valid CREATED -> INITIALIZING -> RUNNING lifecycle before workflow activation.
+- Updated UI availability test and added `UI_GUIDE.md`.
+- Full suite: 136 tests passed before the final lifecycle correction; final verification follows below.
+- Live ChatGPT integration remains unavailable; MockAdapter is clearly labelled as a demonstration transport.
