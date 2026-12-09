@@ -170,8 +170,6 @@ def test_migration_002_is_idempotent_and_records_all_tables(tmp_path):
 
 
 def test_migration_002_upgrades_existing_project_database_without_data_loss(tmp_path):
-    from pathlib import Path
-
     from chatpair.db.migrations import MIGRATIONS_DIR, apply_migrations
 
     database_path = tmp_path / "existing.sqlite3"
