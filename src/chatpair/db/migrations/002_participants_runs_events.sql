@@ -40,7 +40,7 @@ CREATE INDEX idx_runs_status ON runs(status);
 
 CREATE TABLE events (
     id TEXT PRIMARY KEY,
-    project_id TEXT NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+    project_id TEXT NOT NULL,
     run_id TEXT,
     event_type TEXT NOT NULL CHECK (length(trim(event_type)) > 0),
     actor_type TEXT NOT NULL DEFAULT 'system',
