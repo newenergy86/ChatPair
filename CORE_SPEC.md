@@ -547,3 +547,15 @@ Do not adopt its Bash Runner, Shell Guard, arbitrary command execution, or AI ap
 ---
 
 **Core design conclusion:** build the coordination, permission, workflow, persistence, and recovery logic independently of the live browser transport. Use mock adapters until a supported/authorized integration for the two ordinary ChatGPT conversations is established.
+
+## 18. C3.1 role and permission implementation notes
+
+- MVP role catalog: `engineer`, `customer`, and the trusted application principal `human_owner`. The future Reviewer role is not implemented.
+- Engineer capabilities: requirement analysis/clarification requests, customer questions, architecture proposals, in-scope task execution, and result reporting.
+- Customer capabilities: answers grounded in the source brief, clarification, review against the brief, and choices only when explicitly delegated.
+- Unknown roles receive no implicit authority. Disabled or cross-project participants are denied.
+- Permission outcomes are `ALLOW`, `DENY`, and `HUMAN_REQUIRED`.
+- Sensitive delegated actions require an exact action key and exact scope key in an active persisted grant. There are no wildcard grants.
+- Project objective/scope changes, acceptance-criteria changes, permission changes, and external actions remain human-owner-only in the MVP. Other sensitive changes can be delegated only by the authenticated owner.
+- Permission checks are appended to the existing event log. Grant/revoke calls must receive the authenticated owner principal from trusted application context; an AI participant or untrusted client must never supply that identity.
+- The local API/UI must enforce this owner-authentication boundary when implemented in C6.

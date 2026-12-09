@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-09  
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1, C1.2, C2.1 and C2.2 implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1, C1.2, C2.1, C2.2 and C3.1 implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective вЂ” owner-confirmed
 
@@ -71,4 +71,20 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 
 ## Next action
 
-**C3.1 ? Role Manager and Permission Manager:** implement role definitions and delegated-authority checks with ALLOW, DENY and HUMAN_REQUIRED outcomes.
+**C3.2 - HUMAN_REQUIRED decision queue:** persist out-of-authority requests and expose a safe pause/decision workflow.
+
+
+## C3.1 role and permission status
+
+- Added role definitions for Engineer, Customer and Human Owner. Reviewer remains future scope.
+- Added a deterministic permission policy with ALLOW, DENY and HUMAN_REQUIRED results.
+- Customer authority is limited to source-brief answers, clarification, delegated choices and review against the brief. Engineer authority is limited to analysis, proposals, questions, in-scope execution and reporting.
+- Sensitive changes require an exact, persisted, revocable owner-issued grant scoped to the specific action and scope key. Project objective/scope, acceptance criteria, permission changes and external actions remain human-owner-only.
+- Permission checks and grant/revoke operations are recorded in the append-only event log with rationale and correlation metadata.
+- Migration 004 adds permission grants without changing previous migrations.
+- Windows 10 / Python 3.14.6 verification: **36 pytest tests passed**; compileall and git diff checks passed.
+- Implemented on branch `c3.1-roles-permissions`; `main` remains unchanged.
+
+## Next action
+
+**C3.2 - HUMAN_REQUIRED decision queue:** persist out-of-authority requests and expose a safe pause/decision workflow.

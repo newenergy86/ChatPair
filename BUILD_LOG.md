@@ -258,3 +258,31 @@
 
 ### Next task
 - C3.1 ? implement Role Manager and Permission Manager with explicit ALLOW, DENY and HUMAN_REQUIRED outcomes.
+
+
+## 2026-12-09 - C3.1 Role Manager and Permission Manager
+
+### Implemented
+- Added closed role catalog for Engineer, Customer and Human Owner. Reviewer remains out of MVP implementation.
+- Added deterministic role capability sets; unknown roles receive no implicit authority.
+- Added permission outcomes `ALLOW`, `DENY` and `HUMAN_REQUIRED`.
+- Added migration `004_permissions.sql` for project/participant-scoped, exact-action/exact-scope permission grants. Grants are revocable and persist across restart.
+- Added PermissionGrantRepository, RoleManager and PermissionManager.
+- Customer can answer from the source brief and clarify existing requirements; it cannot execute engineering tasks or infer approvals. Engineer can analyze, propose and execute in approved scope.
+- Material actions require an exact owner-issued delegation; project objective/scope, acceptance criteria, permission changes and external actions remain human-owner-only.
+- Every permission check is written to the existing append-only event log with actor, action, scope, outcome, rationale and correlation ID. Grant and revoke operations are also audited.
+- Grant/revoke entry points require the authenticated human-owner role from the trusted application context; C6 must bind this to actual local owner authentication, not a client-supplied field.
+
+### Verification
+- Windows 10 / Python 3.14.6: **36 pytest tests passed**.
+- `compileall` passed; `git diff --check` passed.
+- Tests cover role resolution, normal capabilities, denied actions, human approval gates, exact-scope delegation, grant/revoke authority, disabled participants and audit records.
+- Existing migration tests updated to expect migration 004; migrations remain idempotent and prior project data is preserved.
+
+### Scope / branch
+- Implemented on branch `c3.1-roles-permissions`, based on `c2.2-mock-adapter`.
+- `main` remains unchanged.
+- No live provider integration, browser automation, paid API, local LLM or real chat session used.
+
+### Next task
+- C3.2 - implement the HUMAN_REQUIRED decision queue and safe pause/visibility behavior.
