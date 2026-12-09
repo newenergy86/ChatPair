@@ -167,3 +167,39 @@ def test_migration_002_is_idempotent_and_records_all_tables(tmp_path):
 
     assert [row[0] for row in versions] == ["001", "002"]
     assert {"projects", "participants", "runs", "events"} <= tables
+
+
+def test_migration_002_upgrades_existing_project_database_without_data_loss(tmp_path):
+    from pathlib import Path
+
+    from chatpair.db.migrations import MIGRATIONS_DIR, apply_migrations
+
+    database_path = tmp_path / "existing.sqlite3"
+    with open_database(database_path) as connection:
+        connection.executescript((MIGRATIONS_DIR / "001_initial.sql").read_text(encoding="utf-8"))
+        connection.execute(
+            """CREATE TABLE schema_migrations (
+                version TEXT PRIMARY KEY,
+                applied_at TEXT NOT NULL
+            )"""
+        )
+        connection.execute(
+            "INSERT INTO schema_migrations(version, applied_at) VALUES ('001', '2026-01-01T00:00:00Z')"
+        )
+        connection.execute(
+            """INSERT INTO projects(id, name, description, created_at, updated_at)
+            VALUES ('existing-project', 'Existing project', '', '2026-01-01T00:00:00Z', '2026-01-01T00:00:00Z')"""
+        )
+        connection.commit()
+
+        apply_migrations(connection)
+
+        existing = connection.execute(
+            "SELECT name FROM projects WHERE id = 'existing-project'"
+        ).fetchone()
+        versions = connection.execute(
+            "SELECT version FROM schema_migrations ORDER BY version"
+        ).fetchall()
+
+    assert existing["name"] == "Existing project"
+    assert [row["version"] for row in versions] == ["001", "002"]
