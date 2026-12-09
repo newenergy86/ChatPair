@@ -20,3 +20,6 @@ where = ["src"]
 pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "-ra"
+
+[tool.setuptools.package-data]
+chatpair = ["db/migrations/*.sql"]
