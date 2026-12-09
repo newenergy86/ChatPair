@@ -22,7 +22,7 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 | ID | Priority | Task | Exit criteria |
 |---|---|---|---|
 | G1.3 | P0 | Continue bounded research for a supported/authorized integration for two ordinary Chat-mode chats | Documented/authorized send and receive path found, or blocker reaffirmed |
-| C1.1 | P1 | Create Core project skeleton, configuration, SQLite connection, migration baseline, logging and pytest setup | Project starts; create/load project tests pass |
+| C1.1 | P1 | Foundation implementation (branch `c1.1-foundation`) | Code and isolated tests complete; Windows 10 runtime check pending |
 | C1.2 | P1 | Define initial persistence models and repositories | Project, participant, run and event records persist and reload |
 | C2.1 | P1 | Implement message envelope, queue and Message Router | Deterministic A → B → A mock relay passes |
 | C2.2 | P1 | Implement MockAdapter contract and fault simulation | Success, delay, timeout, failure and ambiguous-delivery tests pass |
@@ -51,6 +51,6 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 
 ## Current next task
 
-**C1.1 — Foundation:** create the minimal Python project skeleton, configuration, SQLite connection, migration baseline, logging and test harness. Keep the first increment small and verify project creation/reload before adding messaging logic.
+**C1.2 — Persistence models:** extend the initial SQLite schema and repositories for participants, runs and events. Before that, run the C1.1 setup and smoke tests on the target Windows 10 machine.
 
 In parallel, G1.3 may continue as a separate, bounded research task. It must not block mock-based Core development and must not lead to unauthorized live browser automation.
