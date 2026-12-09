@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-09  
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1 Foundation implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1 and C1.2 implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective — owner-confirmed
 
@@ -24,7 +24,7 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Roadmap updated with C1–C7 implementation phases.
 - Core may be developed and tested against deterministic mock adapters.
 - No live provider adapter is approved or implemented.
-- Core code is implemented on branch `c1.1-foundation`, installed in a Windows virtual environment, and verified with focused tests.
+- Core code is implemented on branch `c1.2-persistence` (based on `c1.1-foundation`), installed in a Windows virtual environment, and verified with focused tests.
 
 ## C1.1 implementation status
 
@@ -37,9 +37,21 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Wheel build: passed; verified `001_initial.sql` is included in the wheel.
 - End-to-end HTTP endpoint and authorization behavior remain unverified.
 
+## C1.2 persistence status
+
+- Added migration `002_participants_runs_events.sql` without modifying the already-applied initial migration.
+- Added participant, run and event data models plus dedicated repositories and service operations.
+- Participant records persist project-scoped keys, display names, role keys, instructions, enabled state and mock adapter type.
+- Run records persist state and bounded execution settings; new runs start in `CREATED`.
+- Event records retain actor/target/outcome/reason/correlation metadata and JSON payloads.
+- Events are append-only at the SQLite layer; foreign keys prevent cross-project run/event associations.
+- Windows verification: **12 pytest tests passed**; `compileall` passed.
+- Verified migration 001 → 002 preserves existing project records and repeated migration application is idempotent.
+- No live adapters, provider integrations, or permission engine were added.
+
 ## Next action
 
-**C1.2 — Persistence models:** add participant, run and event persistence models/repositories, keeping the schema normalized and migrations backward-compatible.
+**C2.1 — Messaging foundation:** define the message envelope, queue and Message Router, then prove a deterministic A → B → A relay using MockAdapters.
 
 ## Verification record
 
