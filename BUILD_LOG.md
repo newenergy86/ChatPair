@@ -234,3 +234,27 @@
 
 ### Next task
 - C2.2 — formalize the MockAdapter contract and fault simulation (success, delay, timeout, failure, partial response and ambiguous delivery).
+
+
+## 2026-12-09 ? C2.2 MockAdapter contract and fault simulation
+
+### Implemented
+- Added a provider-neutral adapter protocol: typed AdapterResult, AdapterReply and DeliveryOutcome.
+- Added explicit AdapterDeliveryError (proven pre-submission failure), DeliveryUnknownError and AdapterTimeoutError.
+- MockAdapter now supports deterministic success, injected delay, timeout, definite failure, partial response and ambiguous delivery.
+- Router treats unexpected exceptions and invalid adapter results as DELIVERY_UNKNOWN; it does not blindly retry potentially submitted messages.
+- Router forwards only complete responses. A partial response does not become a queued ANSWER.
+
+### Verification
+- Windows 10 / Python 3.14.6: **28 pytest tests passed**.
+- Python compileall passed; git diff --check passed.
+- Verified success, deterministic delay without wall-clock sleep, timeout, definite failure, partial response suppression, ambiguous delivery, invalid adapter result and conservative handling of unexpected exceptions.
+- Existing C1.1, C1.2 and C2.1 tests continue to pass.
+
+### Scope / branch
+- Implemented on branch `c2.2-mock-adapter`, based on `c2.1-messaging`.
+- No live provider integration, browser automation, paid API, local LLM or real chat session used.
+- Wheel build was not verified: setuptools is not installed in the current virtual environment; no network install was attempted.
+
+### Next task
+- C3.1 ? implement Role Manager and Permission Manager with explicit ALLOW, DENY and HUMAN_REQUIRED outcomes.

@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-09  
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1, C1.2 and C2.1 implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1, C1.2, C2.1 and C2.2 implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective вЂ” owner-confirmed
 
@@ -59,6 +59,16 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Windows verification: 19 pytest tests passed; compileall passed.
 - No live provider adapter or browser integration was implemented.
 
+## C2.2 adapter contract status
+
+- Added a provider-neutral adapter protocol with typed delivery outcomes and result validation.
+- Added explicit distinction between confirmed delivery, definite pre-submission failure, and unknown submission outcome.
+- MockAdapter now supports deterministic success, injected delay, timeout, definite failure, partial response and ambiguous-delivery scenarios.
+- Router only forwards a response when the adapter marks it complete; partial response content is not treated as a completed ANSWER.
+- Unclassified adapter exceptions and invalid adapter results are conservatively recorded as DELIVERY_UNKNOWN to prevent unsafe blind retries.
+- Windows verification: **28 pytest tests passed**; compileall passed.
+- No live provider adapter, browser integration or external service was used.
+
 ## Next action
 
-**C2.2 — MockAdapter contract and fault simulation:** formalize adapter outcomes and test success, delay, timeout, failure and ambiguous delivery.
+**C3.1 ? Role Manager and Permission Manager:** implement role definitions and delegated-authority checks with ALLOW, DENY and HUMAN_REQUIRED outcomes.

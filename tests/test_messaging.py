@@ -1,9 +1,13 @@
 ﻿import sqlite3
 import pytest
 
-from chatpair.adapters.mock import MockAdapter, MockReply
+from chatpair.adapters.mock import MockAdapter, MockFault, MockReply
+from chatpair.adapters.protocol import (
+    AdapterDeliveryError, AdapterReply, AdapterResult, AdapterTimeoutError,
+    DeliveryOutcome, DeliveryUnknownError,
+)
 from chatpair.models.message import MessageType, QueueState
-from chatpair.router import DeliveryUnknownError, MessageRouter
+from chatpair.router import MessageRouter
 from chatpair.service import create_participant, create_project, create_run
 
 
@@ -13,21 +17,18 @@ def setup_pair(tmp_path):
     a = create_participant(db, project.id, "chat-a", "Engineer", "engineer")
     b = create_participant(db, project.id, "chat-b", "Customer", "customer")
     run = create_run(db, project.id)
-    return db, project, a, b, run, MessageRouter(db)
+    router = MessageRouter(db)
+    queued = router.enqueue(
+        project_id=project.id, run_id=run.id, conversation_id="conversation-a-b",
+        sender_id=a.id, recipient_id=b.id, message_type=MessageType.TASK,
+        content="Review the requirement.", correlation_id="workflow-001",
+        idempotency_key="task-001",
+    )
+    return db, project, a, b, run, router, queued
 
 
 def test_message_envelope_persists_and_routes_a_to_b_to_a(tmp_path):
-    db, project, a, b, run, router = setup_pair(tmp_path)
-    correlation = "workflow-001"
-
-    first = router.enqueue(
-        project_id=project.id, run_id=run.id, conversation_id="conversation-a-b",
-        sender_id=a.id, recipient_id=b.id, message_type=MessageType.TASK,
-        content="Review the requirement.", correlation_id=correlation,
-        idempotency_key="task-001", metadata={"stage": "analysis"},
-    )
-    assert first.queue_state == QueueState.QUEUED
-
+    db, project, a, b, run, router, first = setup_pair(tmp_path)
     adapter_b = MockAdapter(lambda message: MockReply(MessageType.ANSWER, "Requirement is clear."))
     adapter_a = MockAdapter()
     delivered_first = router.dispatch_next({b.id: adapter_b, a.id: adapter_a})
@@ -41,28 +42,27 @@ def test_message_envelope_persists_and_routes_a_to_b_to_a(tmp_path):
     assert adapter_a.received[0].message_type == MessageType.ANSWER
     assert adapter_a.received[0].sender_id == b.id
     assert adapter_a.received[0].recipient_id == a.id
-    assert adapter_a.received[0].correlation_id == correlation
+    assert adapter_a.received[0].correlation_id == "workflow-001"
     assert adapter_a.received[0].metadata["in_reply_to"] == first.envelope.message_id
-
     messages = router.list_for_run(project.id, run.id)
     assert len(messages) == 2
     assert [item.queue_state for item in messages] == [QueueState.DELIVERED, QueueState.DELIVERED]
 
 
 def test_idempotency_returns_existing_message_without_duplicate_queue_item(tmp_path):
-    db, project, a, b, run, router = setup_pair(tmp_path)
-    args = dict(project_id=project.id, run_id=run.id, conversation_id="c",
-                sender_id=a.id, recipient_id=b.id, message_type=MessageType.QUESTION,
-                content="What is the requirement?", correlation_id="corr",
-                idempotency_key="same-key")
-    first = router.enqueue(**args)
-    duplicate = router.enqueue(**args)
+    db, project, a, b, run, router, first = setup_pair(tmp_path)
+    duplicate = router.enqueue(
+        project_id=project.id, run_id=run.id, conversation_id="conversation-a-b",
+        sender_id=a.id, recipient_id=b.id, message_type=MessageType.TASK,
+        content="Review the requirement.", correlation_id="workflow-001",
+        idempotency_key="task-001",
+    )
     assert duplicate.envelope.message_id == first.envelope.message_id
     assert len(router.list_for_run(project.id, run.id)) == 1
 
 
 def test_router_rejects_participant_from_another_project(tmp_path):
-    db, project, a, b, run, router = setup_pair(tmp_path)
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
     other_project = create_project(db, "Other")
     outsider = create_participant(db, other_project.id, "outsider", "Outsider", "customer")
     with pytest.raises(ValueError, match="enabled participants"):
@@ -72,7 +72,7 @@ def test_router_rejects_participant_from_another_project(tmp_path):
 
 
 def test_router_rejects_run_from_another_project(tmp_path):
-    db, project, a, b, run, router = setup_pair(tmp_path)
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
     other_project = create_project(db, "Other")
     other_run = create_run(db, other_project.id)
     with pytest.raises(ValueError, match="run does not belong"):
@@ -81,19 +81,87 @@ def test_router_rejects_run_from_another_project(tmp_path):
             content="No", correlation_id="corr", idempotency_key="wrong-run")
 
 
-def test_delivery_unknown_is_not_automatically_retried(tmp_path):
-    db, project, a, b, run, router = setup_pair(tmp_path)
-    queued = router.enqueue(project_id=project.id, run_id=run.id, conversation_id="c",
+def test_fifo_order_and_empty_queue(tmp_path):
+    db, project, a, b, run, router, first = setup_pair(tmp_path)
+    second = router.enqueue(project_id=project.id, run_id=run.id, conversation_id="c",
         sender_id=a.id, recipient_id=b.id, message_type=MessageType.TASK,
-        content="Send once", correlation_id="corr", idempotency_key="unknown")
+        content="second", correlation_id="2", idempotency_key="fifo-2")
+    adapter = MockAdapter()
+    router.dispatch_next({b.id: adapter})
+    router.dispatch_next({b.id: adapter})
+    assert [m.content for m in adapter.received] == ["Review the requirement.", "second"]
+    assert router.dispatch_next({b.id: adapter}) is None
 
+
+def test_missing_adapter_is_a_definite_failure(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    result = router.dispatch_next({})
+    assert result.queue_state == QueueState.FAILED
+    assert "No adapter" in result.error
+
+
+def test_mock_adapter_success_returns_typed_receipt(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    adapter = MockAdapter(reply=MockReply(MessageType.ANSWER, "Accepted"))
+    result = adapter.send_message(queued.envelope)
+    assert isinstance(result, AdapterResult)
+    assert result.outcome == DeliveryOutcome.DELIVERED
+    assert result.reply.content == "Accepted"
+    assert result.response_complete is True
+
+
+def test_mock_adapter_delay_uses_injected_sleeper(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    delays = []
+    adapter = MockAdapter(fault=MockFault.DELAY, delay_seconds=1.75,
+                          sleeper=delays.append, reply=MockReply(MessageType.ANSWER, "Delayed"))
+    result = router.dispatch_next({b.id: adapter})
+    assert delays == [1.75]
+    assert result.queue_state == QueueState.DELIVERED
+    assert len(router.list_for_run(project.id, run.id)) == 2
+
+
+def test_mock_adapter_timeout_is_ambiguous_and_not_retried(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    adapter = MockAdapter(fault=MockFault.TIMEOUT)
+    result = router.dispatch_next({b.id: adapter})
+    assert result.queue_state == QueueState.DELIVERY_UNKNOWN
+    assert adapter.calls == 1
+    assert router.dispatch_next({b.id: adapter}) is None
+    assert adapter.calls == 1
+
+
+def test_mock_adapter_definite_failure_is_failed_and_not_retried(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    adapter = MockAdapter(fault=MockFault.FAILURE)
+    result = router.dispatch_next({b.id: adapter})
+    assert result.queue_state == QueueState.FAILED
+    assert adapter.calls == 1
+    assert adapter.received == []
+    assert router.dispatch_next({b.id: adapter}) is None
+    assert adapter.calls == 1
+
+
+def test_partial_response_is_not_forwarded_as_complete_answer(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    adapter = MockAdapter(
+        fault=MockFault.PARTIAL_RESPONSE,
+        reply=MockReply(MessageType.ANSWER, "This answer is incomplete"),
+    )
+    result = router.dispatch_next({b.id: adapter})
+    assert result.queue_state == QueueState.DELIVERED
+    assert len(router.list_for_run(project.id, run.id)) == 1
+    assert router.dispatch_next({a.id: MockAdapter()}) is None
+
+
+def test_ambiguous_delivery_is_not_retried(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
     class AmbiguousAdapter:
         def __init__(self):
             self.calls = 0
         def send_message(self, message):
             self.calls += 1
-            raise DeliveryUnknownError("submission outcome cannot be confirmed")
-
+            raise DeliveryUnknownError("cannot confirm submission")
     adapter = AmbiguousAdapter()
     result = router.dispatch_next({b.id: adapter})
     assert result.queue_state == QueueState.DELIVERY_UNKNOWN
@@ -102,23 +170,40 @@ def test_delivery_unknown_is_not_automatically_retried(tmp_path):
     assert adapter.calls == 1
 
 
-def test_fifo_order_and_empty_queue(tmp_path):
-    db, project, a, b, run, router = setup_pair(tmp_path)
-    first = router.enqueue(project_id=project.id, run_id=run.id, conversation_id="c",
-        sender_id=a.id, recipient_id=b.id, message_type=MessageType.TASK,
-        content="first", correlation_id="1", idempotency_key="fifo-1")
-    second = router.enqueue(project_id=project.id, run_id=run.id, conversation_id="c",
-        sender_id=a.id, recipient_id=b.id, message_type=MessageType.TASK,
-        content="second", correlation_id="2", idempotency_key="fifo-2")
-    adapter = MockAdapter()
-    router.dispatch_next({b.id: adapter})
-    router.dispatch_next({b.id: adapter})
-    assert [m.content for m in adapter.received] == ["first", "second"]
+def test_unclassified_exception_is_treated_as_ambiguous(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    class BrokenAdapter:
+        def __init__(self):
+            self.calls = 0
+        def send_message(self, message):
+            self.calls += 1
+            raise RuntimeError("connection reset after request")
+    adapter = BrokenAdapter()
+    result = router.dispatch_next({b.id: adapter})
+    assert result.queue_state == QueueState.DELIVERY_UNKNOWN
+    assert adapter.calls == 1
     assert router.dispatch_next({b.id: adapter}) is None
+    assert adapter.calls == 1
+
+
+def test_invalid_adapter_return_is_ambiguous_not_a_retry_signal(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    class InvalidAdapter:
+        def send_message(self, message):
+            return "OK"
+    result = router.dispatch_next({b.id: InvalidAdapter()})
+    assert result.queue_state == QueueState.DELIVERY_UNKNOWN
+
+
+def test_adapter_result_validation():
+    with pytest.raises(ValueError):
+        AdapterResult(outcome=DeliveryOutcome.DELIVERED, error="contradiction")
+    with pytest.raises(ValueError):
+        AdapterResult(outcome=DeliveryOutcome.FAILED)
 
 
 def test_message_schema_rejects_unknown_message_type(tmp_path):
-    db, project, a, b, run, router = setup_pair(tmp_path)
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
     with sqlite3.connect(db) as connection:
         with pytest.raises(sqlite3.IntegrityError):
             connection.execute("""INSERT INTO messages

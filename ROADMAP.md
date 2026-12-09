@@ -25,7 +25,7 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 | C1.1 | P1 | Foundation implementation (branch `c1.1-foundation`) вЂ” **COMPLETE** | Windows install, 3 tests, create/reload smoke test, API startup and wheel contents verified |
 | C1.2 | P1 | Persistence models and repositories вЂ” **COMPLETE** | Participants, runs and events persist/reload; migration upgrade, constraints and append-only event tests pass |
 | C2.1 | P1 | Implement message envelope, queue and Message Router | **COMPLETE** ? deterministic A ? B ? A mock relay, FIFO queue, idempotency and safe ambiguous-delivery handling verified |
-| C2.2 | P1 | Implement MockAdapter contract and fault simulation | Success, delay, timeout, failure and ambiguous-delivery tests pass |
+| C2.2 | P1 | Implement MockAdapter contract and fault simulation | **COMPLETE** ? typed delivery receipt; delay, timeout, definite failure, partial response and ambiguous-delivery behavior verified |
 | C3.1 | P1 | Implement Role Manager and Permission Manager | Role and delegated-authority tests pass |
 | C3.2 | P1 | Implement HUMAN_REQUIRED decision queue | Out-of-authority requests pause safely and become visible |
 | C4.1 | P1 | Implement State Manager and Turn Controller | Limits, timeout, cycle detection, stop and recovery tests pass |
@@ -51,6 +51,6 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 
 ## Current next task
 
-**C2.2 ? MockAdapter contract and fault simulation:** formalize adapter results and test success, delay, timeout, failure and ambiguous-delivery behavior.
+**C3.1 ? Role Manager and Permission Manager:** implement role definitions and delegated-authority checks with explicit ALLOW, DENY and HUMAN_REQUIRED outcomes.
 
-In parallel, G1.3 may continue as a separate, bounded research task. It must not block mock-based Core development and must not lead to unauthorized live browser automation.
+G1.3 may continue as a separate, bounded research task. It does not authorize live browser automation and must not block mock-based Core development.
