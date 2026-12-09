@@ -173,10 +173,10 @@
 - Python bytecode compilation: passed.
 - Create → close/reopen database → reload project smoke test: passed.
 - Migration idempotency test: passed.
-- Windows 10 runtime and FastAPI server startup were not verified because the owner's Desktop Commander device was offline.
-- Editable package installation could not be completed in the isolated environment because build dependency retrieval required unavailable network access; this is an environment limitation, not a test failure.
+- Windows verification on `DESKTOP-7DTJF0N` (Python 3.14.6): editable install succeeded; `pytest` reported **3 passed**; `compileall` passed; create/close/reopen/reload smoke test passed; Uvicorn startup and FastAPI lifespan initialization passed.
+- Built a wheel successfully and verified that `chatpair/db/migrations/001_initial.sql` is packaged.
 
 ### Scope notes
-- Code committed on branch `c1.1-foundation`; `main` was not modified.
-- C1.1 is implemented; final acceptance on the target Windows 10 machine remains pending.
+- Code and packaging fixes committed on branch `c1.1-foundation`; `main` was not modified.
+- C1.1 acceptance criteria are met on the connected Windows machine. End-to-end HTTP endpoint/auth checks remain a separate verification item.
 - No live provider integration, paid model API, local LLM, browser automation, or manual-copy workflow was introduced.
