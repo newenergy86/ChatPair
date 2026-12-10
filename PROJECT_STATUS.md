@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-10  
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1 through C7.5 verified against MockAdapter; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1 through C7.6 verified against MockAdapter; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective вЂ” owner-confirmed
 
@@ -24,7 +24,7 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Roadmap updated with C1вЂ“C7 implementation phases.
 - Core may be developed and tested against deterministic mock adapters.
 - No live provider adapter is approved or implemented.
-- Core implementation is maintained on incremental feature branches; the latest completed phase is `c7.2-adapter-lifecycle`. The `main` branch remains unchanged until an explicit integration decision.
+- Core implementation is maintained on incremental feature branches; the latest completed phase is `c7.6-response-polling-runtime`. The `main` branch remains unchanged until an explicit integration decision.
 
 ## C1.1 implementation status
 
@@ -321,3 +321,13 @@ C7.3 is implemented and verified on the Windows development environment. Lifecyc
 - Added a runtime integration test that dispatches through the persisted project registry, polls a due response twice without supplying a per-call mapping, confirms completion and one-time reply forwarding, and verifies the original send call count does not increase.
 - Implementation is on `c7.6-response-polling-runtime`; Windows verification is pending.
 - MockAdapter only. No live provider transport, browser automation, paid API or external service added. `main` remains unchanged.
+
+
+## C7.6 Response Polling Runtime Consistency — Windows verification
+
+- Fixed `MessageRouter.poll_due_responses()` to resolve the retained project-scoped `AdapterManager` once before processing due waits and reuse it for the bounded batch.
+- Preserved compatibility with explicit per-call adapter mappings.
+- Added a regression test covering polling through the retained project registry, PENDING-to-COMPLETE progression, exactly-once reply forwarding and no resubmission of the original message.
+- Windows 10 / Python 3.14.6 / pytest 8.4.2: focused runtime-wiring and response-wait suite **10 passed**; full regression suite **198 passed** in 15.24 seconds.
+- The supplied verification log confirms the test runs. `compileall`, `git diff --check`, branch name and working-tree status were not included in the supplied output and remain to be confirmed locally.
+- MockAdapter only. No live ChatGPT adapter, browser automation, paid model API, local LLM, credentials or real ChatGPT session used. The live integration authorization gate remains unchanged; `main` remains unchanged.
