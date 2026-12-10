@@ -1,0 +1,118 @@
+from datetime import datetime, timedelta, timezone
+
+import pytest
+
+from chatpair.adapters.mock import MockAdapter, MockFault, MockReply
+from chatpair.db.connection import open_database
+from chatpair.db.migrations import apply_migrations
+from chatpair.models.message import MessageType, QueueState
+from chatpair.repositories.messages import MessageRepository
+from chatpair.repositories.participants import ParticipantRepository
+from chatpair.repositories.projects import ProjectRepository
+from chatpair.repositories.runs import RunRepository
+from chatpair.services.response_waits import ResponseWaitManager
+from chatpair.services.state import StateManager
+from chatpair.services.turns import TurnController
+
+
+class Clock:
+    def __init__(self):
+        self.value = datetime(2026, 12, 10, 12, 0, tzinfo=timezone.utc)
+
+    def __call__(self):
+        return self.value.isoformat(timespec="microseconds").replace("+00:00", "Z")
+
+    def advance(self, seconds):
+        self.value += timedelta(seconds=seconds)
+
+
+def prepare_wait(tmp_path, *, timeout=10, pending_polls=1):
+    db = tmp_path / "response-waits.sqlite3"
+    clock = Clock()
+    connection = open_database(db)
+    apply_migrations(connection)
+    project = ProjectRepository(connection).create("Response waits")
+    a = ParticipantRepository(connection).create(project.id, "a", "A", "engineer")
+    b = ParticipantRepository(connection).create(project.id, "b", "B", "customer")
+    run = RunRepository(connection).create(project.id, max_handoffs=5,
+                                           response_timeout_seconds=timeout)
+    states = StateManager(connection, clock)
+    states.transition(run.id, "INITIALIZING", reason="Test setup")
+    states.transition(run.id, "RUNNING", reason="Test setup")
+    queued = MessageRepository(connection).enqueue(
+        project_id=project.id, run_id=run.id, conversation_id="conversation",
+        sender_id=a.id, recipient_id=b.id, message_type=MessageType.TASK,
+        content="Do the task", correlation_id="response-wait-test",
+        idempotency_key="response-wait-key",
+    )
+    turns = TurnController(connection, clock)
+    turns.begin_handoff(run.id, message_id=queued.envelope.message_id,
+                        sender_id=a.id, recipient_id=b.id,
+                        correlation_id=queued.envelope.correlation_id)
+    adapter = MockAdapter(fault=MockFault.PENDING_RESPONSE, pending_polls=pending_polls,
+                          reply=MockReply(MessageType.ANSWER, "Completed answer"))
+    adapter.send_message(queued.envelope, queued.idempotency_key)
+    turns.finish_handoff(run.id, queued.envelope.message_id,
+                         queue_state=QueueState.DELIVERED, response_complete=False)
+    connection.close()
+    manager = ResponseWaitManager(db, clock)
+    wait = manager.start(queued.envelope.message_id, queued.idempotency_key,
+                         poll_interval_seconds=1)
+    return db, project, a, b, run, queued, clock, states, adapter, manager, wait
+
+
+def test_response_wait_polls_only_when_due_and_forwards_reply_once(tmp_path):
+    db, project, a, b, run, queued, clock, states, adapter, manager, wait = prepare_wait(tmp_path)
+    assert wait["state"] == "WAITING"
+    assert manager.poll_once(queued.envelope.message_id, adapter)["poll_count"] == 1
+    # The next poll is not due yet; no extra adapter snapshot is requested.
+    assert manager.poll_once(queued.envelope.message_id, adapter)["poll_count"] == 1
+    clock.advance(1)
+    completed = manager.poll_once(queued.envelope.message_id, adapter)
+    assert completed["state"] == "COMPLETE"
+    assert completed["poll_count"] == 2
+    assert completed["reply_content"] == "Completed answer"
+    assert states.get(run.id)["response_started_at"] is None
+    with open_database(db) as connection:
+        replies = connection.execute(
+            "SELECT COUNT(*) FROM messages WHERE run_id=? AND idempotency_key=?",
+            (run.id, f"reply:{queued.envelope.message_id}"),
+        ).fetchone()[0]
+    assert replies == 1
+    assert manager.poll_once(queued.envelope.message_id, adapter)["state"] == "COMPLETE"
+    assert adapter.calls == 1
+
+
+def test_response_wait_timeout_pauses_run_without_resubmitting(tmp_path):
+    db, project, a, b, run, queued, clock, states, adapter, manager, wait = prepare_wait(
+        tmp_path, timeout=2, pending_polls=100
+    )
+    clock.advance(2)
+    result = manager.poll_once(queued.envelope.message_id, adapter)
+    assert result["state"] == "TIMED_OUT"
+    assert states.get(run.id)["status"] == "PAUSED"
+    assert states.get(run.id)["response_started_at"] is None
+    assert adapter.calls == 1
+
+
+def test_response_wait_can_be_cancelled_and_requires_owner_resume(tmp_path):
+    db, project, a, b, run, queued, clock, states, adapter, manager, wait = prepare_wait(tmp_path)
+    cancelled = manager.cancel(queued.envelope.message_id, reason="Owner cancelled observation")
+    assert cancelled["state"] == "CANCELLED"
+    assert states.get(run.id)["status"] == "PAUSED"
+    assert states.get(run.id)["response_started_at"] is None
+    assert manager.poll_once(queued.envelope.message_id, adapter)["state"] == "CANCELLED"
+    assert adapter.calls == 1
+
+
+def test_response_wait_survives_restart_and_resumes_only_after_owner_resume(tmp_path):
+    db, project, a, b, run, queued, clock, states, adapter, manager, wait = prepare_wait(tmp_path)
+    recovered = states.recover()
+    assert recovered["paused_runs"] == [run.id]
+    assert manager.get(queued.envelope.message_id)["state"] == "WAITING"
+    assert manager.poll_once(queued.envelope.message_id, adapter)["poll_count"] == 0
+    assert adapter.calls == 1
+
+    states.resume(run.id, reason="Owner resumes after restart")
+    assert manager.poll_once(queued.envelope.message_id, adapter)["poll_count"] == 1
+    assert adapter.calls == 1
