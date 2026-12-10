@@ -507,3 +507,10 @@
 - UI and test changes committed to `ui.5-participant-editor`.
 - GitHub Actions reported no workflow run for the latest push; automated test execution is therefore not independently confirmed here.
 - Owner browser verification remains pending. Do not mark UI.5 complete until the updated branch is pulled and both states are visually checked in the browser.
+
+
+### UI.5 browser verification — 2026-12-10
+- Owner updated the local Windows checkout to commit `b20c28c` and restarted/refreshed the application.
+- Browser screenshot confirms the enabled participant displays `Активен` and the disabled participant displays `Отключён`; the disabled card is visually muted.
+- The earlier edit/save/reload check confirmed the enabled checkbox state persists. UI.5 acceptance is complete.
+- The new static regression assertion is committed, but its execution was not independently confirmed in CI; do not report that test as passing.
