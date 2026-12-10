@@ -164,7 +164,7 @@ class MessageRouter:
         queued = self.get(message_id)
         if queued is None:
             raise ValueError("message not found")
-        adapter_manager = AdapterManager(adapters)
+        adapter_manager = self._manager(adapters)
         adapter = adapter_manager.get(queued.envelope.recipient_id)
         if adapter is None or not isinstance(adapter, ResponseObserver):
             raise ValueError("recipient adapter does not support response observation")
