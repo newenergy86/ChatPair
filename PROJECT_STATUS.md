@@ -191,16 +191,16 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Dialogue now exposes run pause/resume/finish/stop controls and visible handoff/time limits. Finish and stop require user confirmation. HUMAN_REQUIRED cannot be bypassed by resume.
 - Participant role labels are localized using Unicode escapes to avoid source-encoding corruption.
 
-## UI.5 Participant Editor (in progress)
+## UI.5 Participant Editor (complete)
 - Added authenticated participant update API and repository support.
 - Added per-participant Configure action and edit form for name, role, instructions and enabled state.
 - Participant IDs remain unchanged; updates are scoped to the owning project.
 - Automated verification: 147 pytest tests passed; Python compileall, JavaScript syntax check and git diff check passed.
-- Browser verification and commit/push remain pending.
+- Windows browser verification completed: participant enabled state persists after save/reload and cards visibly show `Активен` / `Отключён` with distinct styling.
 
 
 ## UI.5 participant enabled-state visibility correction
 
 - Fixed participant cards so the persisted `enabled` flag is visible as `Активен` / `Отключён` with distinct styling; disabled cards are visually muted.
 - Added a UI regression assertion for both states and accessible status labels.
-- Committed on `ui.5-participant-editor`; browser verification by the owner is still pending.
+- Committed on `ui.5-participant-editor`; owner confirmed the status indicators are visible in the updated local browser UI.
