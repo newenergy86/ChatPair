@@ -227,5 +227,16 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - No live provider transport or real ChatGPT session was used. The live integration authorization gate remains unchanged.
 - `main` remains unchanged; work stays on `c7.2-adapter-lifecycle`.
 
+## C7.3 Core Adapter Manager — implementation in progress
+
+- Added `AdapterManager` as a Core-level registry facade over participant adapter mappings.
+- Lifecycle-aware adapters receive typed health checks; disconnected adapters are reconnected and verified before message submission or response observation.
+- Explicit manager operations support connect, disconnect, single-adapter health checks and aggregate health snapshots.
+- Connection/health failures raise `AdapterConnectionError`, classified as a definite pre-submission failure. Router records FAILED and pauses the run without calling `send_message()`.
+- Send-only adapters remain compatible; the manager reports lifecycle support as false and does not invent a health state or invoke lifecycle methods.
+- Integrated manager preparation into dispatch and response observation. No background scheduler, durable adapter registry, provider transport or live integration was added.
+- Added focused tests for lifecycle health snapshots, reconnect, failed connection, invalid health data and send-only compatibility.
+- Windows runtime verification is pending.
+
 ### Next action
-**C7.3 — Adapter Manager orchestration:** define the smallest next increment for managing adapter lifecycle and health at Core level, preserving send-only adapter compatibility and the live integration gate.
+**C7.3 verification:** run focused adapter-manager/messaging/response-wait tests, full Windows suite, `compileall` and `git diff --check`.
