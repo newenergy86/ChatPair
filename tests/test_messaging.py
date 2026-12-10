@@ -358,3 +358,57 @@ def test_paused_run_does_not_block_queue_for_another_running_run(tmp_path):
     assert result.envelope.message_id == second_message.envelope.message_id
     assert result.queue_state == QueueState.DELIVERED
     assert router.get(queued.envelope.message_id).queue_state == QueueState.QUEUED
+
+
+def test_mock_adapter_implements_lifecycle_contract():
+    from chatpair.adapters.protocol import (
+        AdapterConnectionState, AdapterHealth, AdapterLifecycle,
+    )
+
+    adapter = MockAdapter()
+    assert isinstance(adapter, AdapterLifecycle)
+    assert adapter.connection_state == AdapterConnectionState.CONNECTED
+    assert adapter.health_check() == AdapterHealth(AdapterConnectionState.CONNECTED)
+    assert adapter.health_check().is_healthy is True
+
+
+def test_mock_adapter_disconnect_and_reconnect_are_idempotent():
+    from chatpair.adapters.protocol import AdapterConnectionState
+
+    adapter = MockAdapter()
+    adapter.disconnect()
+    adapter.disconnect()
+    assert adapter.connection_state == AdapterConnectionState.DISCONNECTED
+    assert adapter.health_check().is_healthy is False
+
+    adapter.connect()
+    adapter.connect()
+    assert adapter.connection_state == AdapterConnectionState.CONNECTED
+    assert adapter.health_check().is_healthy is True
+
+
+def test_mock_adapter_rejects_send_while_disconnected_without_submission(tmp_path):
+    from chatpair.adapters.protocol import AdapterDeliveryError
+
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    adapter = MockAdapter()
+    adapter.disconnect()
+
+    with pytest.raises(AdapterDeliveryError, match="disconnected"):
+        adapter.send_message(queued.envelope, queued.idempotency_key)
+
+    assert adapter.calls == 0
+    assert adapter.received == []
+
+
+def test_mock_adapter_can_send_after_reconnect(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    adapter = MockAdapter(reply=MockReply(MessageType.ANSWER, "Reconnected"))
+    adapter.disconnect()
+    adapter.connect()
+
+    result = adapter.send_message(queued.envelope, queued.idempotency_key)
+
+    assert result.outcome == DeliveryOutcome.DELIVERED
+    assert result.reply.content == "Reconnected"
+    assert adapter.calls == 1
