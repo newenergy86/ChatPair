@@ -246,3 +246,24 @@ C7.3 is implemented and verified on the Windows development environment. Lifecyc
 
 ### Next action
 **G1.3 — bounded research for a supported/authorized integration path** for two ordinary Chat-mode chats. Keep the live integration gate closed unless explicit authorization and a supported send/receive mechanism are established.
+
+
+## G1.3 — Supported/authorized integration research — blocker reaffirmed
+
+### Research findings (2026-12-10)
+- Reviewed the current EEA Terms of Use applicable to consumer ChatGPT use. They expressly prohibit automatically or programmatically extracting data or Output. This blocks DOM-based relay extensions and equivalent automated response extraction absent explicit authorization.
+- Reviewed current custom MCP server availability. OpenAI documents custom MCP connections with write/modify tools for ChatGPT Business and Enterprise/Edu workspaces. This does not provide an eligible path for the current personal ChatGPT endpoint baseline, and the Work/Business route remains rejected by D-012.
+- Reviewed event-triggered Scheduled Tasks. Current documented triggers are supported Gmail, Slack and GitHub events, and the tasks run in Work. They do not expose a general event bus between two ordinary ChatGPT conversations; Go accounts are not eligible to create event-triggered tasks.
+- Shared conversation links are sharing/viewing mechanisms, not a documented programmatic send/receive interface for a live conversation.
+- OpenAI API and API-hosted agent workflows are separate developer services, not a supported bridge into existing ordinary ChatGPT conversation sessions; adopting them would also violate the no-paid-model-provider-API constraint.
+- The previously reviewed Two Chat Relay extension remains technically close but relies on DOM extraction and page-composer automation. No installation or live test was performed; technical feasibility is not authorization.
+
+### Conclusion
+- **No currently documented and authorized mechanism was identified** that can both send messages to and retrieve completed responses from two existing ordinary ChatGPT conversations while preserving the project's no-manual-copy and no-paid-model-API requirements.
+- G1.3 is closed with the blocker reaffirmed, not with a working live integration.
+- Do not install or run DOM-based relay extensions, inspect hidden endpoints, harvest credentials/session data, or automate ChatGPT UI extraction without explicit written authorization and a supported technical contract.
+- The live integration gate remains closed. MockAdapter remains the only verified transport. C7.3 verification is unaffected.
+
+### Next owner decision
+- If desired, request written clarification/authorization from OpenAI Support for a narrowly scoped relay between two user-owned ordinary ChatGPT conversations, explicitly asking for a supported send method and a supported completed-response retrieval method. No request has been sent.
+- Until a positive answer or a newly documented first-party capability appears, continue only mock-based Core work or pause integration work.
