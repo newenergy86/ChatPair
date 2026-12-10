@@ -128,7 +128,8 @@ class AdapterManager:
     def health_snapshot(self) -> dict[str, AdapterStatus]:
         """Return health for every registration without inventing legacy health."""
         result: dict[str, AdapterStatus] = {}
-        for participant_id, adapter in self._adapters.items():
+        for participant_id, registration in self._registry.registrations().items():
+            adapter = registration.adapter
             lifecycle = isinstance(adapter, AdapterLifecycle)
             health = self.health_check(participant_id) if lifecycle else None
             result[participant_id] = AdapterStatus(
