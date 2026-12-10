@@ -598,3 +598,23 @@
 
 ### Next task
 - Run focused adapter-manager/messaging/response-wait tests, full Windows suite, `compileall` and `git diff --check`.
+
+
+## 2026-12-10 — C7.3 Core Adapter Manager Windows verification
+
+### Verification
+- Environment: Windows 10, Python 3.13.0, pytest 8.4.2.
+- Focused adapter-manager/messaging/response-wait suite: **48 passed** in 3.57 seconds.
+- Full regression suite: **158 passed** in 7.43 seconds.
+- `python -m compileall -q src tests`: passed with no output.
+- `git diff --check`: passed with no output.
+- Pytest used a project-local temporary directory, `--basetemp` and `-p no:cacheprovider`.
+
+### Conclusion
+- C7.3 Core Adapter Manager is implemented and verified on the Windows development environment.
+- Lifecycle-aware adapters are health-checked and reconnected before send/response observation; definite connection failures do not submit messages; send-only adapters remain compatible.
+- No live provider transport, browser automation, paid API, local LLM, credentials or real ChatGPT session was used. The live integration authorization gate remains unchanged.
+- `main` remains unchanged; work stays on `c7.3-adapter-manager`.
+
+### Next task
+- G1.3 — bounded research for a supported and explicitly authorized send/receive path for two ordinary Chat-mode chats. Do not implement live integration without both authorization and a supported technical mechanism.
