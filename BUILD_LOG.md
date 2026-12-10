@@ -512,3 +512,23 @@
 
 ### Next task
 - Run focused messaging tests and the full Windows suite for C7.2.2. If green, design the smallest Core polling/wait integration as a separately bounded increment.
+
+
+## 2026-12-10 — C7.2.2 Response Observation Windows verification
+
+### Verification
+- Updated branch `c7.2-adapter-lifecycle` from origin with a fast-forward to commit `8339766`.
+- Focused Windows messaging suite: **36 pytest tests passed** in 2.63 seconds.
+- Full Windows suite: **146 pytest tests passed** in 6.75 seconds.
+- `python -m compileall src tests`: passed.
+- `git diff --check`: passed with no output.
+- Environment: Windows 10, Python 3.13.0, pytest 8.4.2. Tests used a project-local temporary directory, `--basetemp` and `-p no:cacheprovider`.
+
+### Conclusion
+- C7.2.2 response-observation contract and MockAdapter behavior are implemented and verified.
+- Pending observation does not resubmit the original message; partial responses remain pending and are not forwarded as complete replies.
+- MessageRouter polling orchestration, cancellation and persisted/restart-safe wait recovery remain deferred to C7.2.3.
+- Live integration authorization gate is unchanged; no live provider, browser automation, paid API, local LLM or real chat session was used.
+
+### Next task
+- C7.2.3 — implement the bounded Core response-wait orchestration and persistence/recovery boundary.
