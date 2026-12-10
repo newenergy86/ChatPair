@@ -78,7 +78,8 @@ class MessageRouter:
             ).fetchone()
             if run is None or run["status"] != "RUNNING":
                 return None
-            adapter = adapters.get(envelope.recipient_id)
+            adapter_manager = AdapterManager(adapters)
+            adapter = adapter_manager.get(envelope.recipient_id)
             if adapter is None:
                 repo.set_state(envelope.message_id, QueueState.FAILED, "No adapter registered for recipient")
                 StateManager(connection).pause(
