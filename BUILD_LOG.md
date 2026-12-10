@@ -782,3 +782,31 @@
 
 ### Next task
 - Review and define the next bounded Core increment. Do not treat mock success as proof of live provider compatibility or permission.
+
+
+## 2026-12-10 — C7.8 Startup Recovery Wiring — Windows verification
+
+### Implemented
+- Connected StateManager.recover() to the FastAPI lifespan startup sequence after database migrations and before ResponsePollingScheduler.start().
+- Startup recovery moves in-flight SENDING messages to DELIVERY_UNKNOWN and pauses runs left in INITIALIZING or RUNNING. No uncertain message is automatically resubmitted.
+- HUMAN_REQUIRED runs remain gated. WAITING response records are retained but are not due for polling while their run is PAUSED; explicit owner resume is required.
+- Startup logs the number of paused runs and unknown-delivery messages returned by recovery.
+- Added a test asserting the exact startup order: migrations → recovery → scheduler start.
+- Added an INITIALIZING recovery test proving a repeated recovery call creates no additional state transition/event. Existing tests cover SENDING → DELIVERY_UNKNOWN, RUNNING → PAUSED, HUMAN_REQUIRED preservation, and response polling only after owner resume.
+
+### Windows verification
+- Environment: Windows 10 / Python 3.14.6 / pytest 8.4.2.
+- Focused command covering state, response waits, API lifespan and scheduler: **42 passed** in 5.63 seconds.
+- Full regression suite: **208 passed** in 14.90 seconds.
+- `python -m compileall -q src tests`: passed.
+- `git diff --check`: passed.
+- `git status --short` reported only the pre-existing local untracked `pytest_errors.txt`; it was not added to the repository.
+- Local HEAD: `96b329e` (`test: assert startup migration recovery order`).
+
+### Conclusion
+- **C7.8 COMPLETE — Windows verified.** Startup recovery now runs before background response polling, preserving fail-closed restart semantics and avoiding replay of uncertain deliveries.
+- Verification uses MockAdapter only. No live ChatGPT adapter, browser automation, paid model API, local LLM, credentials or real ChatGPT session was used. The live integration authorization gate remains unchanged.
+- All C7.8 changes and documentation are on `c7.8-startup-recovery-wiring`; `main` remains unchanged.
+
+### Next task
+- Review and define the next bounded Core increment (candidate C7.9: atomic response-wait completion and reply enqueue). Keep this separate from C7.8 and do not treat mock success as proof of live provider compatibility or permission.
