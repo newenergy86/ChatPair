@@ -298,3 +298,14 @@ C7.3 is implemented and verified on the Windows development environment. Lifecyc
 - Windows verification: **194 tests passed**, `compileall` passed, `git diff --check` passed. One non-failing `.pytest_cache` permission warning was reported.
 - Completed on `c7.4-transport-foundation`; `main` remains unchanged.
 - Proposed next increment: C7.5 Runtime Adapter Wiring — connect factory-built registry instances to MessageRouter and application lifecycle. This does not change the live integration blocker or add a live provider.
+
+
+## C7.5 Runtime Adapter Wiring — in progress
+
+- Created branch `c7.5-runtime-adapter-wiring` from the verified C7.4 baseline; `main` remains unchanged.
+- `AdapterManager` now accepts and retains a shared `AdapterRegistry`, while preserving the legacy mapping constructor.
+- `MessageRouter` can retain a project registry and use it for dispatch and response polling without per-call adapter mappings; legacy mapping calls remain supported.
+- Local API caches one router/registry per project and rebuilds it lazily from persisted participant configuration after process restart. Participant creation invalidates the affected project cache.
+- Factory-built MockAdapters preserve the deterministic mock reply used by the local UI. No live provider transport or ChatGPT UI automation was added.
+- Added runtime-wiring tests for shared-registry dispatch, fail-closed missing registry, and reconstruction from persisted config.
+- **Status:** implementation in progress; Windows pytest, compileall and diff verification are pending.
