@@ -678,3 +678,19 @@
 - The owner reported **179 passed** on Windows for the persisted-configuration increment immediately before this factory work.
 - The factory/service increment has not yet been run on the Windows checkout. Final C7.4 acceptance remains pending that regression run.
 - `main` remains unchanged; all work remains on `c7.4-transport-foundation`.
+
+
+## 2026-12-10 — C7.5 Runtime Adapter Wiring (in progress)
+
+### Work performed
+- Created feature branch `c7.5-runtime-adapter-wiring` from `c7.4-transport-foundation`; `main` was not modified.
+- Extended AdapterManager to share a supplied AdapterRegistry rather than copying its adapter instances.
+- Extended MessageRouter to retain a project-scoped adapter manager and use it across dispatch and response observation; per-call mappings remain supported for compatibility.
+- Updated the local API to lazily build and cache one project router from persisted participant adapter configuration. Participant creation invalidates that project's cached runtime.
+- Updated the mock factory builder to preserve the UI's deterministic mock-answer behavior.
+- Added focused runtime wiring tests, including reconstruction of fresh adapter instances from persisted configuration.
+
+### Verification / not performed
+- No local checkout is available to this session; no pytest, compileall or Windows runtime verification has been claimed.
+- No live ChatGPT adapter, paid model API, browser automation, or external provider integration was added.
+- C7.5 remains in progress pending owner-side Windows verification.
