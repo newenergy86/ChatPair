@@ -663,3 +663,18 @@
 ### Current status
 - C7.4 is IN PROGRESS — baseline inspection complete; implementation scope identified.
 - No runtime tests have been run for this phase yet.
+
+
+## 2026-12-10 — C7.4 adapter factory and project preflight
+
+### Implemented
+- Added `AdapterFactory` with explicit adapter-type builder registration. Only `mock` is registered by default; persisted participant configuration is validated and mapped through a strict mock-option allowlist.
+- Added participant-scoped registry construction from enabled project participants. Duplicate identities, unknown adapter types, unsupported config fields, invalid values and unmet declared capabilities fail closed.
+- Added `prepare_project_adapters` application service to load persisted participants and build/preflight the runtime registry before dispatch.
+- Added factory and service tests for configuration construction, participant isolation, invalid settings, disabled/unknown adapter types and preflight input validation.
+- Updated C7.4 progress and roadmap records. No live provider transport or authorization scope changed.
+
+### Verification status
+- The owner reported **179 passed** on Windows for the persisted-configuration increment immediately before this factory work.
+- The factory/service increment has not yet been run on the Windows checkout. Final C7.4 acceptance remains pending that regression run.
+- `main` remains unchanged; all work remains on `c7.4-transport-foundation`.
