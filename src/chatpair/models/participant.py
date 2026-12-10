@@ -1,6 +1,7 @@
 """Participant persistence model."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from typing import Any
 
 
 @dataclass(frozen=True, slots=True)
@@ -15,3 +16,4 @@ class Participant:
     enabled: bool
     created_at: str
     updated_at: str
+    adapter_config: dict[str, Any] = field(default_factory=dict)
