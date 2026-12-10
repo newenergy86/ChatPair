@@ -56,4 +56,4 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 
 ## Current next task
 
-**C7.5 — Runtime Adapter Wiring** (proposed next Core increment): connect the factory-built project registry to MessageRouter and the local application lifecycle, so dispatch and response polling use the same participant-scoped adapter instances without passing transient mappings into every operation. Keep mock-only adapter availability and the G1.3 live-integration gate unchanged.
+**C7.5 — Runtime Adapter Wiring** — **IN PROGRESS**: retain one project-scoped runtime registry in the local app; share it across dispatch and response observation; rebuild runtime instances from persisted configuration after process restart. MockAdapter only; Windows verification pending.
