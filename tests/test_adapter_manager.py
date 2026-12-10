@@ -139,3 +139,33 @@ def test_send_only_adapter_remains_compatible_with_router(tmp_path):
 
     assert result.queue_state == QueueState.DELIVERED
     assert adapter.calls == 1
+
+
+def test_adapter_manager_exposes_and_validates_capabilities():
+    from chatpair.adapters.registry import AdapterCapabilityError, AdapterRequirements
+
+    class SendOnlyAdapter:
+        def send_message(self, message, idempotency_key):
+            return AdapterResult(outcome=DeliveryOutcome.DELIVERED)
+
+    manager = AdapterManager({
+        "mock": MockAdapter(),
+        "send-only": SendOnlyAdapter(),
+    })
+
+    assert manager.capabilities("mock").response_observation is True
+    assert manager.capabilities("send-only").send is True
+    assert manager.capabilities("send-only").lifecycle is False
+
+    manager.validate_requirements(
+        "mock",
+        AdapterRequirements(send=True, lifecycle=True, response_observation=True),
+    )
+    try:
+        manager.validate_requirements(
+            "send-only", AdapterRequirements(response_observation=True)
+        )
+    except AdapterCapabilityError:
+        pass
+    else:
+        raise AssertionError("missing required capability must fail closed")
