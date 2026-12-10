@@ -57,4 +57,4 @@ No provider credentials or browser session data are stored. No live chat adapter
 
 ## Adapter boundary
 
-The implemented mock transport contract and its limitations are documented in [`ADAPTER_CONTRACT.md`](ADAPTER_CONTRACT.md). Only deterministic MockAdapter is available; lifecycle/status observation and live provider integration remain deferred behind the authorization gate.
+The implemented mock transport contract and its limitations are documented in [`ADAPTER_CONTRACT.md`](ADAPTER_CONTRACT.md). Only deterministic MockAdapter is available. Typed send, optional lifecycle and response-observation contracts, AdapterManager orchestration and the C7.4 capability registry are Core/mock infrastructure; live provider integration remains blocked by the authorization gate.
