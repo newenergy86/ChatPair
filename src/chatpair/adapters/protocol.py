@@ -1,9 +1,10 @@
-"""Provider-neutral adapter contract for message submission."""
+"""Provider-neutral adapter contracts for message transport and lifecycle."""
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 from chatpair.models.message import MessageType
+
 if TYPE_CHECKING:
     from chatpair.models.message import MessageEnvelope
 
@@ -12,6 +13,21 @@ class DeliveryOutcome(StrEnum):
     DELIVERED = "DELIVERED"
     FAILED = "FAILED"
     DELIVERY_UNKNOWN = "DELIVERY_UNKNOWN"
+
+
+class AdapterConnectionState(StrEnum):
+    CONNECTED = "CONNECTED"
+    DISCONNECTED = "DISCONNECTED"
+
+
+@dataclass(frozen=True, slots=True)
+class AdapterHealth:
+    state: AdapterConnectionState
+    detail: str | None = None
+
+    @property
+    def is_healthy(self) -> bool:
+        return self.state == AdapterConnectionState.CONNECTED
 
 
 @dataclass(frozen=True, slots=True)
@@ -58,13 +74,23 @@ class AdapterTimeoutError(DeliveryUnknownError):
     """The adapter timed out after submission may have started."""
 
 
+class AdapterConnectionError(Exception):
+    """The adapter could not establish or maintain its transport connection."""
+
 
 @runtime_checkable
 class MessageAdapter(Protocol):
-    """Minimal v1 transport contract consumed by MessageRouter.
-
-    The idempotency key must be passed unchanged to the transport. Implementations
-    must not submit the same logical message twice for the same key.
-    """
+    """Minimal message-submission contract consumed by MessageRouter."""
 
     def send_message(self, message: "MessageEnvelope", idempotency_key: str) -> AdapterResult: ...
+
+
+@runtime_checkable
+class AdapterLifecycle(Protocol):
+    """Optional lifecycle contract, separate from message dispatch."""
+
+    def connect(self) -> None: ...
+
+    def disconnect(self) -> None: ...
+
+    def health_check(self) -> AdapterHealth: ...
