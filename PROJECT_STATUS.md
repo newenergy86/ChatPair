@@ -203,7 +203,7 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 ## C7.2.3 Core Response-Wait Orchestration — implementation prepared
 
 - Added migration 009 with persistent `response_waits` records keyed by the original message ID and idempotency key. Records retain WAITING/terminal state, polling cadence/count, next-poll time, response deadline, completion/error and optional reply.
-- Added `ResponseWaitManager`: idempotent wait creation, due-wait listing, one-shot non-blocking polling, deadline handling, cancellation, durable completion and safe run pause on FAILED/UNKNOWN/TIMED_OUT/CANCELLED.
+- Added `ResponseWaitManager`: idempotent wait lookup/creation, due-wait listing, one-shot non-blocking polling, deadline handling, cancellation, durable completion and safe run pause on FAILED/UNKNOWN/TIMED_OUT/CANCELLED. Delivery receipt and initial wait record are committed atomically by TurnController.
 - Integrated MessageRouter: asynchronously delivered messages create a wait only when the adapter implements the optional `ResponseObserver`; router exposes one-shot polling and a bounded scheduler tick.
 - COMPLETE replies are queued once using `reply:<message_id>`; polling never resubmits the original message.
 - Restart recovery preserves WAITING records and pauses the run through the existing StateManager recovery path. Polling does not proceed while the run is paused; explicit owner resume is required.
