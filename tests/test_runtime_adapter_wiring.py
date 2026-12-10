@@ -47,6 +47,11 @@ def test_router_uses_one_project_registry_for_dispatch_without_per_call_mapping(
 def test_router_requires_runtime_registry_when_no_legacy_mapping_is_supplied(tmp_path):
     database, project, sender, recipient, run = _running_project(tmp_path)
     router = MessageRouter(database)
+    router.enqueue(
+        project_id=project.id, run_id=run.id, conversation_id="runtime",
+        sender_id=sender.id, recipient_id=recipient.id, message_type=MessageType.TASK,
+        content="Check this", correlation_id="runtime", idempotency_key="runtime-2",
+    )
 
     try:
         router.dispatch_next(project_id=project.id, run_id=run.id)
