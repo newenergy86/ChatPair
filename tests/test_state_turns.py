@@ -156,3 +156,26 @@ def test_handoff_reservation_atomically_marks_message_sending_for_recovery(tmp_p
     recovered = states.recover()
     assert recovered["unknown_messages"] == [queued.envelope.message_id]
     assert MessageRepository(connection).get(queued.envelope.message_id).queue_state == QueueState.DELIVERY_UNKNOWN
+
+
+def test_recovery_pauses_initializing_run_without_duplicate_events(tmp_path):
+    connection = open_database(tmp_path / "initializing-recovery.sqlite3")
+    apply_migrations(connection)
+    project = ProjectRepository(connection).create("Initializing recovery")
+    run = RunRepository(connection).create(project.id)
+    states = StateManager(connection)
+    states.transition(run.id, "INITIALIZING", reason="Initialize")
+    before = connection.execute(
+        "SELECT COUNT(*) FROM events WHERE run_id=?", (run.id,)
+    ).fetchone()[0]
+
+    result = states.recover()
+
+    assert result == {"paused_runs": [run.id], "unknown_messages": []}
+    assert states.get(run.id)["status"] == "PAUSED"
+    assert states.recover() == {"paused_runs": [], "unknown_messages": []}
+    after = connection.execute(
+        "SELECT COUNT(*) FROM events WHERE run_id=?", (run.id,)
+    ).fetchone()[0]
+    assert after == before + 1
+    connection.close()
