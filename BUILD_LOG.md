@@ -538,7 +538,7 @@
 
 ### Implemented
 - Added migration `009_response_waits.sql` for durable wait records with message/run/project identity, original idempotency key, WAITING/terminal state, polling interval/count, next poll timestamp, deadline, completion/error and optional reply.
-- Added `ResponseWaitManager` for idempotent wait creation, due-wait listing, one-shot polling, timeout, cancellation, terminal-state persistence and run pause/audit events.
+- Added `ResponseWaitManager` for idempotent wait lookup/creation, due-wait listing, one-shot polling, timeout, cancellation, terminal-state persistence and run pause/audit events. TurnController creates the initial wait record in the same transaction as the DELIVERED receipt, closing the crash gap between delivery confirmation and wait persistence.
 - Integrated MessageRouter so a delivered but incomplete response starts a persisted wait only if the selected adapter implements `ResponseObserver`.
 - Added `poll_response_wait` and `poll_due_responses` entry points. They perform bounded one-shot snapshots; they do not sleep or resubmit the original message.
 - COMPLETE replies are enqueued once with `reply:<message_id>` idempotency. PENDING updates the next poll time. FAILED/UNKNOWN/TIMED_OUT/CANCELLED pause the run for owner review.
