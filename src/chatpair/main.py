@@ -30,6 +30,7 @@ from chatpair.services.audit import AuditLog
 from chatpair.models.message import MessageType
 from chatpair.service import prepare_project_adapters
 from chatpair.router import MessageRouter
+from chatpair.services.response_scheduler import ResponsePollingScheduler
 
 logger=logging.getLogger(__name__)
 
@@ -125,8 +126,15 @@ def create_app(settings: Settings|None=None)->FastAPI:
     @asynccontextmanager
     async def lifespan(_:FastAPI):
         apply_startup()
+        scheduler = ResponsePollingScheduler(poll_all_projects, interval_seconds=1.0)
+        app.state.response_scheduler = scheduler
+        await scheduler.start()
         logger.info("ChatPair local control API initialized")
-        yield
+        try:
+            yield
+        finally:
+            await scheduler.stop()
+            logger.info("ChatPair response polling scheduler stopped")
 
     def apply_startup():
         with closing(open_database(cfg.database_path)) as connection: apply_migrations(connection)
@@ -141,6 +149,28 @@ def create_app(settings: Settings|None=None)->FastAPI:
             router = MessageRouter(cfg.database_path, registry)
             app.state.project_routers[project_id] = router
         return router
+
+    def poll_all_projects() -> None:
+        """Poll at most 100 due waits per scheduler tick across all projects."""
+        with closing(open_database(cfg.database_path)) as connection:
+            apply_migrations(connection)
+            project_ids = [
+                row["id"] for row in connection.execute(
+                    "SELECT id FROM projects ORDER BY created_at, id"
+                ).fetchall()
+            ]
+        remaining = 100
+        for project_id in project_ids:
+            if remaining <= 0:
+                break
+            try:
+                results = project_router(project_id).poll_due_responses(limit=remaining)
+                remaining -= len(results)
+            except Exception:
+                logger.exception(
+                    "Response polling failed for project %s; continuing with next project",
+                    project_id,
+                )
 
     @app.middleware("http")
     async def enforce_loopback(request, call_next):
