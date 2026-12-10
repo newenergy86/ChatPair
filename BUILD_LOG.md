@@ -643,3 +643,23 @@
 ### Next owner decision
 - Optionally request written clarification/authorization from OpenAI Support for a narrowly scoped relay between two user-owned ordinary ChatGPT conversations. The request must ask separately for an approved send method and a supported completed-response retrieval method.
 - Until a positive response or newly documented first-party capability appears, continue only mock-based Core work or pause integration work.
+
+
+## 2026-12-10 — C7.4 Transport Adapter Foundation initiated
+
+### Baseline inspection
+- Created feature branch `c7.4-transport-foundation` from `c7.3-adapter-manager`; `main` remains unchanged.
+- Confirmed that C7.2 already provides typed send, optional lifecycle and response-observation contracts; C7.3 provides the in-memory AdapterManager facade and safe lifecycle preparation.
+- Confirmed remaining gaps: adapter registrations are supplied transiently to each router operation; participant persistence permits only the `mock` adapter type and has no structured non-secret transport configuration; no explicit capability/requirement validation or adapter factory/registry lifecycle exists.
+- Existing mock transport remains the only permitted implementation. No live provider adapter or access method is being introduced.
+
+### C7.4 proposed implementation boundary
+- Add an explicit, typed adapter capability description and validate endpoint requirements before a run can dispatch.
+- Introduce a provider-neutral adapter registration/factory boundary, keeping participant identity separate from adapter implementation details.
+- Add validated, versioned, non-secret adapter configuration for the two participant endpoints; do not persist passwords, cookies, browser sessions, access tokens or provider credentials.
+- Preserve the existing MessageAdapter, AdapterLifecycle and ResponseObserver contracts and Router behavior. No live adapter, browser automation, model API, local LLM or manual-copy workflow.
+- Verify with two independent mock adapter registrations and contract/configuration tests on Windows before marking C7.4 complete.
+
+### Current status
+- C7.4 is IN PROGRESS — baseline inspection complete; implementation scope identified.
+- No runtime tests have been run for this phase yet.
