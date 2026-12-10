@@ -197,3 +197,10 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Participant IDs remain unchanged; updates are scoped to the owning project.
 - Automated verification: 147 pytest tests passed; Python compileall, JavaScript syntax check and git diff check passed.
 - Browser verification and commit/push remain pending.
+
+
+## UI.5 participant enabled-state visibility correction
+
+- Fixed participant cards so the persisted `enabled` flag is visible as `Активен` / `Отключён` with distinct styling; disabled cards are visually muted.
+- Added a UI regression assertion for both states and accessible status labels.
+- Committed on `ui.5-participant-editor`; browser verification by the owner is still pending.
