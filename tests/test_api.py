@@ -78,6 +78,11 @@ def test_health_and_ui_are_available_without_auth(client):
     assert response.status_code==200 and "ChatPair Control" in response.text
 
 
+def test_response_scheduler_lifecycle_is_bound_to_application(client):
+    scheduler = client.app.state.response_scheduler
+    assert scheduler.running
+
+
 def test_all_project_data_endpoints_require_bearer_auth(client):
     assert client.get("/api/projects").status_code==401
     assert client.post("/api/projects",json={"name":"No auth"}).status_code==401
