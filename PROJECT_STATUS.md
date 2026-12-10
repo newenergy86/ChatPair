@@ -198,3 +198,19 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 ## Next action
 
 **C7.2.3 — Core response-wait orchestration:** design and implement the smallest bounded Core increment for polling cadence, response timeout, cancellation and persisted/recoverable wait state. Keep this separate from live-provider integration.
+
+
+## C7.2.3 Core Response-Wait Orchestration — implementation prepared
+
+- Added migration 009 with persistent `response_waits` records keyed by the original message ID and idempotency key. Records retain WAITING/terminal state, polling cadence/count, next-poll time, response deadline, completion/error and optional reply.
+- Added `ResponseWaitManager`: idempotent wait creation, due-wait listing, one-shot non-blocking polling, deadline handling, cancellation, durable completion and safe run pause on FAILED/UNKNOWN/TIMED_OUT/CANCELLED.
+- Integrated MessageRouter: asynchronously delivered messages create a wait only when the adapter implements the optional `ResponseObserver`; router exposes one-shot polling and a bounded scheduler tick.
+- COMPLETE replies are queued once using `reply:<message_id>`; polling never resubmits the original message.
+- Restart recovery preserves WAITING records and pauses the run through the existing StateManager recovery path. Polling does not proceed while the run is paused; explicit owner resume is required.
+- Added tests for cadence, reply forwarding/idempotency, timeout, cancellation and restart/resume behavior. Migration expectations updated to version 009.
+- Runtime verification is pending on the Windows development environment. Do not mark C7.2.3 complete until the focused and full suites pass.
+- MockAdapter only. Live integration authorization gate remains unchanged.
+
+## Next action
+
+**C7.2.3 verification:** run the focused response-wait and messaging tests, then the full Windows suite, `compileall` and `git diff --check`.
