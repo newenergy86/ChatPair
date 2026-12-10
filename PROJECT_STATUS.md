@@ -351,3 +351,16 @@ C7.7 is implemented and verified on Windows. The application now runs a bounded 
 
 ### Next action
 Review and define the next bounded Core increment. Keep the live integration authorization gate closed unless both a supported technical mechanism and explicit authorization are established.
+
+
+## C7.8 Startup Recovery Wiring — Windows verified
+
+- Integrated StateManager.recover() into FastAPI startup after database migrations and before the response polling scheduler starts.
+- Startup recovery converts in-flight SENDING messages to DELIVERY_UNKNOWN and pauses runs left in INITIALIZING or RUNNING. It does not replay uncertain sends.
+- HUMAN_REQUIRED remains gated. Persisted response waits remain dormant while their run is paused and become eligible for polling only after explicit owner resume.
+- Recovery is idempotent: a repeated call makes no further state changes and emits no duplicate recovery events.
+- Added a lifespan-order test proving migrations → recovery → scheduler startup, plus coverage for INITIALIZING recovery and idempotence. Existing tests cover SENDING recovery, RUNNING pause, preservation of HUMAN_REQUIRED, and owner-resume polling behavior.
+- Windows 10 / Python 3.14.6 / pytest 8.4.2 verification: focused suite **42 passed** in 5.63 seconds; full regression suite **208 passed** in 14.90 seconds.
+- `python -m compileall -q src tests` and `git diff --check`: passed.
+- Verification uses MockAdapter only. No live ChatGPT adapter, browser automation, paid model API, local LLM, credentials or real ChatGPT session was used. The live integration authorization gate remains unchanged.
+- Implemented and verified on branch `c7.8-startup-recovery-wiring`; `main` remains unchanged.
