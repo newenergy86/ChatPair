@@ -41,12 +41,13 @@ def create_participant(
     instructions: str = "",
     adapter_type: str = "mock",
     enabled: bool = True,
+    adapter_config: dict[str, Any] | None = None,
 ) -> Participant:
     with closing(open_database(database_path)) as connection:
         apply_migrations(connection)
         return ParticipantRepository(connection).create(
             project_id, participant_key, display_name, role_key,
-            instructions, adapter_type, enabled,
+            instructions, adapter_type, enabled, adapter_config,
         )
 
 
