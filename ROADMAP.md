@@ -37,7 +37,7 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 | C7.2.2 | P1 | Define response observation and asynchronous waiting boundary | **COMPLETE** - typed PENDING/COMPLETE/FAILED/UNKNOWN snapshots; optional non-blocking observer; deterministic mock polling; focused suite (36) and full suite (146) pass |
 | C7.2.3 | P1 | Core response-wait orchestration | **COMPLETE** - persistent wait records, bounded polling, timeout, cancellation, idempotent reply forwarding and restart recovery; Windows focused suite (52) and full suite (152) pass |
 | C7.3 | P1 | Core Adapter Manager orchestration | **COMPLETE** - adapter registry facade, lifecycle health checks, safe reconnect before send/observation, definite pre-submit failure handling and send-only compatibility; Windows focused suite (48) and full suite (158) pass |
-| C7.4 | P1 | Transport Adapter Foundation | **IMPLEMENTATION COMPLETE — WINDOWS VERIFICATION PENDING** — typed registry, persisted non-secret config, mock-only factory, project adapter preparation and fail-closed capability preflight implemented |
+| C7.4 | P1 | Transport Adapter Foundation | **COMPLETE — Windows verification: 194 passed** — typed registry, persisted non-secret config, mock-only factory, project adapter preparation and fail-closed capability preflight implemented |
 | G4.1 | P0 | Validate live MVP relay when and only when integration is authorized | At least 10 alternating handoffs, no manual transfer, no paid model API |
 | G5.1 | P2 | Evaluate third independent Reviewer | Separate proposal and explicit owner approval |
 
@@ -56,4 +56,4 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 
 ## Current next task
 
-**C7.4 Windows verification** on `c7.4-transport-foundation`. Factory and project preflight are implemented; after regression tests pass, close C7.4 and select the next Core increment. Live integration remains blocked by G1.3; no live provider transport is being added.
+**C7.5 — Runtime Adapter Wiring** (proposed next Core increment): connect the factory-built project registry to MessageRouter and the local application lifecycle, so dispatch and response polling use the same participant-scoped adapter instances without passing transient mappings into every operation. Keep mock-only adapter availability and the G1.3 live-integration gate unchanged.
