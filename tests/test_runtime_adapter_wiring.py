@@ -75,3 +75,56 @@ def test_runtime_registry_is_rebuilt_from_persisted_config_after_restart(tmp_pat
     assert rebuilt_adapter is not first_adapter
     assert rebuilt_adapter.connection_state.value == "CONNECTED"
     assert rebuilt_adapter._pending_polls == 3
+
+
+
+def test_due_response_polling_reuses_project_registry_without_per_call_mapping(tmp_path):
+    from chatpair.db.migrations import apply_migrations
+    from chatpair.services.response_waits import ResponseWaitManager
+
+    database, project, sender, recipient, run = _running_project(
+        tmp_path, {"fault": "PENDING_RESPONSE", "pending_polls": 1}
+    )
+    registry = prepare_project_adapters(database, project.id)
+    router = MessageRouter(database, registry)
+    queued = router.enqueue(
+        project_id=project.id, run_id=run.id, conversation_id="runtime-poll",
+        sender_id=sender.id, recipient_id=recipient.id, message_type=MessageType.TASK,
+        content="Observe completion", correlation_id="runtime-poll",
+        idempotency_key="runtime-poll-1",
+    )
+
+    delivered = router.dispatch_next(project_id=project.id, run_id=run.id)
+    assert delivered.queue_state == QueueState.DELIVERED
+    adapter = registry.get(recipient.id)
+    assert adapter.calls == 1
+
+    # Make the persisted wait due without sleeping in the test.
+    with open_database(database) as connection:
+        apply_migrations(connection)
+        connection.execute(
+            "UPDATE response_waits SET next_poll_at='2000-01-01T00:00:00Z' WHERE message_id=?",
+            (queued.envelope.message_id,),
+        )
+
+    first_poll = router.poll_due_responses()
+    assert len(first_poll) == 1
+    assert first_poll[0]["state"] == "WAITING"
+    assert first_poll[0]["poll_count"] == 1
+    assert adapter.calls == 1
+
+    with open_database(database) as connection:
+        connection.execute(
+            "UPDATE response_waits SET next_poll_at='2000-01-01T00:00:00Z' WHERE message_id=?",
+            (queued.envelope.message_id,),
+        )
+
+    second_poll = router.poll_due_responses()
+    assert len(second_poll) == 1
+    assert second_poll[0]["state"] == "COMPLETE"
+    assert second_poll[0]["reply_content"] == "Mock response: Observe completion"
+    assert adapter.calls == 1
+
+    replies = router.list_for_run(project.id, run.id)
+    assert len(replies) == 2
+    assert replies[1].envelope.idempotency_key == f"reply:{queued.envelope.message_id}"
