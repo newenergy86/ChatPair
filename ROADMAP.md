@@ -99,4 +99,4 @@ G1.3 may continue as a separate, bounded research task. It does not authorize li
 - [x] Add UI controls for editing name, role, instructions and enabled state.
 - [x] Preserve participant identity and existing references.
 - [x] Add API tests for update, authorization, project scope and role validation.
-- [ ] Verify edit/save flow in the browser on Windows 11.
+- [x] Verify edit/save persistence and enabled/disabled status indicators in the browser on Windows 10.
