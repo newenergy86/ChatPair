@@ -102,7 +102,7 @@ class AdapterTimeoutError(DeliveryUnknownError):
     """The adapter timed out after submission may have started."""
 
 
-class AdapterConnectionError(Exception):
+class AdapterConnectionError(AdapterDeliveryError):
     """The adapter could not establish or maintain its transport connection."""
 
 
