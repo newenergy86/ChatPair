@@ -61,6 +61,11 @@ def prepare_wait(tmp_path, *, timeout=10, pending_polls=1):
     return db, project, a, b, run, queued, clock, states, adapter, manager, wait
 
 
+def get_run(db, run_id, clock):
+    with open_database(db) as connection:
+        return StateManager(connection, clock).get(run_id)
+
+
 def test_response_wait_polls_only_when_due_and_forwards_reply_once(tmp_path):
     db, project, a, b, run, queued, clock, states, adapter, manager, wait = prepare_wait(tmp_path)
     assert wait["state"] == "WAITING"
@@ -72,7 +77,7 @@ def test_response_wait_polls_only_when_due_and_forwards_reply_once(tmp_path):
     assert completed["state"] == "COMPLETE"
     assert completed["poll_count"] == 2
     assert completed["reply_content"] == "Completed answer"
-    assert states.get(run.id)["response_started_at"] is None
+    assert get_run(db, run.id, clock)["response_started_at"] is None
     with open_database(db) as connection:
         replies = connection.execute(
             "SELECT COUNT(*) FROM messages WHERE run_id=? AND idempotency_key=?",
@@ -90,8 +95,8 @@ def test_response_wait_timeout_pauses_run_without_resubmitting(tmp_path):
     clock.advance(2)
     result = manager.poll_once(queued.envelope.message_id, adapter)
     assert result["state"] == "TIMED_OUT"
-    assert states.get(run.id)["status"] == "PAUSED"
-    assert states.get(run.id)["response_started_at"] is None
+    assert get_run(db, run.id, clock)["status"] == "PAUSED"
+    assert get_run(db, run.id, clock)["response_started_at"] is None
     assert adapter.calls == 1
 
 
@@ -99,20 +104,22 @@ def test_response_wait_can_be_cancelled_and_requires_owner_resume(tmp_path):
     db, project, a, b, run, queued, clock, states, adapter, manager, wait = prepare_wait(tmp_path)
     cancelled = manager.cancel(queued.envelope.message_id, reason="Owner cancelled observation")
     assert cancelled["state"] == "CANCELLED"
-    assert states.get(run.id)["status"] == "PAUSED"
-    assert states.get(run.id)["response_started_at"] is None
+    assert get_run(db, run.id, clock)["status"] == "PAUSED"
+    assert get_run(db, run.id, clock)["response_started_at"] is None
     assert manager.poll_once(queued.envelope.message_id, adapter)["state"] == "CANCELLED"
     assert adapter.calls == 1
 
 
 def test_response_wait_survives_restart_and_resumes_only_after_owner_resume(tmp_path):
     db, project, a, b, run, queued, clock, states, adapter, manager, wait = prepare_wait(tmp_path)
-    recovered = states.recover()
+    with open_database(db) as connection:
+        recovered = StateManager(connection, clock).recover()
     assert recovered["paused_runs"] == [run.id]
     assert manager.get(queued.envelope.message_id)["state"] == "WAITING"
     assert manager.poll_once(queued.envelope.message_id, adapter)["poll_count"] == 0
     assert adapter.calls == 1
 
-    states.resume(run.id, reason="Owner resumes after restart")
+    with open_database(db) as connection:
+        StateManager(connection, clock).resume(run.id, reason="Owner resumes after restart")
     assert manager.poll_once(queued.envelope.message_id, adapter)["poll_count"] == 1
     assert adapter.calls == 1
