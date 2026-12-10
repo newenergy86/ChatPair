@@ -312,3 +312,12 @@ C7.3 is implemented and verified on the Windows development environment. Lifecyc
 - `python -m compileall -q src tests`: passed. `git diff --check`: passed with no output.
 - The only untracked item on the Windows checkout was the local test log `pytest_errors.txt`; it was not added to the repository.
 - **Conclusion:** C7.5 is implemented and verified on Windows against MockAdapter. No live ChatGPT adapter, paid model API, browser automation, or external provider integration was added. The live integration authorization gate remains unchanged.
+
+
+## C7.6 Response Polling Runtime Consistency — in progress
+
+- Baseline review found that `MessageRouter.poll_due_responses()` constructed `AdapterManager(adapters)` inside the polling loop instead of using the router's retained manager. When called without a per-call mapping, this bypassed the C7.5 project-scoped runtime wiring and failed because `adapters` was `None`.
+- Updated the method to resolve the manager once through `self._manager(adapters)` and reuse that manager across all due waits. This aligns batch polling with dispatch and single-wait polling while preserving explicit per-call mappings.
+- Added a runtime integration test that dispatches through the persisted project registry, polls a due response twice without supplying a per-call mapping, confirms completion and one-time reply forwarding, and verifies the original send call count does not increase.
+- Implementation is on `c7.6-response-polling-runtime`; Windows verification is pending.
+- MockAdapter only. No live provider transport, browser automation, paid API or external service added. `main` remains unchanged.
