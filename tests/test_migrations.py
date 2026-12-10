@@ -10,9 +10,12 @@ def test_migrations_are_idempotent(tmp_path):
         versions = connection.execute(
             "SELECT version FROM schema_migrations ORDER BY version"
         ).fetchall()
-        tables = connection.execute(
-            "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'projects'"
-        ).fetchall()
+        columns = {
+            row["name"]
+            for row in connection.execute("PRAGMA table_info(participants)").fetchall()
+        }
 
-    assert [row[0] for row in versions] == ["001", "002", "003", "004", "005", "006", "007", "008", "009"]
-    assert len(tables) == 1
+    assert [row[0] for row in versions] == [
+        "001", "002", "003", "004", "005", "006", "007", "008", "009", "010"
+    ]
+    assert "adapter_config_json" in columns
