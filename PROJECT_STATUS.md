@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-10  
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1 through C7.6 verified against MockAdapter; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1 through C7.7 verified against MockAdapter; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective вЂ” owner-confirmed
 
@@ -24,7 +24,7 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Roadmap updated with C1вЂ“C7 implementation phases.
 - Core may be developed and tested against deterministic mock adapters.
 - No live provider adapter is approved or implemented.
-- Core implementation is maintained on incremental feature branches; the latest completed phase is `c7.6-response-polling-runtime`. The `main` branch remains unchanged until an explicit integration decision.
+- Core implementation is maintained on incremental feature branches; the latest completed phase is `c7.7-response-polling-scheduler`. The `main` branch remains unchanged until an explicit integration decision.
 
 ## C1.1 implementation status
 
@@ -331,3 +331,23 @@ C7.3 is implemented and verified on the Windows development environment. Lifecyc
 - Windows 10 / Python 3.14.6 / pytest 8.4.2: focused runtime-wiring and response-wait suite **10 passed**; full regression suite **198 passed** in 15.24 seconds.
 - The supplied verification log confirms the test runs. `compileall`, `git diff --check`, branch name and working-tree status were not included in the supplied output and remain to be confirmed locally.
 - MockAdapter only. No live ChatGPT adapter, browser automation, paid model API, local LLM, credentials or real ChatGPT session used. The live integration authorization gate remains unchanged; `main` remains unchanged.
+
+
+## C7.7 Response Polling Scheduler — COMPLETE, Windows verified
+
+- Added `ResponsePollingScheduler` with a single asyncio background task, a configurable positive interval, synchronous tick execution via `asyncio.to_thread`, exception isolation and clean asynchronous shutdown that waits for an active tick.
+- Integrated the scheduler into the FastAPI application lifespan: startup recovery runs first, the scheduler starts before serving, and shutdown stops and awaits it.
+- Added `poll_all_projects()`: project IDs are processed sequentially using the cached project routers; each scheduler tick processes at most 100 due responses across all projects. A failure in one project is logged and does not prevent processing the others.
+- Added scheduler tests for repeated ticks, continued operation after a tick exception, shutdown waiting for an active tick, and invalid interval rejection. Added an API lifecycle test confirming the scheduler is running during application lifespan.
+- The retry test was made deterministic with a `threading.Event` rather than a fixed short sleep; remote branch commit `33841c5` contains this correction.
+- Windows 10 / Python 3.14.6 / pytest 8.4.2 verification on the synchronized branch `c7.7-response-polling-scheduler`: focused scheduler/API suite **7 passed**; full regression suite **206 passed** in 15.19 seconds; `python -m compileall -q src tests` passed; `git diff --check` passed.
+- Full suite was run with `-p no:cacheprovider`; no test failures. A separate focused run reported a non-failing Windows `.pytest_cache` WinError 183 warning. This is a local cache-directory issue, not a test failure.
+- Local branch synchronized to remote commit `33841c5`; fetch/pull reported `Already up to date`.
+- MockAdapter only. No live ChatGPT adapter, browser automation, paid model API, local LLM, credentials or real ChatGPT session used. The live integration authorization gate remains unchanged.
+- `main` remains unchanged; implementation and verification are on `c7.7-response-polling-scheduler`.
+
+### Conclusion
+C7.7 is implemented and verified on Windows. The application now runs a bounded background response-polling scheduler during its lifespan and shuts it down cleanly. Mock-based scheduler success does not establish live ChatGPT integration compatibility or authorization.
+
+### Next action
+Review and define the next bounded Core increment. Keep the live integration authorization gate closed unless both a supported technical mechanism and explicit authorization are established.
