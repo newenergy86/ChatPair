@@ -1,4 +1,5 @@
 import asyncio
+import threading
 
 import pytest
 
@@ -30,17 +31,21 @@ def test_scheduler_runs_repeated_ticks_and_stops_cleanly():
 def test_scheduler_continues_after_tick_error():
     async def scenario():
         calls = 0
+        second_tick = threading.Event()
 
         def tick():
             nonlocal calls
             calls += 1
             if calls == 1:
                 raise RuntimeError("simulated adapter failure")
+            second_tick.set()
 
         scheduler = ResponsePollingScheduler(tick, interval_seconds=0.01)
         await scheduler.start()
-        await asyncio.sleep(0.04)
-        await scheduler.stop()
+        try:
+            await asyncio.wait_for(asyncio.to_thread(second_tick.wait), timeout=2.0)
+        finally:
+            await scheduler.stop()
 
         assert calls >= 2
         assert not scheduler.running
@@ -49,8 +54,6 @@ def test_scheduler_continues_after_tick_error():
 
 
 def test_scheduler_stop_waits_for_active_tick():
-    import threading
-
     async def scenario():
         entered = threading.Event()
         release = threading.Event()
