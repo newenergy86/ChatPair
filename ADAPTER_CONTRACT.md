@@ -41,7 +41,7 @@ Core responsibilities:
 
 ## Implemented lifecycle contract (C7.2.1)
 
-The optional `AdapterLifecycle` protocol is separate from `MessageAdapter`, so existing router-only adapters remain compatible. It defines `connect()`, `disconnect()` and `health_check() -> AdapterHealth`. `AdapterHealth` reports a typed `CONNECTED` or `DISCONNECTED` state and optional diagnostic detail. `is_healthy` is derived from the state. Lifecycle methods are idempotent by contract. `MockAdapter` implements this protocol; it starts connected to preserve the existing deterministic dispatch behavior, supports repeated connect/disconnect calls, and rejects sends while disconnected as a definite pre-submission failure. The Router does not yet orchestrate lifecycle calls.
+The optional `AdapterLifecycle` protocol is separate from `MessageAdapter`, so existing router-only adapters remain compatible. It defines `connect()`, `disconnect()` and `health_check() -> AdapterHealth`. `AdapterHealth` reports a typed `CONNECTED` or `DISCONNECTED` state and optional diagnostic detail. `is_healthy` is derived from the state. Lifecycle methods are idempotent by contract. `MockAdapter` implements this protocol; it starts connected to preserve the existing deterministic dispatch behavior, supports repeated connect/disconnect calls, and rejects sends while disconnected as a definite pre-submission failure. At the C7.2.1 contract baseline, Router lifecycle orchestration was deferred; C7.3 adds Core-level orchestration as described below.
 
 ## Response observation contract (C7.2.2)
 
