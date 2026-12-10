@@ -383,8 +383,9 @@ def test_participant_update_api_enforces_auth_scope_and_role(client,auth):
 def test_participant_cards_visibly_distinguish_enabled_and_disabled_states():
     from pathlib import Path
     html=(Path(__file__).parents[1]/"src/chatpair/static/index.html").read_text(encoding="utf-8-sig")
-    assert 'person-state enabled' in html
-    assert 'person-state disabled' in html
+    assert '.person-state.enabled' in html
+    assert '.person-state.disabled' in html
+    assert "person-state ${enabled?'enabled':'disabled'}" in html
     assert 'Участник активен' in html
     assert 'Участник отключён' in html
     assert 'person-card ${enabled?' in html
