@@ -10,6 +10,11 @@ from chatpair.adapters.protocol import (
     AdapterLifecycle,
     MessageAdapter,
 )
+from chatpair.adapters.registry import (
+    AdapterCapabilities,
+    AdapterRegistry,
+    AdapterRequirements,
+)
 
 
 @dataclass(frozen=True, slots=True)
@@ -34,10 +39,22 @@ class AdapterManager:
     """
 
     def __init__(self, adapters: Mapping[str, MessageAdapter]):
-        self._adapters = dict(adapters)
+        self._registry = AdapterRegistry()
+        for participant_id, adapter in adapters.items():
+            self._registry.register(participant_id, adapter)
 
     def get(self, participant_id: str) -> MessageAdapter | None:
-        return self._adapters.get(participant_id)
+        return self._registry.get(participant_id)
+
+    def capabilities(self, participant_id: str) -> AdapterCapabilities | None:
+        registration = self._registry.registrations().get(participant_id)
+        return registration.capabilities if registration else None
+
+    def validate_requirements(
+        self, participant_id: str, requirements: AdapterRequirements
+    ) -> None:
+        """Fail before dispatch when an endpoint lacks declared capabilities."""
+        self._registry.validate(participant_id, requirements)
 
     def health_check(self, participant_id: str) -> AdapterHealth | None:
         adapter = self.get(participant_id)
