@@ -57,4 +57,4 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 
 ## Current next task
 
-**Next:** C7.6 — define and implement the next bounded Core increment after reviewing runtime lifecycle and scheduling needs. C7.5 is **COMPLETE — Windows verified (197 passed)**. MockAdapter only; live ChatGPT integration remains blocked.
+**C7.6 — Response Polling Runtime Consistency** — **IN PROGRESS**: reuse the retained project-scoped AdapterManager in bounded due-response polling; preserve explicit per-call adapter compatibility; verify one-time reply forwarding and no message resubmission. MockAdapter only.
