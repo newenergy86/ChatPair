@@ -43,9 +43,32 @@ Core responsibilities:
 
 The optional `AdapterLifecycle` protocol is separate from `MessageAdapter`, so existing router-only adapters remain compatible. It defines `connect()`, `disconnect()` and `health_check() -> AdapterHealth`. `AdapterHealth` reports a typed `CONNECTED` or `DISCONNECTED` state and optional diagnostic detail. `is_healthy` is derived from the state. Lifecycle methods are idempotent by contract. `MockAdapter` implements this protocol; it starts connected to preserve the existing deterministic dispatch behavior, supports repeated connect/disconnect calls, and rejects sends while disconnected as a definite pre-submission failure. The Router does not yet orchestrate lifecycle calls.
 
-## Deferred response observation
+## Response observation contract (C7.2.2)
 
-`get_delivery_status`, `get_response`, `get_conversation_info` and completion observation are not implemented or consumed. They remain a separate C7.2.2 design task because response waiting may require a change to the current synchronous dispatch flow.
+Response observation is an optional capability, separate from message submission and lifecycle. An adapter may implement the structural `ResponseObserver` protocol:
+
+```python
+get_response(message: MessageEnvelope, idempotency_key: str) -> AdapterResponse
+```
+
+Each call returns one immediate, typed snapshot. It must not sleep, wait for a provider, resubmit the message, or change the original idempotency key. The message envelope and persisted idempotency key identify the already-submitted operation; a lookup for an unknown or mismatched pair is a protocol error.
+
+The response states are:
+
+- `PENDING`: no complete response is available yet. No reply content is exposed.
+- `COMPLETE`: response generation is complete. An optional typed `AdapterReply` is available.
+- `FAILED`: response generation failed; an error reason is required.
+- `UNKNOWN`: the adapter cannot determine the response state; an error reason is required.
+
+Only `COMPLETE` may carry a reply. `PENDING` is not a delivery failure and must not trigger another send. `FAILED` and `UNKNOWN` describe response observation after submission; they must not be reclassified as proof that the original message was not delivered.
+
+The adapter does not own polling cadence or the overall response deadline. Core/TurnController owns the wait loop, polling interval, cancellation, deadline enforcement and safe run pause/recovery. The existing run response timeout remains the overall bound. A future Core integration must persist/associate the response-wait state before dispatch can safely become asynchronous across process restarts.
+
+The existing `AdapterResult.response_complete` remains supported for adapters that can return a complete response synchronously. A `false` value means the response is not yet complete; it does not authorize forwarding a partial reply. The optional observer can then be polled by a future Core integration.
+
+### C7.2.2 implementation boundary
+
+The protocol types and MockAdapter behavior are implemented and covered by tests. The MessageRouter does **not** yet call `get_response`, run a polling loop, or persist adapter-specific response handles. Those are deliberately deferred until the wait lifecycle can be integrated transactionally with TurnController and restart recovery.
 
 ## Integration gate
 
