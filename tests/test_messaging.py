@@ -5,8 +5,9 @@ from chatpair.adapters.mock import MockAdapter, MockFault, MockReply
 from chatpair.db.connection import open_database
 from chatpair.db.migrations import apply_migrations
 from chatpair.adapters.protocol import (
-    AdapterDeliveryError, AdapterReply, AdapterResult, AdapterTimeoutError,
-    DeliveryOutcome, DeliveryUnknownError, MessageAdapter,
+    AdapterDeliveryError, AdapterReply, AdapterResponse, AdapterResponseState,
+    AdapterResult, AdapterTimeoutError, DeliveryOutcome, DeliveryUnknownError,
+    MessageAdapter, ResponseObserver,
 )
 from chatpair.models.message import MessageType, QueueState
 from chatpair.router import MessageRouter
@@ -412,3 +413,100 @@ def test_mock_adapter_can_send_after_reconnect(tmp_path):
     assert result.outcome == DeliveryOutcome.DELIVERED
     assert result.reply.content == "Reconnected"
     assert adapter.calls == 1
+
+
+
+def test_mock_adapter_implements_optional_response_observer(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    adapter = MockAdapter(reply=MockReply(MessageType.ANSWER, "Completed"))
+    assert isinstance(adapter, ResponseObserver)
+    adapter.send_message(queued.envelope, queued.idempotency_key)
+    snapshot = adapter.get_response(queued.envelope, queued.idempotency_key)
+    assert snapshot.state == AdapterResponseState.COMPLETE
+    assert snapshot.reply.content == "Completed"
+
+
+def test_mock_adapter_response_can_be_pending_then_complete_without_resend(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    adapter = MockAdapter(
+        fault=MockFault.PENDING_RESPONSE,
+        pending_polls=2,
+        reply=MockReply(MessageType.ANSWER, "Eventually complete"),
+    )
+    sent = adapter.send_message(queued.envelope, queued.idempotency_key)
+    assert sent.outcome == DeliveryOutcome.DELIVERED
+    assert sent.response_complete is False
+
+    first = adapter.get_response(queued.envelope, queued.idempotency_key)
+    second = adapter.get_response(queued.envelope, queued.idempotency_key)
+    third = adapter.get_response(queued.envelope, queued.idempotency_key)
+
+    assert first.state == AdapterResponseState.PENDING
+    assert second.state == AdapterResponseState.PENDING
+    assert third.state == AdapterResponseState.COMPLETE
+    assert third.reply.content == "Eventually complete"
+    assert adapter.calls == 1
+    assert len(adapter.received) == 1
+
+
+def test_mock_adapter_completed_response_observation_is_idempotent(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    adapter = MockAdapter(reply=MockReply(MessageType.ANSWER, "Stable"))
+    adapter.send_message(queued.envelope, queued.idempotency_key)
+
+    first = adapter.get_response(queued.envelope, queued.idempotency_key)
+    second = adapter.get_response(queued.envelope, queued.idempotency_key)
+
+    assert first == second
+    assert first.state == AdapterResponseState.COMPLETE
+    assert adapter.calls == 1
+
+
+def test_mock_adapter_partial_response_remains_pending(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    adapter = MockAdapter(
+        fault=MockFault.PARTIAL_RESPONSE,
+        reply=MockReply(MessageType.ANSWER, "Partial content must not escape"),
+    )
+    result = adapter.send_message(queued.envelope, queued.idempotency_key)
+    assert result.response_complete is False
+
+    observed = adapter.get_response(queued.envelope, queued.idempotency_key)
+    assert observed.state == AdapterResponseState.PENDING
+    assert observed.reply is None
+
+
+def test_mock_adapter_rejects_response_lookup_for_wrong_message_or_key(tmp_path):
+    db, project, a, b, run, router, queued = setup_pair(tmp_path)
+    adapter = MockAdapter(reply=MockReply(MessageType.ANSWER, "Known response"))
+    adapter.send_message(queued.envelope, queued.idempotency_key)
+
+    with pytest.raises(ValueError, match="no response record"):
+        adapter.get_response(queued.envelope, "wrong-key")
+
+    second = router.enqueue(
+        project_id=project.id, run_id=run.id, conversation_id="conversation-a-b",
+        sender_id=a.id, recipient_id=b.id, message_type=MessageType.TASK,
+        content="Second task", correlation_id="workflow-002", idempotency_key="task-002",
+    )
+    with pytest.raises(ValueError, match="no response record"):
+        adapter.get_response(second.envelope, queued.idempotency_key)
+
+
+def test_adapter_response_validation_enforces_typed_terminal_states():
+    with pytest.raises(ValueError, match="must include an error"):
+        AdapterResponse(state=AdapterResponseState.FAILED)
+    with pytest.raises(ValueError, match="must include an error"):
+        AdapterResponse(state=AdapterResponseState.UNKNOWN)
+    with pytest.raises(ValueError, match="only a complete response"):
+        AdapterResponse(
+            state=AdapterResponseState.PENDING,
+            reply=AdapterReply(MessageType.ANSWER, "Not complete"),
+        )
+    with pytest.raises(ValueError, match="cannot contain an error"):
+        AdapterResponse(state=AdapterResponseState.PENDING, error="Contradiction")
+
+    failed = AdapterResponse(state=AdapterResponseState.FAILED, error="Generation failed")
+    unknown = AdapterResponse(state=AdapterResponseState.UNKNOWN, error="Cannot determine state")
+    assert failed.state == AdapterResponseState.FAILED
+    assert unknown.state == AdapterResponseState.UNKNOWN
