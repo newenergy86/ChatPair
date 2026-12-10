@@ -175,12 +175,14 @@ class MessageRouter:
     def poll_due_responses(self, adapters: Mapping[str, MessageAdapter] | AdapterRegistry | None = None, *, limit: int = 100) -> list[dict]:
         """Advance due response waits once; intended for a bounded Core scheduler tick."""
         manager = ResponseWaitManager(self.database_path)
+        # Resolve the manager once so a project-scoped registry is reused for
+        # every due wait, just as it is for dispatch and single-wait polling.
+        adapter_manager = self._manager(adapters)
         results = []
         for wait in manager.list_due(limit=limit):
             queued = self.get(wait["message_id"])
             if queued is None:
                 continue
-            adapter_manager = AdapterManager(adapters)
             adapter = adapter_manager.get(queued.envelope.recipient_id)
             if adapter is None or not isinstance(adapter, ResponseObserver):
                 continue
