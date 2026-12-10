@@ -5,7 +5,10 @@ from time import sleep
 
 from chatpair.models.message import MessageEnvelope
 from chatpair.adapters.protocol import (
+    AdapterConnectionError,
+    AdapterConnectionState,
     AdapterDeliveryError,
+    AdapterHealth,
     AdapterReply,
     AdapterResult,
     AdapterTimeoutError,
@@ -26,7 +29,7 @@ class MockFault(StrEnum):
 
 
 class MockAdapter:
-    """A deterministic adapter; delay uses an injectable sleeper for fast tests."""
+    """A deterministic adapter with a controllable in-memory lifecycle."""
 
     def __init__(
         self,
@@ -45,12 +48,32 @@ class MockAdapter:
         self._fault = fault
         self._delay_seconds = delay_seconds
         self._sleeper = sleeper
+        # Preserve the v1 mock's ready-to-dispatch behavior.
+        self._connection_state = AdapterConnectionState.CONNECTED
         self.received: list[MessageEnvelope] = []
         self.calls = 0
         self._idempotency_results: dict[str, tuple[str, AdapterResult]] = {}
         self._idempotency_errors: dict[str, tuple[str, Exception]] = {}
 
+    @property
+    def connection_state(self) -> AdapterConnectionState:
+        return self._connection_state
+
+    def connect(self) -> None:
+        """Establish the simulated connection; safe to call repeatedly."""
+        self._connection_state = AdapterConnectionState.CONNECTED
+
+    def disconnect(self) -> None:
+        """Close the simulated connection; safe to call repeatedly."""
+        self._connection_state = AdapterConnectionState.DISCONNECTED
+
+    def health_check(self) -> AdapterHealth:
+        """Return a typed snapshot without changing connection state."""
+        return AdapterHealth(state=self._connection_state)
+
     def send_message(self, message: MessageEnvelope, idempotency_key: str) -> AdapterResult:
+        if self._connection_state != AdapterConnectionState.CONNECTED:
+            raise AdapterDeliveryError("mock adapter is disconnected; message was not submitted")
         if not isinstance(idempotency_key, str) or not idempotency_key.strip():
             raise ValueError("idempotency_key must be a non-empty string")
         previous_error = self._idempotency_errors.get(idempotency_key)
@@ -91,4 +114,3 @@ class MockAdapter:
         result = AdapterResult(outcome=DeliveryOutcome.DELIVERED, reply=reply)
         self._idempotency_results[idempotency_key] = (message.message_id, result)
         return result
-
