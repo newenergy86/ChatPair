@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-10  
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1 through C7.3 verified against MockAdapter; C7.4 is in progress; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1 through C7.3 verified against MockAdapter; C7.4 implementation is complete pending Windows verification; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective вЂ” owner-confirmed
 
@@ -279,3 +279,14 @@ C7.3 is implemented and verified on the Windows development environment. Lifecyc
 - Not yet implemented: persisted non-secret endpoint configuration, adapter factory/creation lifecycle, and pre-run validation wiring from persisted participant settings.
 - No live provider adapter, credentials, browser automation, model API, local LLM or manual-copy workflow was added.
 - Runtime verification for C7.4 has not yet been performed; Windows pytest, compileall and `git diff --check` remain required before completion.
+
+
+## C7.4 Transport Adapter Foundation — implementation status
+
+- Added participant-scoped typed adapter registry and structural capability validation.
+- Added migration 010 and persistence for non-secret participant adapter configuration; sensitive-looking fields and invalid JSON values are rejected.
+- Added mock-only AdapterFactory with explicit builder registration and strict configuration validation. `mock` remains the only available persisted adapter type.
+- Added `prepare_project_adapters` to load enabled participants, construct runtime adapters and validate declared capabilities before dispatch. Invalid or unmet requirements fail closed.
+- Runtime adapter instances and connection state remain in memory; no credentials or session data are persisted.
+- The owner verified the preceding persistence increment on Windows: **179 tests passed** (one non-failing pytest cache permission warning). The subsequent factory/service increment still requires Windows regression verification.
+- Implemented on `c7.4-transport-foundation`; `main` remains unchanged. G1.3 live ChatGPT integration remains blocked.
