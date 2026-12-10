@@ -255,12 +255,19 @@ def test_memory_client_cannot_supply_a_fake_owner_role(client,auth):
 
 
 def test_startup_recovers_state_before_starting_response_scheduler(tmp_path,monkeypatch):
+    import chatpair.main as main_module
     from chatpair.services.state import StateManager
     from chatpair.services.response_scheduler import ResponsePollingScheduler
 
     order=[]
+    original_migrations=main_module.apply_migrations
     original_recover=StateManager.recover
     original_start=ResponsePollingScheduler.start
+
+    def migrations(connection):
+        result=original_migrations(connection)
+        order.append("migrations")
+        return result
 
     def recover(self):
         order.append("recovery")
@@ -270,6 +277,7 @@ def test_startup_recovers_state_before_starting_response_scheduler(tmp_path,monk
         order.append("scheduler_start")
         return await original_start(self)
 
+    monkeypatch.setattr(main_module,"apply_migrations",migrations)
     monkeypatch.setattr(StateManager,"recover",recover)
     monkeypatch.setattr(ResponsePollingScheduler,"start",start)
     settings=Settings(data_dir=tmp_path,database_path=tmp_path/"startup.sqlite3",api_token=TOKEN)
@@ -278,7 +286,7 @@ def test_startup_recovers_state_before_starting_response_scheduler(tmp_path,monk
     loop=asyncio.new_event_loop()
     try:
         loop.run_until_complete(context.__aenter__())
-        assert order==["recovery","scheduler_start"]
+        assert order==["migrations","recovery","scheduler_start"]
     finally:
         loop.run_until_complete(context.__aexit__(None,None,None))
         loop.close()
