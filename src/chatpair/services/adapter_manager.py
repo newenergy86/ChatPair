@@ -38,10 +38,13 @@ class AdapterManager:
     own lifecycle. Send-only adapters remain fully supported.
     """
 
-    def __init__(self, adapters: Mapping[str, MessageAdapter]):
-        self._registry = AdapterRegistry()
-        for participant_id, adapter in adapters.items():
-            self._registry.register(participant_id, adapter)
+    def __init__(self, adapters: Mapping[str, MessageAdapter] | AdapterRegistry):
+        if isinstance(adapters, AdapterRegistry):
+            self._registry = adapters
+        else:
+            self._registry = AdapterRegistry()
+            for participant_id, adapter in adapters.items():
+                self._registry.register(participant_id, adapter)
 
     def get(self, participant_id: str) -> MessageAdapter | None:
         return self._registry.get(participant_id)
