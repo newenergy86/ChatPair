@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-10  
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1 through C7.1 verified; C7.2.1 lifecycle implementation prepared on a feature branch; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1 through C7.2.1 verified; C7.2.2 response-observation contract implemented against MockAdapter; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective вЂ” owner-confirmed
 
@@ -173,3 +173,22 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 ## Next action
 
 **C7.2.1 verification:** run the focused messaging tests and full pytest suite on the Windows development environment. If they pass, record the results and proceed to C7.2.2 response-observation design.
+
+## C7.2.1 Adapter Lifecycle — verified
+
+- Implemented the optional `AdapterLifecycle` protocol separately from the router's `MessageAdapter` send contract.
+- Added typed connection state, health snapshot and connection error; MockAdapter supports idempotent connect/disconnect and rejects sends before submission while disconnected.
+- Windows verification on Python 3.13.0 / pytest 8.4.2: focused messaging suite **30 passed**; full suite **140 passed**; `compileall` passed; `git diff --check` passed.
+- The initial default pytest temp/cache path failed with Windows WinError 5. Rerunning with a project-local `TEMP/TMP`, `--basetemp` and `-p no:cacheprovider` succeeded. This was an environment-path issue, not a test/code failure.
+- Detailed evidence: `C7.2.1_VERIFICATION.md`.
+- Implemented on branch `c7.2-adapter-lifecycle`; `main` remains unchanged.
+
+## C7.2.2 Response Observation — contract and mock implementation
+
+- Added optional `ResponseObserver` protocol with a non-blocking `get_response(message, idempotency_key)` call.
+- Added typed response states `PENDING`, `COMPLETE`, `FAILED` and `UNKNOWN`, with validation preventing partial content from being exposed as a complete reply.
+- MockAdapter now supports deterministic pending-to-complete observation, stable repeated completion snapshots and permanently pending partial-response simulation. Polling does not resubmit the original message.
+- Added contract tests for protocol conformance, pending/completed transitions, idempotent observation, partial-response suppression, mismatched lookup rejection and typed state validation.
+- MessageRouter does not yet orchestrate polling. Poll cadence, overall timeout, cancellation, persisted response-wait state and restart recovery remain Core responsibilities for a later increment.
+- Runtime verification for C7.2.2 is pending on the Windows development environment.
+- No live provider transport, browser automation, paid API, local LLM, credentials or real chat session used.
