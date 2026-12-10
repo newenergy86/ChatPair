@@ -1,8 +1,8 @@
 # ChatPair вЂ” Project Status
 
-**Last updated:** 2026-12-09  
+**Last updated:** 2026-12-10  
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1 through C7.1 implemented and verified on Windows; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1 through C7.1 verified; C7.2.1 lifecycle implementation prepared on a feature branch; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective вЂ” owner-confirmed
 
@@ -158,3 +158,18 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 ## Next action
 
 **G1.3 - Supported/authorized integration research:** continue bounded research for a permitted connection method for two ordinary Chat-mode chats. The live integration gate remains closed until explicit authorization is established.
+
+
+## C7.2.1 Adapter Lifecycle — implementation prepared
+
+- Added the optional provider-neutral `AdapterLifecycle` protocol separately from the router's `MessageAdapter` send contract.
+- Added typed `AdapterConnectionState` and `AdapterHealth` values, plus `AdapterConnectionError`.
+- Implemented idempotent `connect()`, `disconnect()` and `health_check()` on `MockAdapter`.
+- MockAdapter starts connected to preserve existing v1 dispatch behavior. A send attempted while disconnected fails before submission and does not enter the mock receive ledger.
+- Added tests for protocol conformance, health snapshots, idempotent lifecycle calls, disconnected-send rejection and reconnect/send.
+- Router lifecycle orchestration is intentionally not included in this increment; existing custom send-only adapters remain compatible.
+- Code and documentation are on branch `c7.2-adapter-lifecycle`. Runtime tests have not yet been executed in this environment.
+
+## Next action
+
+**C7.2.1 verification:** run the focused messaging tests and full pytest suite on the Windows development environment. If they pass, record the results and proceed to C7.2.2 response-observation design.
