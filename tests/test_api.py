@@ -378,3 +378,13 @@ def test_participant_update_api_enforces_auth_scope_and_role(client,auth):
     assert client.put(f"/api/projects/{other['id']}/participants/{participant['id']}",headers=auth,json=payload).status_code==404
     payload["role_key"]="human_owner"
     assert client.put(path,headers=auth,json=payload).status_code==422
+
+
+def test_participant_cards_visibly_distinguish_enabled_and_disabled_states():
+    from pathlib import Path
+    html=(Path(__file__).parents[1]/"src/chatpair/static/index.html").read_text(encoding="utf-8-sig")
+    assert 'person-state enabled' in html
+    assert 'person-state disabled' in html
+    assert 'Участник активен' in html
+    assert 'Участник отключён' in html
+    assert 'person-card ${enabled?' in html
