@@ -576,3 +576,25 @@
 
 ### Next task
 - C7.3 — define the smallest Core-level Adapter Manager increment for lifecycle and health orchestration, preserving compatibility with send-only adapters.
+
+
+## 2026-12-10 — C7.3 Core Adapter Manager
+
+### Implemented
+- Added `AdapterManager` as a Core-level facade over the participant adapter registry supplied to router operations.
+- Added explicit connect, disconnect, health-check and aggregate health-snapshot operations for adapters implementing the optional `AdapterLifecycle` protocol.
+- Before send or response observation, the manager checks lifecycle health, reconnects a DISCONNECTED adapter, and verifies CONNECTED before allowing use.
+- Classified `AdapterConnectionError` as a definite pre-submission `AdapterDeliveryError`. A failed health check or connection therefore cannot be mistaken for an ambiguous submission; the router marks the message FAILED and pauses the run without calling `send_message()`.
+- Preserved compatibility with send-only adapters. Their health is reported as unavailable rather than inferred.
+- Integrated manager preparation into MessageRouter dispatch and response observation.
+- Added tests for lifecycle status reporting, connect/disconnect, automatic reconnect, failed connection with zero submissions, invalid health snapshots and legacy send-only behavior.
+- Documented the C7.3 lifecycle and failure boundary in `ADAPTER_CONTRACT.md`.
+
+### Scope / verification
+- Implemented on branch `c7.3-adapter-manager`, based on verified `c7.2-adapter-lifecycle`.
+- Windows runtime verification is pending.
+- No live provider transport, browser automation, paid API, local LLM, credentials or real ChatGPT session used. Live integration gate remains unchanged.
+- `main` remains unchanged.
+
+### Next task
+- Run focused adapter-manager/messaging/response-wait tests, full Windows suite, `compileall` and `git diff --check`.
