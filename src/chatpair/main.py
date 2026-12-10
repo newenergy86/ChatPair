@@ -5,7 +5,7 @@ from dataclasses import asdict, is_dataclass
 import hmac
 import json
 import logging
-from typing import Any
+from typing import Any, Literal
 from pathlib import Path
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
@@ -43,6 +43,12 @@ class ParticipantCreate(BaseModel):
     participant_key: str=Field(min_length=1,max_length=100)
     display_name: str=Field(min_length=1,max_length=200)
     role_key: str=Field(min_length=1,max_length=50)
+    instructions: str=Field(default="",max_length=10000)
+    enabled: bool=True
+
+class ParticipantUpdate(BaseModel):
+    display_name: str=Field(min_length=1,max_length=200)
+    role_key: Literal["engineer","customer"]
     instructions: str=Field(default="",max_length=10000)
     enabled: bool=True
 
@@ -217,6 +223,16 @@ def create_app(settings: Settings|None=None)->FastAPI:
             import sqlite3
             if isinstance(exc,sqlite3.IntegrityError): handle_value_error(exc)
             raise
+
+    @app.put("/api/projects/{project_id}/participants/{participant_id}")
+    def update_participant(project_id:str,participant_id:str,payload:ParticipantUpdate,owner:str=Depends(require_owner),db=Depends(connection)):
+        project_exists(db,project_id)
+        try:
+            return _data(ParticipantRepository(db).update(
+                participant_id,project_id,payload.display_name,payload.role_key,
+                payload.instructions,payload.enabled))
+        except ValueError as exc:
+            handle_value_error(exc)
 
     @app.get("/api/projects/{project_id}/runs")
     def list_runs(project_id:str,owner:str=Depends(require_owner),db=Depends(connection)):

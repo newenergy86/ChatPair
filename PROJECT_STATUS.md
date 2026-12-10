@@ -190,3 +190,10 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 
 - Dialogue now exposes run pause/resume/finish/stop controls and visible handoff/time limits. Finish and stop require user confirmation. HUMAN_REQUIRED cannot be bypassed by resume.
 - Participant role labels are localized using Unicode escapes to avoid source-encoding corruption.
+
+## UI.5 Participant Editor (in progress)
+- Added authenticated participant update API and repository support.
+- Added per-participant Configure action and edit form for name, role, instructions and enabled state.
+- Participant IDs remain unchanged; updates are scoped to the owning project.
+- Automated verification: 147 pytest tests passed; Python compileall, JavaScript syntax check and git diff check passed.
+- Browser verification and commit/push remain pending.

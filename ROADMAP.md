@@ -92,3 +92,11 @@ G1.3 may continue as a separate, bounded research task. It does not authorize li
 - [x] Preserve HUMAN_REQUIRED approval gate.
 - [x] Fix localized participant role labels.
 - [ ] Add owner-configurable run limits and deadline status handling in the UI.
+
+### UI.5 - Participant Editor
+- [x] Add project-scoped participant update operation.
+- [x] Protect updates with the existing owner bearer-token authentication.
+- [x] Add UI controls for editing name, role, instructions and enabled state.
+- [x] Preserve participant identity and existing references.
+- [x] Add API tests for update, authorization, project scope and role validation.
+- [ ] Verify edit/save flow in the browser on Windows 11.

@@ -68,6 +68,24 @@ class ParticipantRepository:
         ).fetchone()
         return _from_row(row)
 
+    def update(self, participant_id: str, project_id: str, display_name: str, role_key: str, instructions: str = "", enabled: bool = True) -> Participant:
+        display_name = display_name.strip()
+        role_key = role_key.strip()
+        if not display_name:
+            raise ValueError("Participant display name must not be empty")
+        if role_key not in {"engineer", "customer"}:
+            raise ValueError("Participant role must be engineer or customer")
+        cursor = self._connection.execute(
+            "UPDATE participants SET display_name=?, role_key=?, instructions=?, enabled=?, updated_at=? WHERE id=? AND project_id=?",
+            (display_name, role_key, instructions.strip(), int(enabled), _utc_now(), participant_id, project_id),
+        )
+        if cursor.rowcount == 0:
+            raise ValueError("Participant not found in project")
+        self._connection.commit()
+        participant = self.get(participant_id)
+        assert participant is not None
+        return participant
+
     def list_for_project(self, project_id: str) -> list[Participant]:
         rows = self._connection.execute(
             """SELECT * FROM participants

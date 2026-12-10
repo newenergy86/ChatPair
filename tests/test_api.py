@@ -348,3 +348,33 @@ def test_dialog_ui_exposes_run_controls_limits_and_localized_roles():
     assert "active.handoff_count" in html and "active.max_handoffs" in html
     assert "\\u0418\\u043d\\u0436\\u0435\\u043d\\u0435\\u0440" in html
     assert "\\u0417\\u0430\\u043a\\u0430\\u0437\\u0447\\u0438\\u043a" in html
+
+
+def test_participant_update_api_edits_role_instructions_and_enabled_state(client,auth):
+    project=make_project(client,auth)
+    participant=make_participant(client,auth,project,"engineer","engineer")
+    path=f"/api/projects/{project['id']}/participants/{participant['id']}"
+    updated=client.put(path,headers=auth,json={
+        "display_name":"Lead Engineer","role_key":"customer",
+        "instructions":"Clarify requirements only","enabled":False
+    })
+    assert updated.status_code==200,updated.text
+    data=updated.json()
+    assert data["id"]==participant["id"]
+    assert data["display_name"]=="Lead Engineer"
+    assert data["role_key"]=="customer"
+    assert data["instructions"]=="Clarify requirements only"
+    assert data["enabled"] is False
+    assert client.get(f"/api/projects/{project['id']}/participants",headers=auth).json()[0]["updated_at"]==data["updated_at"]
+
+
+def test_participant_update_api_enforces_auth_scope_and_role(client,auth):
+    project=make_project(client,auth)
+    other=make_project(client,auth)
+    participant=make_participant(client,auth,project,"engineer","engineer")
+    path=f"/api/projects/{project['id']}/participants/{participant['id']}"
+    payload={"display_name":"Engineer","role_key":"engineer","instructions":"","enabled":True}
+    assert client.put(path,json=payload).status_code==401
+    assert client.put(f"/api/projects/{other['id']}/participants/{participant['id']}",headers=auth,json=payload).status_code==404
+    payload["role_key"]="human_owner"
+    assert client.put(path,headers=auth,json=payload).status_code==422
