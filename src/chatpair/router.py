@@ -153,3 +153,18 @@ class MessageRouter:
         if adapter is None or not isinstance(adapter, ResponseObserver):
             raise ValueError("recipient adapter does not support response observation")
         return ResponseWaitManager(self.database_path).poll_once(message_id, adapter)
+
+
+    def poll_due_responses(self, adapters: Mapping[str, MessageAdapter], *, limit: int = 100) -> list[dict]:
+        """Advance due response waits once; intended for a bounded Core scheduler tick."""
+        manager = ResponseWaitManager(self.database_path)
+        results = []
+        for wait in manager.list_due(limit=limit):
+            queued = self.get(wait["message_id"])
+            if queued is None:
+                continue
+            adapter = adapters.get(queued.envelope.recipient_id)
+            if adapter is None or not isinstance(adapter, ResponseObserver):
+                continue
+            results.append(manager.poll_once(wait["message_id"], adapter))
+        return results
