@@ -36,6 +36,7 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 | C7.2.1 | P1 | Implement adapter lifecycle contract and MockAdapter behavior | **COMPLETE** - typed connect/disconnect/health check; Windows full suite (140) and focused suite (30) pass |
 | C7.2.2 | P1 | Define response observation and asynchronous waiting boundary | **COMPLETE** - typed PENDING/COMPLETE/FAILED/UNKNOWN snapshots; optional non-blocking observer; deterministic mock polling; focused suite (36) and full suite (146) pass |
 | C7.2.3 | P1 | Core response-wait orchestration | **COMPLETE** - persistent wait records, bounded polling, timeout, cancellation, idempotent reply forwarding and restart recovery; Windows focused suite (52) and full suite (152) pass |
+| C7.3 | P1 | Core Adapter Manager orchestration | **IN PROGRESS** - adapter registry facade, lifecycle health checks, safe reconnect before send/observation, definite pre-submit failure handling and send-only compatibility; Windows verification pending |
 | G4.1 | P0 | Validate live MVP relay when and only when integration is authorized | At least 10 alternating handoffs, no manual transfer, no paid model API |
 | G5.1 | P2 | Evaluate third independent Reviewer | Separate proposal and explicit owner approval |
 
@@ -54,6 +55,6 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 
 ## Current next task
 
-**C7.3 - Adapter Manager orchestration:** define and implement the smallest Core-level lifecycle/health manager while preserving send-only adapter compatibility. Live integration remains gated.
+**C7.3 verification:** run focused adapter-manager/messaging/response-wait tests, full Windows suite, compileall and git diff checks. Live integration remains gated.
 
 G1.3 may continue as a separate, bounded research task. It does not authorize live browser automation and must not block mock-based Core development.
