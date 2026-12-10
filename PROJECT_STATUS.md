@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-10  
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1 through C7.2.1 verified; C7.2.2 response-observation contract implemented against MockAdapter; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1 through C7.2.2 verified against MockAdapter; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective вЂ” owner-confirmed
 
@@ -183,12 +183,18 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Detailed evidence: `C7.2.1_VERIFICATION.md`.
 - Implemented on branch `c7.2-adapter-lifecycle`; `main` remains unchanged.
 
-## C7.2.2 Response Observation — contract and mock implementation
+## C7.2.2 Response Observation — verified
 
 - Added optional `ResponseObserver` protocol with a non-blocking `get_response(message, idempotency_key)` call.
 - Added typed response states `PENDING`, `COMPLETE`, `FAILED` and `UNKNOWN`, with validation preventing partial content from being exposed as a complete reply.
-- MockAdapter now supports deterministic pending-to-complete observation, stable repeated completion snapshots and permanently pending partial-response simulation. Polling does not resubmit the original message.
-- Added contract tests for protocol conformance, pending/completed transitions, idempotent observation, partial-response suppression, mismatched lookup rejection and typed state validation.
-- MessageRouter does not yet orchestrate polling. Poll cadence, overall timeout, cancellation, persisted response-wait state and restart recovery remain Core responsibilities for a later increment.
-- Runtime verification for C7.2.2 is pending on the Windows development environment.
-- No live provider transport, browser automation, paid API, local LLM, credentials or real chat session used.
+- MockAdapter supports deterministic pending-to-complete observation, stable repeated completion snapshots and permanently pending partial-response simulation. Polling does not resubmit the original message.
+- MessageRouter polling orchestration remains deferred. Poll cadence, overall timeout, cancellation, persisted response-wait state and restart recovery remain Core responsibilities for a later increment.
+- Windows 10 / Python 3.13.0 / pytest 8.4.2 verification: focused `tests/test_messaging.py` **36 passed**; full suite **146 passed**; `compileall src tests` passed; `git diff --check` passed.
+- The verification used a project-local temporary directory, `--basetemp` and `-p no:cacheprovider`.
+- Detailed command output was supplied by the owner in the project conversation.
+- Implemented and verified on branch `c7.2-adapter-lifecycle`; `main` remains unchanged.
+- No live provider transport, browser automation, paid API, local LLM, credentials or real chat session used. Live integration authorization gate remains unchanged.
+
+## Next action
+
+**C7.2.3 — Core response-wait orchestration:** design and implement the smallest bounded Core increment for polling cadence, response timeout, cancellation and persisted/recoverable wait state. Keep this separate from live-provider integration.
