@@ -252,3 +252,33 @@ def test_memory_client_cannot_supply_a_fake_owner_role(client,auth):
     project=make_project(client,auth)
     response=client.post(f"/api/projects/{project['id']}/memory",headers=auth,json={"memory_key":"source","category":"fact","content":{"fact":"yes"},"created_by_type":"engineer","created_by_id":"attacker"})
     assert response.status_code==422
+
+
+def test_startup_recovers_state_before_starting_response_scheduler(tmp_path,monkeypatch):
+    from chatpair.services.state import StateManager
+    from chatpair.services.response_scheduler import ResponsePollingScheduler
+
+    order=[]
+    original_recover=StateManager.recover
+    original_start=ResponsePollingScheduler.start
+
+    def recover(self):
+        order.append("recovery")
+        return original_recover(self)
+
+    async def start(self):
+        order.append("scheduler_start")
+        return await original_start(self)
+
+    monkeypatch.setattr(StateManager,"recover",recover)
+    monkeypatch.setattr(ResponsePollingScheduler,"start",start)
+    settings=Settings(data_dir=tmp_path,database_path=tmp_path/"startup.sqlite3",api_token=TOKEN)
+    app=create_app(settings)
+    context=app.router.lifespan_context(app)
+    loop=asyncio.new_event_loop()
+    try:
+        loop.run_until_complete(context.__aenter__())
+        assert order==["recovery","scheduler_start"]
+    finally:
+        loop.run_until_complete(context.__aexit__(None,None,None))
+        loop.close()
