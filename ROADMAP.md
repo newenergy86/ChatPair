@@ -39,6 +39,7 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 | C7.3 | P1 | Core Adapter Manager orchestration | **COMPLETE** - adapter registry facade, lifecycle health checks, safe reconnect before send/observation, definite pre-submit failure handling and send-only compatibility; Windows focused suite (48) and full suite (158) pass |
 | C7.4 | P1 | Transport Adapter Foundation | **COMPLETE — Windows verification: 194 passed** — typed registry, persisted non-secret config, mock-only factory, project adapter preparation and fail-closed capability preflight implemented |
 | C7.5 | P1 | Runtime Adapter Wiring | **COMPLETE — Windows verification: 197 passed** — shared project-scoped registry, retained router manager, lazy project runtime cache and restart reconstruction verified |
+| C7.6 | P1 | Response Polling Runtime Consistency | **COMPLETE — Windows verification: focused 10 passed; full suite 198 passed** — due polling reuses the retained project registry, preserves per-call compatibility, forwards one reply once and never resubmits the original message |
 | G4.1 | P0 | Validate live MVP relay when and only when integration is authorized | At least 10 alternating handoffs, no manual transfer, no paid model API |
 | G5.1 | P2 | Evaluate third independent Reviewer | Separate proposal and explicit owner approval |
 
@@ -57,4 +58,4 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 
 ## Current next task
 
-**C7.6 — Response Polling Runtime Consistency** — **IN PROGRESS**: reuse the retained project-scoped AdapterManager in bounded due-response polling; preserve explicit per-call adapter compatibility; verify one-time reply forwarding and no message resubmission. MockAdapter only.
+**Next: review C7.7 scope** — identify the next bounded Core increment. Keep MockAdapter-only verification and the live integration authorization gate unchanged.
