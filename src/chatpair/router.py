@@ -9,6 +9,7 @@ from chatpair.adapters.protocol import (
     DeliveryOutcome,
     DeliveryUnknownError,
     MessageAdapter,
+    ResponseObserver,
 )
 from chatpair.db.connection import open_database
 from chatpair.db.migrations import apply_migrations
@@ -16,6 +17,7 @@ from chatpair.models.message import MessageEnvelope, MessageType, QueueState, Qu
 from chatpair.repositories.messages import MessageRepository
 from chatpair.services.state import StateManager
 from chatpair.services.turns import TurnController, TurnCycleDetected, TurnLimitExceeded
+from chatpair.services.response_waits import ResponseWaitManager
 
 
 class MessageRouter:
@@ -123,6 +125,10 @@ class MessageRouter:
             )
             result = repo.get(envelope.message_id)
 
+        # A non-blocking observer is scheduled by Core; the adapter never waits here.
+        if state == QueueState.DELIVERED and not response_complete and isinstance(adapter, ResponseObserver):
+            ResponseWaitManager(self.database_path).start(envelope.message_id, queued.idempotency_key)
+
         # A partial response is not a complete ANSWER and must not enter the queue.
         if state == QueueState.DELIVERED and reply is not None:
             self.enqueue(
@@ -136,3 +142,14 @@ class MessageRouter:
             )
         return result
 
+
+
+    def poll_response_wait(self, message_id: str, adapters: Mapping[str, MessageAdapter]) -> dict:
+        """Poll one due response snapshot for a delivered message; never resubmit it."""
+        queued = self.get(message_id)
+        if queued is None:
+            raise ValueError("message not found")
+        adapter = adapters.get(queued.envelope.recipient_id)
+        if adapter is None or not isinstance(adapter, ResponseObserver):
+            raise ValueError("recipient adapter does not support response observation")
+        return ResponseWaitManager(self.database_path).poll_once(message_id, adapter)
