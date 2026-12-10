@@ -1,7 +1,6 @@
 """Persistent, non-blocking response wait orchestration for delivered messages."""
 from datetime import datetime, timedelta
 import json
-import sqlite3
 from pathlib import Path
 from uuid import uuid4
 
@@ -49,11 +48,11 @@ class ResponseWaitManager:
                 raise ValueError("message and idempotency key do not match")
             if row["state"] != "DELIVERED":
                 raise ValueError("response waiting requires confirmed message delivery")
-            if row["response_started_at"] is None:
-                raise ValueError("run has no active response deadline")
             existing = connection.execute("SELECT * FROM response_waits WHERE message_id=?", (message_id,)).fetchone()
             if existing:
                 return dict(existing)
+            if row["response_started_at"] is None:
+                raise ValueError("run has no active response deadline")
             if row["status"] != "RUNNING":
                 raise ValueError("response waiting requires a RUNNING run")
             deadline = _plus(row["response_started_at"], row["response_timeout_seconds"])
@@ -70,6 +69,21 @@ class ResponseWaitManager:
                         "Response observation scheduled",now,{"message_id":message_id,"deadline_at":deadline,
                         "poll_interval_seconds":float(poll_interval_seconds)})
             return dict(connection.execute("SELECT * FROM response_waits WHERE id=?", (wait_id,)).fetchone())
+
+    def list_due(self, *, limit: int = 100) -> list[dict]:
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 1000:
+            raise ValueError("limit must be an integer from 1 to 1000")
+        now = self.clock()
+        with open_database(self.database_path) as connection:
+            apply_migrations(connection)
+            rows = connection.execute(
+                """SELECT w.* FROM response_waits w JOIN runs r ON r.id=w.run_id
+                   WHERE w.state='WAITING' AND r.status='RUNNING'
+                     AND (w.next_poll_at<=? OR w.deadline_at<=?)
+                   ORDER BY w.deadline_at,w.next_poll_at,w.created_at LIMIT ?""",
+                (now,now,limit),
+            ).fetchall()
+            return [dict(row) for row in rows]
 
     def get(self, message_id: str) -> dict | None:
         with open_database(self.database_path) as connection:
