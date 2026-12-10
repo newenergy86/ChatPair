@@ -19,11 +19,20 @@ from chatpair.services.state import StateManager
 from chatpair.services.turns import TurnController, TurnCycleDetected, TurnLimitExceeded
 from chatpair.services.response_waits import ResponseWaitManager
 from chatpair.services.adapter_manager import AdapterManager
+from chatpair.adapters.registry import AdapterRegistry
 
 
 class MessageRouter:
-    def __init__(self, database_path: Path):
+    def __init__(self, database_path: Path, adapters=None):
         self.database_path = Path(database_path)
+        self.adapter_manager = self._manager(adapters) if adapters is not None else None
+
+    def _manager(self, adapters=None) -> AdapterManager:
+        if adapters is not None:
+            return AdapterManager(adapters)
+        if self.adapter_manager is None:
+            raise ValueError("No runtime adapter registry configured")
+        return self.adapter_manager
 
     def enqueue(self, *, project_id: str, run_id: str, conversation_id: str,
                 sender_id: str, recipient_id: str, message_type: MessageType,
@@ -63,7 +72,7 @@ class MessageRouter:
             apply_migrations(connection)
             return MessageRepository(connection).list_for_run(project_id, run_id)
 
-    def dispatch_next(self, adapters: Mapping[str, MessageAdapter], *, project_id: str | None = None,
+    def dispatch_next(self, adapters: Mapping[str, MessageAdapter] | AdapterRegistry | None = None, *, project_id: str | None = None,
                       run_id: str | None = None) -> QueuedMessage | None:
         with closing(open_database(self.database_path)) as connection:
             apply_migrations(connection)
@@ -150,7 +159,7 @@ class MessageRouter:
 
 
 
-    def poll_response_wait(self, message_id: str, adapters: Mapping[str, MessageAdapter]) -> dict:
+    def poll_response_wait(self, message_id: str, adapters: Mapping[str, MessageAdapter] | AdapterRegistry | None = None) -> dict:
         """Poll one due response snapshot for a delivered message; never resubmit it."""
         queued = self.get(message_id)
         if queued is None:
@@ -163,7 +172,7 @@ class MessageRouter:
         return ResponseWaitManager(self.database_path).poll_once(message_id, adapter)
 
 
-    def poll_due_responses(self, adapters: Mapping[str, MessageAdapter], *, limit: int = 100) -> list[dict]:
+    def poll_due_responses(self, adapters: Mapping[str, MessageAdapter] | AdapterRegistry | None = None, *, limit: int = 100) -> list[dict]:
         """Advance due response waits once; intended for a bounded Core scheduler tick."""
         manager = ResponseWaitManager(self.database_path)
         results = []
