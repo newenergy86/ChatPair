@@ -32,7 +32,9 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 | C4.2 | P1 | Implement configurable Workflow Engine | **COMPLETE** - per-run stages, assigned tasks, required inputs, verified evidence, rework and owner approval gates tested |
 | C5.1 | P1 | Implement Project Memory, History Manager and Audit Log | **COMPLETE** - approved/proposed memory, source provenance, immutable transcript, cursor-paginated activity and audit tests pass |
 | C6.1 | P2 | Add minimal local control API/UI | **COMPLETE** - authenticated loopback UI/API controls projects, participants, runs, workflow, memory, decisions, history and deterministic mock message relay |
-| C7.1 | P0 | Verify adapter contract and integration readiness | **COMPLETE** - v1 typed send contract, idempotency propagation and mock contract tests pass; lifecycle methods documented as deferred; live gate unchanged |
+| C7.1 | P0 | Verify adapter contract and integration readiness | **COMPLETE** - v1 typed send contract, idempotency propagation and mock contract tests pass; live gate unchanged |
+| C7.2.1 | P1 | Implement adapter lifecycle contract and MockAdapter behavior | **IN PROGRESS** - typed connect/disconnect/health check; lifecycle tests pass; router remains backward-compatible |
+| C7.2.2 | P1 | Design response observation and asynchronous waiting boundary | Typed delivery/response status and completion observation; safe timeout/recovery behavior; no live transport |
 | G4.1 | P0 | Validate live MVP relay when and only when integration is authorized | At least 10 alternating handoffs, no manual transfer, no paid model API |
 | G5.1 | P2 | Evaluate third independent Reviewer | Separate proposal and explicit owner approval |
 
@@ -51,6 +53,6 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 
 ## Current next task
 
-**G1.3 - Supported/authorized integration research:** continue only bounded research for a permitted way to connect the two ordinary Chat-mode chats. Core remains mock-only until the authorization gate clears.
+**C7.2.1 - Adapter lifecycle:** implement and verify the provider-neutral lifecycle contract against MockAdapter. Then proceed to C7.2.2 response observation. Live integration remains gated.
 
 G1.3 may continue as a separate, bounded research task. It does not authorize live browser automation and must not block mock-based Core development.
