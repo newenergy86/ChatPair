@@ -156,7 +156,10 @@ class ResponseWaitManager:
                 apply_migrations(connection)
                 message = MessageRepository(connection).get(message_id)
                 if message is not None:
-                    MessageRepository(connection).enqueue(
+                    repository = MessageRepository(connection)
+                    if repository.get_by_idempotency(message.envelope.project_id,message.envelope.run_id,
+                                                     f"reply:{message_id}") is None:
+                        repository.enqueue(
                         project_id=message.envelope.project_id,run_id=message.envelope.run_id,
                         conversation_id=message.envelope.conversation_id,
                         sender_id=message.envelope.recipient_id,recipient_id=message.envelope.sender_id,
@@ -180,6 +183,8 @@ class ResponseWaitManager:
                 return wait
             connection.execute("UPDATE response_waits SET state='CANCELLED',completed_at=?,updated_at=?,error=? WHERE id=? AND state='WAITING'",
                                (now,now,reason,wait["id"]))
+            connection.execute("UPDATE runs SET response_started_at=NULL,updated_at=? WHERE id=?",
+                               (now,wait["run_id"]))
             self._pause_run(connection,wait["run_id"],reason,now)
             self._event(connection,wait["project_id"],wait["run_id"],"RESPONSE_WAIT_CANCELLED",
                         reason,now,{"message_id":message_id})
@@ -190,6 +195,8 @@ class ResponseWaitManager:
             "UPDATE response_waits SET state=?,completed_at=?,updated_at=?,error=? WHERE id=? AND state='WAITING'",
             (state,now,now,error,wait["id"]),
         )
+        connection.execute("UPDATE runs SET response_started_at=NULL,updated_at=? WHERE id=?",
+                           (now,wait["run_id"]))
         self._pause_run(connection,wait["run_id"],error,now)
         self._event(connection,wait["project_id"],wait["run_id"],f"RESPONSE_{state}",
                     error,now,{"message_id":wait["message_id"]})
