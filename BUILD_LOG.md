@@ -733,3 +733,21 @@
 - Windows pytest, compileall and `git diff --check` are pending.
 - No local test execution is claimed in this environment.
 - MockAdapter only; live ChatGPT integration authorization gate remains unchanged. `main` remains unchanged.
+
+
+## 2026-12-10 — C7.6 Response Polling Runtime Consistency — Windows verification
+
+### Verification
+- Environment: Windows / Python 3.14.6 / pytest 8.4.2.
+- Focused `tests/test_runtime_adapter_wiring.py tests/test_response_waits.py`: **10 passed** in 1.54 seconds.
+- Full regression suite: **198 passed** in 15.24 seconds.
+- The regression test confirms `poll_due_responses()` reuses the retained project registry without a per-call adapter mapping, transitions PENDING to COMPLETE, forwards exactly one reply and does not resubmit the original message.
+- `compileall`, `git diff --check`, branch name and working-tree status were not included in the supplied log; these checks remain to be confirmed on the Windows checkout.
+
+### Conclusion
+- C7.6 Response Polling Runtime Consistency is implemented and its focused and full pytest suites are verified on Windows.
+- MockAdapter only. No live ChatGPT adapter, browser automation, paid API, local LLM, credentials or real ChatGPT session was used.
+- Live integration authorization gate remains unchanged; `main` remains unchanged.
+
+### Next task
+- Review and define the next bounded Core increment (C7.7) before implementation.
