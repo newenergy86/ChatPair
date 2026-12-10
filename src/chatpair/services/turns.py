@@ -1,5 +1,5 @@
 """Bounded handoff accounting and run deadline enforcement."""
-from datetime import datetime
+from datetime import datetime, timedelta
 import json
 import sqlite3
 from uuid import uuid4
@@ -118,12 +118,23 @@ class TurnController:
 
 
     def finish_handoff(self, run_id: str, message_id: str, *, queue_state: QueueState,
-                       error: str | None = None, response_complete: bool = False) -> None:
+                       error: str | None = None, response_complete: bool = False,
+                       response_wait_interval_seconds: float | None = None) -> None:
         """Commit delivery outcome, response timer and any safety pause atomically."""
         if queue_state not in {QueueState.DELIVERED, QueueState.FAILED, QueueState.DELIVERY_UNKNOWN}:
             raise ValueError("A handoff must finish as DELIVERED, FAILED or DELIVERY_UNKNOWN")
         if not isinstance(response_complete, bool):
             raise ValueError("response_complete must be boolean")
+        if response_wait_interval_seconds is not None and (
+            isinstance(response_wait_interval_seconds, bool)
+            or not isinstance(response_wait_interval_seconds, (int, float))
+            or response_wait_interval_seconds <= 0
+        ):
+            raise ValueError("response_wait_interval_seconds must be positive")
+        if response_wait_interval_seconds is not None and (
+            queue_state != QueueState.DELIVERED or response_complete
+        ):
+            raise ValueError("a response wait requires delivered, incomplete response state")
         if queue_state != QueueState.DELIVERED and not error:
             raise ValueError("Failed or unknown delivery requires an error reason")
         now = self.clock()
@@ -140,6 +151,27 @@ class TurnController:
             if run is None:
                 raise ValueError("Run not found")
             if queue_state == QueueState.DELIVERED:
+                if response_wait_interval_seconds is not None:
+                    message = self.connection.execute(
+                        "SELECT project_id,idempotency_key FROM messages WHERE id=?", (message_id,)
+                    ).fetchone()
+                    if message is None or run["response_started_at"] is None:
+                        raise ValueError("cannot persist response wait without message identity and active deadline")
+                    deadline = (_parse(run["response_started_at"]) +
+                                timedelta(seconds=run["response_timeout_seconds"])).isoformat(
+                                    timespec="microseconds").replace("+00:00", "Z")
+                    self.connection.execute(
+                        """INSERT INTO response_waits
+                           (id,project_id,run_id,message_id,idempotency_key,state,poll_interval_seconds,
+                            poll_count,started_at,next_poll_at,deadline_at,created_at,updated_at)
+                           VALUES(?,?,?,?,?,'WAITING',?,0,?,?,?,?,?)""",
+                        (str(uuid4()),message["project_id"],run_id,message_id,message["idempotency_key"],
+                         float(response_wait_interval_seconds),run["response_started_at"],now,deadline,now,now),
+                    )
+                    self._event(run,"RESPONSE_WAIT_STARTED",run["status"],run["status"],
+                                "Response observation scheduled",now,
+                                {"message_id":message_id,"deadline_at":deadline,
+                                 "poll_interval_seconds":float(response_wait_interval_seconds)})
                 if response_complete and run["response_started_at"] is not None:
                     self.connection.execute(
                         "UPDATE runs SET response_started_at=NULL,updated_at=? WHERE id=?",
