@@ -39,9 +39,13 @@ Core responsibilities:
 - enforce permissions, run state, handoff limits and workflow;
 - persist receipts and decide whether to pause, stop or permit a safe retry.
 
-## Conceptual lifecycle operations not implemented in v1
+## Implemented lifecycle contract (C7.2.1)
 
-The broader `CORE_SPEC.md` lists `connect`, `disconnect`, `get_delivery_status`, `get_response`, `get_conversation_info` and `health_check` as conceptual adapter capabilities. They are **not implemented or consumed by the current router**. They belong to a future Adapter Manager/session-observation increment and must receive typed return values and explicit error semantics before any live adapter is considered. The current mock returns a completed result synchronously and therefore does not need polling or session lifecycle operations.
+The optional `AdapterLifecycle` protocol is separate from `MessageAdapter`, so existing router-only adapters remain compatible. It defines `connect()`, `disconnect()` and `health_check() -> AdapterHealth`. `AdapterHealth` reports a typed `CONNECTED` or `DISCONNECTED` state and optional diagnostic detail. `is_healthy` is derived from the state. Lifecycle methods are idempotent by contract. `MockAdapter` implements this protocol; it starts connected to preserve the existing deterministic dispatch behavior, supports repeated connect/disconnect calls, and rejects sends while disconnected as a definite pre-submission failure. The Router does not yet orchestrate lifecycle calls.
+
+## Deferred response observation
+
+`get_delivery_status`, `get_response`, `get_conversation_info` and completion observation are not implemented or consumed. They remain a separate C7.2.2 design task because response waiting may require a change to the current synchronous dispatch flow.
 
 ## Integration gate
 
