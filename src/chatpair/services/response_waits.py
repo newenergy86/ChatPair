@@ -152,36 +152,36 @@ class ResponseWaitManager:
                             "Adapter response is still pending",now,{"message_id":message_id})
                 return dict(connection.execute("SELECT * FROM response_waits WHERE id=?", (current["id"],)).fetchone())
             if snapshot.state == AdapterResponseState.COMPLETE:
-                connection.execute(
+                # The terminal wait state and its forwarded reply are one durable unit.
+                # A crash can therefore leave neither half committed.
+                connection.execute("BEGIN IMMEDIATE")
+                updated = connection.execute(
                     """UPDATE response_waits SET state='COMPLETE',poll_count=poll_count+1,
                        completed_at=?,updated_at=?,reply_type=?,reply_content=? WHERE id=? AND state='WAITING'""",
                     (now,now,snapshot.reply.message_type.value if snapshot.reply else None,
                      snapshot.reply.content if snapshot.reply else None,current["id"]),
                 )
-                connection.execute("UPDATE runs SET response_started_at=NULL,updated_at=? WHERE id=?",
-                                   (now,current["run_id"]))
-                self._event(connection,current["project_id"],current["run_id"],"RESPONSE_COMPLETED",
-                            "Adapter confirmed response completion",now,{"message_id":message_id})
+                if updated.rowcount == 1:
+                    connection.execute("UPDATE runs SET response_started_at=NULL,updated_at=? WHERE id=?",
+                                       (now,current["run_id"]))
+                    self._event(connection,current["project_id"],current["run_id"],"RESPONSE_COMPLETED",
+                                "Adapter confirmed response completion",now,{"message_id":message_id})
+                    if snapshot.reply is not None:
+                        repository = MessageRepository(connection)
+                        reply_key = f"reply:{message_id}"
+                        if repository.get_by_idempotency(current["project_id"],current["run_id"],reply_key) is None:
+                            repository.enqueue_in_transaction(
+                                project_id=current["project_id"],run_id=current["run_id"],
+                                conversation_id=current["conversation_id"],
+                                sender_id=current["recipient_id"],recipient_id=current["sender_id"],
+                                message_type=snapshot.reply.message_type,content=snapshot.reply.content,
+                                correlation_id=current["correlation_id"],
+                                idempotency_key=reply_key,metadata={"in_reply_to":message_id},
+                            )
                 result = dict(connection.execute("SELECT * FROM response_waits WHERE id=?", (current["id"],)).fetchone())
             else:
                 return self._finish(connection,current,snapshot.state.value,snapshot.error or "Response observation failed",now)
 
-        if snapshot.state == AdapterResponseState.COMPLETE and snapshot.reply is not None:
-            with open_database(self.database_path) as connection:
-                apply_migrations(connection)
-                message = MessageRepository(connection).get(message_id)
-                if message is not None:
-                    repository = MessageRepository(connection)
-                    if repository.get_by_idempotency(message.envelope.project_id,message.envelope.run_id,
-                                                     f"reply:{message_id}") is None:
-                        repository.enqueue(
-                        project_id=message.envelope.project_id,run_id=message.envelope.run_id,
-                        conversation_id=message.envelope.conversation_id,
-                        sender_id=message.envelope.recipient_id,recipient_id=message.envelope.sender_id,
-                        message_type=snapshot.reply.message_type,content=snapshot.reply.content,
-                        correlation_id=message.envelope.correlation_id,
-                        idempotency_key=f"reply:{message_id}",metadata={"in_reply_to":message_id},
-                    )
         return result
 
     def cancel(self, message_id: str, *, reason: str = "Response wait cancelled by owner") -> dict:

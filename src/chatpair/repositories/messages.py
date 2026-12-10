@@ -28,21 +28,33 @@ class MessageRepository:
                 sender_id: str, recipient_id: str, message_type: MessageType,
                 content: str, correlation_id: str, idempotency_key: str,
                 metadata: dict | None = None) -> QueuedMessage:
-        if not idempotency_key or not idempotency_key.strip():
+        with self._connection:
+            return self.enqueue_in_transaction(
+                project_id=project_id, run_id=run_id, conversation_id=conversation_id,
+                sender_id=sender_id, recipient_id=recipient_id, message_type=message_type,
+                content=content, correlation_id=correlation_id,
+                idempotency_key=idempotency_key, metadata=metadata,
+            )
+
+    def enqueue_in_transaction(self, *, project_id: str, run_id: str, conversation_id: str,
+                               sender_id: str, recipient_id: str, message_type: MessageType,
+                               content: str, correlation_id: str, idempotency_key: str,
+                               metadata: dict | None = None) -> QueuedMessage:
+        """Insert a message and its queue row without committing the caller's transaction."""
+        if not isinstance(idempotency_key, str) or not idempotency_key.strip():
             raise ValueError("idempotency_key must be non-empty")
         now, message_id = _now(), str(uuid4())
         envelope = MessageEnvelope(message_id,project_id,run_id,conversation_id,sender_id,recipient_id,
                                    message_type,content,correlation_id,now,metadata=metadata or {})
         metadata_json = json.dumps(envelope.metadata,ensure_ascii=False,sort_keys=True)
-        with self._connection:
-            self._connection.execute("""INSERT INTO messages
-                (id,project_id,run_id,conversation_id,sender_id,recipient_id,message_type,content,
-                 correlation_id,idempotency_key,metadata_json,created_at)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
-                (message_id,project_id,run_id,conversation_id,sender_id,recipient_id,message_type.value,
-                 content,correlation_id,idempotency_key,metadata_json,now))
-            self._connection.execute("INSERT INTO message_queue(message_id,state,enqueued_at,updated_at) VALUES (?,'QUEUED',?,?)",
-                                     (message_id,now,now))
+        self._connection.execute("""INSERT INTO messages
+            (id,project_id,run_id,conversation_id,sender_id,recipient_id,message_type,content,
+             correlation_id,idempotency_key,metadata_json,created_at)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (message_id,project_id,run_id,conversation_id,sender_id,recipient_id,message_type.value,
+             content,correlation_id,idempotency_key,metadata_json,now))
+        self._connection.execute("INSERT INTO message_queue(message_id,state,enqueued_at,updated_at) VALUES (?,'QUEUED',?,?)",
+                                 (message_id,now,now))
         result = self.get(message_id)
         assert result is not None
         return result
