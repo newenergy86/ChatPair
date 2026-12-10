@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-10  
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1 through C7.4 verified against MockAdapter; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1 through C7.5 verified against MockAdapter; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective вЂ” owner-confirmed
 
@@ -300,12 +300,15 @@ C7.3 is implemented and verified on the Windows development environment. Lifecyc
 - Proposed next increment: C7.5 Runtime Adapter Wiring — connect factory-built registry instances to MessageRouter and application lifecycle. This does not change the live integration blocker or add a live provider.
 
 
-## C7.5 Runtime Adapter Wiring — in progress
+## C7.5 Runtime Adapter Wiring — COMPLETE, Windows verified
 
 - Created branch `c7.5-runtime-adapter-wiring` from the verified C7.4 baseline; `main` remains unchanged.
-- `AdapterManager` now accepts and retains a shared `AdapterRegistry`, while preserving the legacy mapping constructor.
-- `MessageRouter` can retain a project registry and use it for dispatch and response polling without per-call adapter mappings; legacy mapping calls remain supported.
+- `AdapterManager` accepts and retains a shared `AdapterRegistry`, while preserving the legacy mapping constructor.
+- `MessageRouter` retains a project registry and uses it for dispatch and response polling without per-call adapter mappings; legacy mapping calls remain supported.
 - Local API caches one router/registry per project and rebuilds it lazily from persisted participant configuration after process restart. Participant creation invalidates the affected project cache.
 - Factory-built MockAdapters preserve the deterministic mock reply used by the local UI. No live provider transport or ChatGPT UI automation was added.
 - Added runtime-wiring tests for shared-registry dispatch, fail-closed missing registry, and reconstruction from persisted config.
-- **Status:** implementation in progress; Windows pytest, compileall and diff verification are pending.
+- Windows verification: **197 pytest tests passed** in 14.90 seconds (Python 3.14.6 / pytest 8.4.2).
+- `python -m compileall -q src tests`: passed. `git diff --check`: passed with no output.
+- The only untracked item on the Windows checkout was the local test log `pytest_errors.txt`; it was not added to the repository.
+- **Conclusion:** C7.5 is implemented and verified on Windows against MockAdapter. No live ChatGPT adapter, paid model API, browser automation, or external provider integration was added. The live integration authorization gate remains unchanged.
