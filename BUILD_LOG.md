@@ -470,3 +470,45 @@
 ### Next task
 - Verify C7.2.1 on Windows (focused messaging tests, full pytest suite, compileall and git diff --check).
 - Then proceed to C7.2.2: define response-observation/status semantics and the asynchronous waiting boundary without implementing a live provider transport.
+
+
+## 2026-12-10 — C7.2.1 Windows verification
+
+### Verification
+- Windows full suite: **140 pytest tests passed** in 6.81 seconds.
+- Focused `tests/test_messaging.py`: **30 passed** in 3.48 seconds.
+- `python -m compileall src tests`: passed.
+- `git diff --check`: passed with no output.
+- Pytest's default Windows temp/cache path initially raised WinError 5. The successful runs used a project-local temporary directory, `--basetemp` and `-p no:cacheprovider`; no source-code workaround was needed.
+- Detailed evidence recorded in `C7.2.1_VERIFICATION.md`.
+
+### Conclusion
+- C7.2.1 is implemented and locally verified on Windows.
+- No live provider transport or authorization status changed.
+
+## 2026-12-10 — C7.2.2 Response Observation contract and MockAdapter
+
+### Implemented
+- Added optional `ResponseObserver` protocol with `get_response(message, idempotency_key) -> AdapterResponse`.
+- Added typed `AdapterResponseState` values: `PENDING`, `COMPLETE`, `FAILED`, and `UNKNOWN`.
+- Added validation rules: only COMPLETE may carry a reply; FAILED/UNKNOWN require an error; PENDING cannot expose partial content or an error.
+- Kept response observation separate from `MessageAdapter.send_message` and optional, preserving compatibility with send-only adapters.
+- Implemented MockAdapter response snapshots. The PENDING_RESPONSE fault deterministically transitions from pending to complete after a configurable number of polls; repeated completed reads are stable.
+- Partial responses remain PENDING and are never exposed by the observer as complete reply content.
+- Observation is non-blocking and does not resubmit the original message or increment send calls.
+- Exported the new protocol/types and documented the boundary in `ADAPTER_CONTRACT.md`, `ROADMAP.md` and `PROJECT_STATUS.md`.
+
+### Verification status
+- Added tests for observer protocol conformance, pending-to-complete transition, stable repeated reads, partial-response suppression, message/key mismatch rejection and response-state validation.
+- Windows runtime verification for these new tests is pending; do not mark C7.2.2 complete yet.
+
+### Deliberately deferred
+- MessageRouter polling orchestration, polling cadence, cancellation, persisted response-wait handles and restart-safe wait recovery.
+- These require a separate Core/TurnController integration increment; no synchronous blocking loop was added to the adapter.
+
+### Scope
+- MockAdapter only. No live provider transport, browser automation, paid API, local LLM, credentials or real chat session used.
+- Live integration authorization gate remains unchanged.
+
+### Next task
+- Run focused messaging tests and the full Windows suite for C7.2.2. If green, design the smallest Core polling/wait integration as a separately bounded increment.
