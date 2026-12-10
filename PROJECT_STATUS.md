@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-10  
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1 through C7.2.2 verified against MockAdapter; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1 through C7.2.3 verified against MockAdapter; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective вЂ” owner-confirmed
 
@@ -24,7 +24,7 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Roadmap updated with C1вЂ“C7 implementation phases.
 - Core may be developed and tested against deterministic mock adapters.
 - No live provider adapter is approved or implemented.
-- Core implementation is maintained on incremental feature branches; the latest completed phase is `c6.1-local-control-api-ui`. The `main` branch remains unchanged until an explicit integration decision.
+- Core implementation is maintained on incremental feature branches; the latest completed phase is `c7.2-adapter-lifecycle`. The `main` branch remains unchanged until an explicit integration decision.
 
 ## C1.1 implementation status
 
@@ -211,6 +211,21 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Runtime verification is pending on the Windows development environment. Do not mark C7.2.3 complete until the focused and full suites pass.
 - MockAdapter only. Live integration authorization gate remains unchanged.
 
-## Next action
+## C7.2.3 Core Response-Wait Orchestration — Windows verified
 
-**C7.2.3 verification:** run the focused response-wait and messaging tests, then the full Windows suite, `compileall` and `git diff --check`.
+### Verification
+- Windows 10 / Python 3.13.0 / pytest 8.4.2.
+- Focused response-wait, messaging, migration and persistence tests: **52 passed** in 3.59 seconds.
+- Full Windows test suite: **152 passed** in 7.20 seconds.
+- `python -m compileall -q src tests`: passed.
+- `git diff --check`: passed with no output.
+- Pytest used a project-local temporary directory, `--basetemp` and `-p no:cacheprovider`.
+
+### Conclusion
+- C7.2.3 is implemented and verified on the Windows development environment.
+- Persisted response waits, bounded polling, reply forwarding/idempotency, timeout, cancellation and restart/resume behavior pass the focused and full regression suites.
+- No live provider transport or real ChatGPT session was used. The live integration authorization gate remains unchanged.
+- `main` remains unchanged; work stays on `c7.2-adapter-lifecycle`.
+
+### Next action
+**C7.3 — Adapter Manager orchestration:** define the smallest next increment for managing adapter lifecycle and health at Core level, preserving send-only adapter compatibility and the live integration gate.
