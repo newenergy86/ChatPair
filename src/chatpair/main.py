@@ -210,7 +210,10 @@ def create_app(settings: Settings|None=None)->FastAPI:
     @app.post("/api/projects/{project_id}/participants",status_code=201)
     def create_participant(project_id:str,payload:ParticipantCreate,owner:str=Depends(require_owner),db=Depends(connection)):
         project_exists(db,project_id)
-        try: return _data(ParticipantRepository(db).create(project_id,payload.participant_key,payload.display_name,payload.role_key,payload.instructions,"mock",payload.enabled))
+        try:
+            participant = ParticipantRepository(db).create(project_id,payload.participant_key,payload.display_name,payload.role_key,payload.instructions,"mock",payload.enabled)
+            app.state.project_routers.pop(project_id, None)
+            return _data(participant)
         except ValueError as exc: handle_value_error(exc)
         except Exception as exc:
             import sqlite3
