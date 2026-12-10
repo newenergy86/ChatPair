@@ -168,3 +168,36 @@ def test_router_dispatch_persists_wait_for_async_observer(tmp_path):
     polled = router.poll_response_wait(queued.envelope.message_id, {b.id: adapter})
     assert polled["state"] == "WAITING"
     assert adapter.calls == 1
+
+def test_response_completion_and_reply_enqueue_roll_back_together(tmp_path):
+    db, project, a, b, run, queued, clock, states, adapter, manager, wait = prepare_wait(
+        tmp_path, pending_polls=0
+    )
+    with open_database(db) as connection:
+        connection.execute(
+            """CREATE TRIGGER reject_reply_queue_insert
+               BEFORE INSERT ON message_queue
+               WHEN (SELECT idempotency_key FROM messages WHERE id=NEW.message_id) LIKE 'reply:%'
+               BEGIN SELECT RAISE(ABORT, 'simulated reply queue failure'); END"""
+        )
+
+    with pytest.raises(Exception, match="simulated reply queue failure"):
+        manager.poll_once(queued.envelope.message_id, adapter)
+
+    persisted = manager.get(queued.envelope.message_id)
+    assert persisted["state"] == "WAITING"
+    assert persisted["reply_content"] is None
+    current_run = get_run(db, run.id, clock)
+    assert current_run["status"] == "RUNNING"
+    assert current_run["response_started_at"] is not None
+    with open_database(db) as connection:
+        reply_count = connection.execute(
+            "SELECT COUNT(*) FROM messages WHERE run_id=? AND idempotency_key=?",
+            (run.id, f"reply:{queued.envelope.message_id}"),
+        ).fetchone()[0]
+        completed_events = connection.execute(
+            "SELECT COUNT(*) FROM events WHERE run_id=? AND event_type='RESPONSE_COMPLETED'",
+            (run.id,),
+        ).fetchone()[0]
+    assert reply_count == 0
+    assert completed_events == 0
