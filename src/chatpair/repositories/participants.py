@@ -1,9 +1,12 @@
 """Participant persistence operations."""
 
 from datetime import datetime, timezone
+import json
 import sqlite3
+from typing import Any
 from uuid import uuid4
 
+from chatpair.adapters.config import serialize_adapter_config, validate_adapter_config
 from chatpair.models.participant import Participant
 
 
@@ -16,6 +19,11 @@ def _from_row(row: sqlite3.Row | None) -> Participant | None:
         return None
     values = dict(row)
     values["enabled"] = bool(values["enabled"])
+    raw_config = values.pop("adapter_config_json", "{}")
+    try:
+        values["adapter_config"] = validate_adapter_config(json.loads(raw_config))
+    except (TypeError, ValueError, json.JSONDecodeError) as exc:
+        raise ValueError("Stored participant adapter config is invalid") from exc
     return Participant(**values)
 
 
@@ -32,6 +40,7 @@ class ParticipantRepository:
         instructions: str = "",
         adapter_type: str = "mock",
         enabled: bool = True,
+        adapter_config: dict[str, Any] | None = None,
     ) -> Participant:
         participant_key = participant_key.strip()
         display_name = display_name.strip()
@@ -44,17 +53,20 @@ class ParticipantRepository:
             raise ValueError("Participant role key must not be empty")
         if adapter_type != "mock":
             raise ValueError("Only the mock adapter is available in this phase")
+        config_json = serialize_adapter_config(adapter_config)
 
         now = _utc_now()
         participant_id = str(uuid4())
         self._connection.execute(
             """INSERT INTO participants(
                 id, project_id, participant_key, display_name, role_key,
-                instructions, adapter_type, enabled, created_at, updated_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+                instructions, adapter_type, enabled, created_at, updated_at,
+                adapter_config_json
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
             (
                 participant_id, project_id, participant_key, display_name,
                 role_key, instructions.strip(), adapter_type, int(enabled), now, now,
+                config_json,
             ),
         )
         self._connection.commit()
@@ -74,4 +86,5 @@ class ParticipantRepository:
             WHERE project_id = ? ORDER BY created_at, id""",
             (project_id,),
         ).fetchall()
-        return [Participant(**{**dict(row), "enabled": bool(row["enabled"])}) for row in rows]
+        participants = [_from_row(row) for row in rows]
+        return [participant for participant in participants if participant is not None]
