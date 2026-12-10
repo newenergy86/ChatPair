@@ -28,8 +28,7 @@ from chatpair.services.memory import ProjectMemoryService
 from chatpair.services.history import HistoryManager
 from chatpair.services.audit import AuditLog
 from chatpair.models.message import MessageType
-from chatpair.adapters.mock import MockAdapter
-from chatpair.adapters.protocol import AdapterReply
+from chatpair.service import prepare_project_adapters
 from chatpair.router import MessageRouter
 
 logger=logging.getLogger(__name__)
@@ -133,6 +132,15 @@ def create_app(settings: Settings|None=None)->FastAPI:
         with closing(open_database(cfg.database_path)) as connection: apply_migrations(connection)
 
     app=FastAPI(title="ChatPair Local Control",version="0.2.0",lifespan=lifespan)
+    app.state.project_routers = {}
+
+    def project_router(project_id: str) -> MessageRouter:
+        router = app.state.project_routers.get(project_id)
+        if router is None:
+            registry = prepare_project_adapters(cfg.database_path, project_id)
+            router = MessageRouter(cfg.database_path, registry)
+            app.state.project_routers[project_id] = router
+        return router
 
     @app.middleware("http")
     async def enforce_loopback(request, call_next):
@@ -380,12 +388,8 @@ def create_app(settings: Settings|None=None)->FastAPI:
     def dispatch_next(project_id:str,run_id:str,owner:str=Depends(require_owner),db=Depends(connection)):
         run=run_in_project(db,project_id,run_id)
         if run["status"]!="RUNNING": raise HTTPException(status_code=409,detail="Run must be RUNNING before dispatch")
-        participants=ParticipantRepository(db).list_for_project(project_id)
-        adapters={p.id:MockAdapter(handler=lambda message: AdapterReply(MessageType.ANSWER,
-            "Mock response: "+message.content) if message.message_type!=MessageType.ANSWER else None)
-            for p in participants if p.enabled}
         try:
-            result=MessageRouter(cfg.database_path).dispatch_next(adapters,project_id=project_id,run_id=run_id)
+            result=project_router(project_id).dispatch_next(project_id=project_id,run_id=run_id)
             return _data(result) if result is not None else {"status":"empty","message":"No queued messages for this run"}
         except (ValueError,PermissionError) as exc: handle_value_error(exc)
 
