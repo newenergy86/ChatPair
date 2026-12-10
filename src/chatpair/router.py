@@ -18,6 +18,7 @@ from chatpair.repositories.messages import MessageRepository
 from chatpair.services.state import StateManager
 from chatpair.services.turns import TurnController, TurnCycleDetected, TurnLimitExceeded
 from chatpair.services.response_waits import ResponseWaitManager
+from chatpair.services.adapter_manager import AdapterManager
 
 
 class MessageRouter:
@@ -95,6 +96,9 @@ class MessageRouter:
                 return repo.get(envelope.message_id)
 
         try:
+            adapter = adapter_manager.prepare_for_use(envelope.recipient_id)
+            if adapter is None:
+                raise AdapterDeliveryError("No adapter registered for recipient")
             adapter_result = adapter.send_message(envelope, queued.idempotency_key)
             if not isinstance(adapter_result, AdapterResult):
                 raise DeliveryUnknownError("adapter returned an invalid result; delivery cannot be confirmed")
@@ -150,9 +154,11 @@ class MessageRouter:
         queued = self.get(message_id)
         if queued is None:
             raise ValueError("message not found")
-        adapter = adapters.get(queued.envelope.recipient_id)
+        adapter_manager = AdapterManager(adapters)
+        adapter = adapter_manager.get(queued.envelope.recipient_id)
         if adapter is None or not isinstance(adapter, ResponseObserver):
             raise ValueError("recipient adapter does not support response observation")
+        adapter = adapter_manager.prepare_for_use(queued.envelope.recipient_id)
         return ResponseWaitManager(self.database_path).poll_once(message_id, adapter)
 
 
@@ -164,8 +170,10 @@ class MessageRouter:
             queued = self.get(wait["message_id"])
             if queued is None:
                 continue
-            adapter = adapters.get(queued.envelope.recipient_id)
+            adapter_manager = AdapterManager(adapters)
+            adapter = adapter_manager.get(queued.envelope.recipient_id)
             if adapter is None or not isinstance(adapter, ResponseObserver):
                 continue
+            adapter = adapter_manager.prepare_for_use(queued.envelope.recipient_id)
             results.append(manager.poll_once(wait["message_id"], adapter))
         return results
