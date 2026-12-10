@@ -1,6 +1,7 @@
 """Persistent, non-blocking response wait orchestration for delivered messages."""
 from datetime import datetime, timedelta
 import json
+import sqlite3
 from pathlib import Path
 from uuid import uuid4
 
