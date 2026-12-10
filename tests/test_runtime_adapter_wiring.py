@@ -127,4 +127,4 @@ def test_due_response_polling_reuses_project_registry_without_per_call_mapping(t
 
     replies = router.list_for_run(project.id, run.id)
     assert len(replies) == 2
-    assert replies[1].envelope.idempotency_key == f"reply:{queued.envelope.message_id}"
+    assert replies[1].idempotency_key == f"reply:{queued.envelope.message_id}"
