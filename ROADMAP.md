@@ -37,7 +37,7 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 | C7.2.2 | P1 | Define response observation and asynchronous waiting boundary | **COMPLETE** - typed PENDING/COMPLETE/FAILED/UNKNOWN snapshots; optional non-blocking observer; deterministic mock polling; focused suite (36) and full suite (146) pass |
 | C7.2.3 | P1 | Core response-wait orchestration | **COMPLETE** - persistent wait records, bounded polling, timeout, cancellation, idempotent reply forwarding and restart recovery; Windows focused suite (52) and full suite (152) pass |
 | C7.3 | P1 | Core Adapter Manager orchestration | **COMPLETE** - adapter registry facade, lifecycle health checks, safe reconnect before send/observation, definite pre-submit failure handling and send-only compatibility; Windows focused suite (48) and full suite (158) pass |
-| C7.4 | P1 | Transport Adapter Foundation | **IN PROGRESS** — typed adapter registry and capability validation implemented; persistent non-secret endpoint configuration and factory lifecycle remain |
+| C7.4 | P1 | Transport Adapter Foundation | **IN PROGRESS** — typed adapter registry, capability validation, and persisted non-secret participant adapter configuration implemented; adapter factory lifecycle and pre-run validation wiring remain |
 | G4.1 | P0 | Validate live MVP relay when and only when integration is authorized | At least 10 alternating handoffs, no manual transfer, no paid model API |
 | G5.1 | P2 | Evaluate third independent Reviewer | Separate proposal and explicit owner approval |
 
@@ -56,4 +56,4 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 
 ## Current next task
 
-**G1.3 result: BLOCKER REAFFIRMED.** No documented and authorized send/receive path for two ordinary Chat-mode chats was found under the current constraints. The live integration gate remains closed. Next owner decision: whether to request written clarification/authorization from OpenAI Support. No support request has been sent. Mock-based Core development may continue independently.
+**C7.4 implementation continues on `c7.4-transport-foundation`.** Next: implement adapter factory/creation lifecycle and connect capability validation to run preparation. Live integration remains blocked by G1.3; no live provider transport is being added.
