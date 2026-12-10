@@ -556,3 +556,23 @@
 
 ### Next task
 - Run focused response-wait/messaging tests, full pytest suite, `compileall src tests` and `git diff --check` on the Windows development environment.
+
+
+## 2026-12-10 — C7.2.3 Windows verification
+
+### Verification
+- Environment: Windows 10, Python 3.13.0, pytest 8.4.2.
+- Focused response-wait/messaging/migration/persistence tests: **52 passed** in 3.59 seconds.
+- Full regression suite: **152 passed** in 7.20 seconds.
+- `python -m compileall -q src tests`: passed.
+- `git diff --check`: passed with no output.
+- Test runs used a project-local temporary directory, `--basetemp` and `-p no:cacheprovider`.
+
+### Conclusion
+- C7.2.3 Core Response-Wait Orchestration is implemented and verified on Windows.
+- Durable waits, bounded non-blocking polling, one-time reply forwarding, timeout, cancellation and restart/resume behavior are covered by passing tests.
+- No live provider transport, browser automation, paid model API, local LLM, credentials or real ChatGPT session was used.
+- Live integration authorization gate remains unchanged; `main` remains unchanged.
+
+### Next task
+- C7.3 — define the smallest Core-level Adapter Manager increment for lifecycle and health orchestration, preserving compatibility with send-only adapters.
