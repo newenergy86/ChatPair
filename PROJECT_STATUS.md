@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-10  
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1 through C7.3 verified against MockAdapter; C7.4 implementation is complete pending Windows verification; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1 through C7.4 verified against MockAdapter; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective вЂ” owner-confirmed
 
@@ -288,5 +288,13 @@ C7.3 is implemented and verified on the Windows development environment. Lifecyc
 - Added mock-only AdapterFactory with explicit builder registration and strict configuration validation. `mock` remains the only available persisted adapter type.
 - Added `prepare_project_adapters` to load enabled participants, construct runtime adapters and validate declared capabilities before dispatch. Invalid or unmet requirements fail closed.
 - Runtime adapter instances and connection state remain in memory; no credentials or session data are persisted.
-- The owner verified the preceding persistence increment on Windows: **179 tests passed** (one non-failing pytest cache permission warning). The subsequent factory/service increment still requires Windows regression verification.
+- Final Windows verification after the factory/service increment: **194 passed**; `compileall` and `git diff --check` passed. One non-failing pytest cache permission warning remains.
 - Implemented on `c7.4-transport-foundation`; `main` remains unchanged. G1.3 live ChatGPT integration remains blocked.
+
+
+## C7.4 completion — Windows verified
+
+- Adapter registry, non-secret participant configuration persistence, mock-only factory, and project-level capability preflight are implemented.
+- Windows verification: **194 tests passed**, `compileall` passed, `git diff --check` passed. One non-failing `.pytest_cache` permission warning was reported.
+- Completed on `c7.4-transport-foundation`; `main` remains unchanged.
+- Proposed next increment: C7.5 Runtime Adapter Wiring — connect factory-built registry instances to MessageRouter and application lifecycle. This does not change the live integration blocker or add a live provider.
