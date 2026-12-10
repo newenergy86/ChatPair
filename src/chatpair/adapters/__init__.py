@@ -6,11 +6,14 @@ from chatpair.adapters.protocol import (
     AdapterHealth,
     AdapterLifecycle,
     AdapterReply,
+    AdapterResponse,
+    AdapterResponseState,
     AdapterResult,
     AdapterTimeoutError,
     DeliveryOutcome,
     DeliveryUnknownError,
     MessageAdapter,
+    ResponseObserver,
 )
 
 __all__ = [
@@ -20,9 +23,12 @@ __all__ = [
     "AdapterHealth",
     "AdapterLifecycle",
     "AdapterReply",
+    "AdapterResponse",
+    "AdapterResponseState",
     "AdapterResult",
     "AdapterTimeoutError",
     "DeliveryOutcome",
     "DeliveryUnknownError",
     "MessageAdapter",
+    "ResponseObserver",
 ]
