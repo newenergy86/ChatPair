@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-10  
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1 through C7.2.3 verified against MockAdapter; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1 through C7.3 verified against MockAdapter; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective вЂ” owner-confirmed
 
@@ -227,7 +227,7 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - No live provider transport or real ChatGPT session was used. The live integration authorization gate remains unchanged.
 - `main` remains unchanged; work stays on `c7.2-adapter-lifecycle`.
 
-## C7.3 Core Adapter Manager — implementation in progress
+## C7.3 Core Adapter Manager — Windows verified
 
 - Added `AdapterManager` as a Core-level registry facade over participant adapter mappings.
 - Lifecycle-aware adapters receive typed health checks; disconnected adapters are reconnected and verified before message submission or response observation.
@@ -236,7 +236,13 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Send-only adapters remain compatible; the manager reports lifecycle support as false and does not invent a health state or invoke lifecycle methods.
 - Integrated manager preparation into dispatch and response observation. No background scheduler, durable adapter registry, provider transport or live integration was added.
 - Added focused tests for lifecycle health snapshots, reconnect, failed connection, invalid health data and send-only compatibility.
-- Windows runtime verification is pending.
+- Windows 10 / Python 3.13.0 / pytest 8.4.2 verification: focused adapter-manager/messaging/response-wait suite **48 passed**; full suite **158 passed**; `python -m compileall -q src tests` passed; `git diff --check` passed with no output.
+- Tests ran with a project-local temporary directory, `--basetemp` and `-p no:cacheprovider` to avoid the previously observed Windows temp/cache permission issue.
+- No live provider transport, browser automation, paid API, local LLM, credentials or real ChatGPT session used. Live integration gate remains unchanged.
+- `main` remains unchanged; implementation and verification are on `c7.3-adapter-manager`.
+
+### Conclusion
+C7.3 is implemented and verified on the Windows development environment. Lifecycle-aware adapters are prepared safely before send/observation, failed pre-submit connection attempts do not submit messages, and legacy send-only adapters remain compatible.
 
 ### Next action
-**C7.3 verification:** run focused adapter-manager/messaging/response-wait tests, full Windows suite, `compileall` and `git diff --check`.
+**G1.3 — bounded research for a supported/authorized integration path** for two ordinary Chat-mode chats. Keep the live integration gate closed unless explicit authorization and a supported send/receive mechanism are established.
