@@ -532,3 +532,27 @@
 
 ### Next task
 - C7.2.3 — implement the bounded Core response-wait orchestration and persistence/recovery boundary.
+
+
+## 2026-12-10 — C7.2.3 Core Response-Wait Orchestration
+
+### Implemented
+- Added migration `009_response_waits.sql` for durable wait records with message/run/project identity, original idempotency key, WAITING/terminal state, polling interval/count, next poll timestamp, deadline, completion/error and optional reply.
+- Added `ResponseWaitManager` for idempotent wait creation, due-wait listing, one-shot polling, timeout, cancellation, terminal-state persistence and run pause/audit events.
+- Integrated MessageRouter so a delivered but incomplete response starts a persisted wait only if the selected adapter implements `ResponseObserver`.
+- Added `poll_response_wait` and `poll_due_responses` entry points. They perform bounded one-shot snapshots; they do not sleep or resubmit the original message.
+- COMPLETE replies are enqueued once with `reply:<message_id>` idempotency. PENDING updates the next poll time. FAILED/UNKNOWN/TIMED_OUT/CANCELLED pause the run for owner review.
+- Existing restart recovery pauses active runs while leaving WAITING records intact. The wait is dormant while paused and can continue after explicit owner resume.
+- Added tests for polling cadence, completion/reply forwarding, timeout, cancellation and restart/resume. Updated migration tests for version 009.
+
+### Verification status
+- Implementation and tests are committed to the feature branch.
+- Windows runtime verification has **not yet been executed**. Focused and full test results remain pending.
+- No live provider transport, browser automation, paid API, local LLM, credentials or real chat session used.
+
+### Scope / branch
+- Branch: `c7.2-adapter-lifecycle`; `main` remains unchanged.
+- Live integration authorization gate remains unchanged.
+
+### Next task
+- Run focused response-wait/messaging tests, full pytest suite, `compileall src tests` and `git diff --check` on the Windows development environment.
