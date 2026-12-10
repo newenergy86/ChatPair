@@ -810,3 +810,29 @@
 
 ### Next task
 - Review and define the next bounded Core increment (candidate C7.9: atomic response-wait completion and reply enqueue). Keep this separate from C7.8 and do not treat mock success as proof of live provider compatibility or permission.
+
+
+## 2026-12-10 — C7.9 Atomic Response Completion — Windows verified
+
+### Implemented
+- Added `MessageRepository.enqueue_in_transaction()`, which inserts a message and its queue row without committing the caller's transaction. The public `enqueue()` method retains its previous behavior and delegates to the new method.
+- Updated `ResponseWaitManager.poll_once()` so a COMPLETE snapshot atomically persists the response-wait terminal state, clears the run response timer, writes the completion event, and enqueues the reply under idempotency key `reply:<message_id>`.
+- Added a rollback regression test using a SQLite trigger that rejects reply queue insertion. It asserts the entire completion operation rolls back and leaves the wait eligible for a later poll.
+- Windows execution exposed a source-context lookup defect in the initial implementation; corrected the reply enqueue arguments to use the message fields loaded by the initial joined query.
+
+### Verification
+- Environment: Windows 10 / Python 3.14.6 / pytest 8.4.2.
+- Focused response-wait and messaging suite: **43 passed** in 5.58 seconds.
+- Full regression suite: **209 passed** in 15.78 seconds.
+- `python -m compileall -q src tests`: passed.
+- `git diff --check`: passed.
+- Pytest used a project-local temporary directory because the default Windows pytest temp directory returned WinError 5. The generated temporary directory was removed after testing.
+- Existing local untracked `pytest_errors.txt` was left untouched and not committed.
+
+### Conclusion
+- **C7.9 COMPLETE — Windows verified.** Response completion and reply enqueue now share one durable SQLite transaction, preventing a committed COMPLETE wait without its forwarded reply.
+- Verification covers MockAdapter only. No live ChatGPT adapter, browser automation, paid model API, local LLM, credentials or real ChatGPT session was used. The live integration authorization gate remains unchanged.
+- All C7.9 changes and documentation are on `c7.9-atomic-response-completion`; `main` remains unchanged.
+
+### Next task
+- Define the next bounded Core increment. Do not treat mock success as proof of live provider compatibility or permission.

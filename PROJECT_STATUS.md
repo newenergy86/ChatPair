@@ -364,3 +364,15 @@ Review and define the next bounded Core increment. Keep the live integration aut
 - `python -m compileall -q src tests` and `git diff --check`: passed.
 - Verification uses MockAdapter only. No live ChatGPT adapter, browser automation, paid model API, local LLM, credentials or real ChatGPT session was used. The live integration authorization gate remains unchanged.
 - Implemented and verified on branch `c7.8-startup-recovery-wiring`; `main` remains unchanged.
+
+
+## C7.9 Atomic Response Completion — COMPLETE, Windows verified
+
+- Made terminal response-wait completion and reply forwarding one SQLite transaction. The transaction now includes the WAITING → COMPLETE transition, response timer reset, RESPONSE_COMPLETED event, and insertion of the idempotent `reply:<message_id>` message and queue row.
+- Added `MessageRepository.enqueue_in_transaction()` for callers that already own a transaction; the existing `enqueue()` API remains compatible and delegates to it.
+- Added a rollback regression test that injects a SQLite trigger failure on reply queue insertion and verifies the wait remains WAITING, the run timer remains active, no completion event is written, and no reply message is persisted.
+- Windows 10 / Python 3.14.6 / pytest 8.4.2: focused response-wait and messaging suite **43 passed** in 5.58 seconds; full regression suite **209 passed** in 15.78 seconds.
+- `python -m compileall -q src tests` and `git diff --check`: passed.
+- A first local test attempt exposed a missing source-message field reference in the new atomic enqueue path; corrected to use the original joined message context and reran both focused and full suites successfully.
+- Tests used MockAdapter only. No live ChatGPT adapter, browser automation, paid model API, local LLM, credentials or real ChatGPT session was used. The live integration authorization gate remains unchanged.
+- Implemented and verified on branch `c7.9-atomic-response-completion`; `main` remains unchanged.
