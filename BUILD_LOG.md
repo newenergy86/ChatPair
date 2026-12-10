@@ -1,6 +1,6 @@
-# ChatPair — Build Log
+# ChatPair â€” Build Log
 
-## 2026-12-07 — G0 initiation
+## 2026-12-07 â€” G0 initiation
 
 ### Repository inspection
 - Confirmed repository `newenergy86/ChatPair` exists, is private, and was empty before initialization.
@@ -13,7 +13,7 @@
 - Prepared initial project records: README, AGENTS, PROJECT_SPEC, ARCHITECTURE, ROADMAP, RESEARCH, DECISIONS, BUILD_LOG, PROJECT_STATUS.
 - No code, dependencies, browser automation, candidate installation, or runtime tests performed.
 
-## 2026-12-07 — G1 hosted-chat bridge and policy research
+## 2026-12-07 â€” G1 hosted-chat bridge and policy research
 
 ### Candidates inspected
 - R-01: OLmatter/chatgpt-bridge.
@@ -30,7 +30,7 @@
 - No repositories cloned or installed; no code executed; no browser session opened; no credentials or tokens inspected; no Windows runtime tests performed.
 - Manual copy/paste was not accepted as an MVP solution.
 
-## 2026-12-07 — Owner confirms autonomous local/self-hosted direction
+## 2026-12-07 â€” Owner confirms autonomous local/self-hosted direction
 
 ### Owner clarification
 - The owner explicitly confirmed that manual copying is unacceptable because it defeats ChatPair's purpose.
@@ -49,7 +49,7 @@
 ### Next task
 - G1.2: discover ready-made local/self-hosted platforms for two autonomous role-configured agents. Evaluate against Windows 10 and the known target PC (Xeon E5-2670 v3, 16 GB RAM, Radeon RX 6600).
 
-## 2026-12-07 — G1 local orchestration platform discovery
+## 2026-12-07 â€” G1 local orchestration platform discovery
 
 ### Candidates reviewed
 - n8n: self-hosted Agent Builder, Message an Agent node/tool, Ollama integration, Sustainable Use License.
@@ -75,7 +75,7 @@
 ### Next task
 - Verify n8n's local Ollama path and agent-to-agent semantics; compare with AgentLoop install/security/maturity. Select one candidate for a bounded smoke test.
 
-## 2026-12-08 — Client hardware independence constraint
+## 2026-12-08 â€” Client hardware independence constraint
 
 ### Owner clarification
 - The owner rejected reliance on the current PC's resources for Ollama/model inference because ChatPair must also be usable from another, potentially weak PC.
@@ -92,7 +92,7 @@
 - No architecture baseline beyond the client/compute separation constraint has been selected.
 
 
-## 2026-12-08 — Correction: restore original ChatGPT-chat product scope
+## 2026-12-08 â€” Correction: restore original ChatGPT-chat product scope
 
 ### Owner clarification
 - The owner pointed out that ChatPair was intended to use two ordinary ChatGPT chats, not generic local/self-hosted agents.
@@ -112,7 +112,7 @@
 ### Verification
 - Updated repository files were fetched again after writing. No code or runtime tests were performed.
 
-## 2026-12-08 — G1.3 follow-up: exact-fit relay candidate
+## 2026-12-08 â€” G1.3 follow-up: exact-fit relay candidate
 
 ### Candidate reviewed
 - R-13: https://github.com/yunyizhang2202/two-chat-relay
@@ -131,7 +131,7 @@
 - No product scope or acceptance criteria changed.
 
 
-## 2026-12-09 — Consolidated audits and recorded ChatPair Core specification
+## 2026-12-09 â€” Consolidated audits and recorded ChatPair Core specification
 
 ### Work performed
 - Reviewed the existing product baseline, architecture, roadmap, decision log, build log, and status before editing.
@@ -152,10 +152,10 @@
 - No paid model-provider API or local model runtime was used.
 
 ### Next task
-- C1.1 — create the minimal Python Core skeleton, configuration, SQLite connection, migration baseline, logging, and pytest setup. Acceptance: application starts, creates a project record, reloads it after restart, and passes focused tests.
+- C1.1 â€” create the minimal Python Core skeleton, configuration, SQLite connection, migration baseline, logging, and pytest setup. Acceptance: application starts, creates a project record, reloads it after restart, and passes focused tests.
 
 
-## 2026-12-09 — C1.1 Core foundation implementation
+## 2026-12-09 â€” C1.1 Core foundation implementation
 
 ### Implemented
 - Added a Python package layout under `src/chatpair` and project/development configuration in `pyproject.toml`.
@@ -171,7 +171,7 @@
 ### Verification
 - Local isolated test run: **3 passed**.
 - Python bytecode compilation: passed.
-- Create → close/reopen database → reload project smoke test: passed.
+- Create â†’ close/reopen database â†’ reload project smoke test: passed.
 - Migration idempotency test: passed.
 - Windows verification on `DESKTOP-7DTJF0N` (Python 3.14.6): editable install succeeded; `pytest` reported **3 passed**; `compileall` passed; create/close/reopen/reload smoke test passed; Uvicorn startup and FastAPI lifespan initialization passed.
 - Built a wheel successfully and verified that `chatpair/db/migrations/001_initial.sql` is packaged.
@@ -182,7 +182,7 @@
 - No live provider integration, paid model API, local LLM, browser automation, or manual-copy workflow was introduced.
 
 
-## 2026-12-09 — C1.2 persistence models and repositories
+## 2026-12-09 â€” C1.2 persistence models and repositories
 
 ### Implemented
 - Added additive SQLite migration `002_participants_runs_events.sql`; the original `001_initial.sql` migration remains unchanged.
@@ -208,9 +208,9 @@
 - No paid model-provider API, local LLM, browser automation, provider credentials or real chat sessions used.
 
 ### Next task
-- C2.1 — define the message envelope, queue and Message Router; establish deterministic A → B → A routing over MockAdapters.
+- C2.1 â€” define the message envelope, queue and Message Router; establish deterministic A â†’ B â†’ A routing over MockAdapters.
 
-## 2026-12-09 � C2.1 messaging foundation
+## 2026-12-09 — C2.1 messaging foundation
 
 ### Implemented
 - Added additive SQLite migration 003_messaging.sql; migrations 001 and 002 remain unchanged.
@@ -233,7 +233,7 @@
 - Mock transport only; no provider credentials, browser automation, live chat access, paid API, or local LLM used.
 
 ### Next task
-- C2.2 � formalize the MockAdapter contract and fault simulation (success, delay, timeout, failure, partial response and ambiguous delivery).
+- C2.2 — formalize the MockAdapter contract and fault simulation (success, delay, timeout, failure, partial response and ambiguous delivery).
 
 
 ## 2026-12-09 ? C2.2 MockAdapter contract and fault simulation
@@ -445,3 +445,28 @@
 
 ### Next task
 - G1.3 - bounded research for a supported/authorized integration path for two ordinary Chat-mode chats.
+
+
+## 2026-12-10 — C7.2.1 Adapter Lifecycle
+
+### Implemented
+- Added a separate optional `AdapterLifecycle` protocol with `connect()`, `disconnect()` and typed `health_check()`; kept it separate from `MessageAdapter` so existing send-only router adapters remain compatible.
+- Added `AdapterConnectionState`, `AdapterHealth` and `AdapterConnectionError`.
+- Implemented idempotent connect/disconnect and health snapshots in MockAdapter.
+- Kept MockAdapter initially connected to preserve the established v1 test/dispatch behavior. A send while disconnected raises a definite pre-submission error and does not append to the received-message ledger.
+- Added focused tests for lifecycle protocol conformance, health reporting, repeated connect/disconnect, disconnected-send rejection and reconnect/send.
+- Updated ADAPTER_CONTRACT.md, ROADMAP.md and PROJECT_STATUS.md.
+
+### Verification
+- Tests were added but have **not yet been executed** in this environment.
+- No claim is made that the focused or full test suite passes until it is run on the Windows development environment.
+- No live provider transport, browser automation, paid API, local LLM, credentials or real chat session used.
+
+### Scope / branch
+- Implemented on branch `c7.2-adapter-lifecycle`, based on `c7.1-adapter-contract-readiness`.
+- `main` remains unchanged.
+- Router lifecycle orchestration and response observation remain out of scope for this increment.
+
+### Next task
+- Verify C7.2.1 on Windows (focused messaging tests, full pytest suite, compileall and git diff --check).
+- Then proceed to C7.2.2: define response-observation/status semantics and the asynchronous waiting boundary without implementing a live provider transport.
