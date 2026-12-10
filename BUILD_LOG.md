@@ -751,3 +751,34 @@
 
 ### Next task
 - Review and define the next bounded Core increment (C7.7) before implementation.
+
+
+## 2026-12-10 — C7.7 Response Polling Scheduler — Windows verified
+
+### Implemented
+- Added `ResponsePollingScheduler(tick, interval_seconds=1.0)`. It owns one asyncio task, validates a positive numeric interval, runs the synchronous polling tick through `asyncio.to_thread`, isolates tick exceptions, and waits between ticks without overlapping executions.
+- Shutdown signals the stop event and awaits the active tick before clearing the scheduler task.
+- Integrated scheduler startup and shutdown with FastAPI lifespan. Startup recovery completes before the scheduler starts; lifespan shutdown stops and awaits the scheduler.
+- Added `poll_all_projects()` to load project IDs in deterministic order, reuse cached project routers, poll projects sequentially, and cap the total processed responses at 100 per tick. Per-project exceptions are logged and do not stop the remaining projects.
+- Added scheduler unit tests and an application-lifespan API test.
+- Corrected the retry test to synchronize on a `threading.Event` instead of relying on a fixed sleep. The deterministic test correction is in commit `33841c5`.
+
+### Verification
+- Environment: Windows 10 / Python 3.14.6 / pytest 8.4.2.
+- Focused scheduler/API suite: **7 passed**.
+- Full regression suite: **206 passed** in 15.19 seconds.
+- `python -m compileall -q src tests`: passed.
+- `git diff --check`: passed.
+- Full suite used `python -m pytest -p no:cacheprovider` and completed without test failures.
+- A separate focused pytest run emitted a non-failing `.pytest_cache` WinError 183 warning. The warning concerns local cache-directory creation only.
+- The owner synchronized the local branch with `origin/c7.7-response-polling-scheduler`; HEAD is `33841c5` and fetch/pull reported `Already up to date`.
+
+### Conclusion
+- **C7.7 COMPLETE — Windows verified.**
+- The response polling scheduler is started and stopped with the application lifespan, processes bounded batches sequentially, and remains alive after an individual tick failure.
+- Verification covers MockAdapter only. No live ChatGPT adapter, browser automation, paid model API, local LLM, credentials or real ChatGPT session was used.
+- The live integration authorization gate remains unchanged.
+- `main` remains unchanged; all C7.7 work remains on `c7.7-response-polling-scheduler`.
+
+### Next task
+- Review and define the next bounded Core increment. Do not treat mock success as proof of live provider compatibility or permission.
