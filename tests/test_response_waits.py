@@ -10,6 +10,7 @@ from chatpair.repositories.messages import MessageRepository
 from chatpair.repositories.participants import ParticipantRepository
 from chatpair.repositories.projects import ProjectRepository
 from chatpair.repositories.runs import RunRepository
+from chatpair.router import MessageRouter
 from chatpair.services.response_waits import ResponseWaitManager
 from chatpair.services.state import StateManager
 from chatpair.services.turns import TurnController
@@ -122,4 +123,48 @@ def test_response_wait_survives_restart_and_resumes_only_after_owner_resume(tmp_
     with open_database(db) as connection:
         StateManager(connection, clock).resume(run.id, reason="Owner resumes after restart")
     assert manager.poll_once(queued.envelope.message_id, adapter)["poll_count"] == 1
+    assert adapter.calls == 1
+
+
+
+def test_wait_creation_is_idempotent_and_due_list_is_bounded(tmp_path):
+    db, project, a, b, run, queued, clock, states, adapter, manager, wait = prepare_wait(tmp_path)
+    repeated = manager.start(queued.envelope.message_id, queued.idempotency_key,
+                             poll_interval_seconds=3)
+    assert repeated["id"] == wait["id"]
+    assert [item["message_id"] for item in manager.list_due(limit=10)] == [
+        queued.envelope.message_id
+    ]
+    with pytest.raises(ValueError, match="limit"):
+        manager.list_due(limit=0)
+
+
+def test_router_dispatch_persists_wait_for_async_observer(tmp_path):
+    db = tmp_path / "router-response-wait.sqlite3"
+    from chatpair.service import create_participant, create_project, create_run
+
+    project = create_project(db, "Router async response")
+    a = create_participant(db, project.id, "a", "A", "engineer")
+    b = create_participant(db, project.id, "b", "B", "customer")
+    run = create_run(db, project.id)
+    with open_database(db) as connection:
+        apply_migrations(connection)
+        StateManager(connection).transition(run.id, "INITIALIZING", reason="Setup")
+        StateManager(connection).transition(run.id, "RUNNING", reason="Setup")
+    router = MessageRouter(db)
+    queued = router.enqueue(
+        project_id=project.id, run_id=run.id, conversation_id="router-async",
+        sender_id=a.id, recipient_id=b.id, message_type=MessageType.TASK,
+        content="Async task", correlation_id="router-async", idempotency_key="router-async",
+    )
+    adapter = MockAdapter(fault=MockFault.PENDING_RESPONSE, pending_polls=1,
+                          reply=MockReply(MessageType.ANSWER, "Async reply"))
+    sent = router.dispatch_next({b.id: adapter})
+    assert sent.queue_state == QueueState.DELIVERED
+    wait = ResponseWaitManager(db).get(queued.envelope.message_id)
+    assert wait["state"] == "WAITING"
+    assert wait["idempotency_key"] == queued.idempotency_key
+    # The explicit scheduler API performs one snapshot and does not send again.
+    polled = router.poll_response_wait(queued.envelope.message_id, {b.id: adapter})
+    assert polled["state"] == "WAITING"
     assert adapter.calls == 1
