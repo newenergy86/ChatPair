@@ -41,6 +41,7 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 | C7.5 | P1 | Runtime Adapter Wiring | **COMPLETE — Windows verification: 197 passed** — shared project-scoped registry, retained router manager, lazy project runtime cache and restart reconstruction verified |
 | C7.6 | P1 | Response Polling Runtime Consistency | **COMPLETE — Windows verification: focused 10 passed; full suite 198 passed** — due polling reuses the retained project registry, preserves per-call compatibility, forwards one reply once and never resubmits the original message |
 | C7.7 | P1 | Response Polling Scheduler | **COMPLETE — Windows verification: focused 7 passed; full suite 206 passed** — application-lifespan scheduler polls projects sequentially, uses a single background task, bounds each tick to 100 responses, and stops cleanly |
+| C7.8 | P1 | Startup Recovery Wiring | **COMPLETE — Windows verification: focused 42 passed; full suite 208 passed** — startup applies migrations, recovers in-flight delivery/active run state, then starts polling; INITIALIZING recovery is covered and idempotent |
 | G4.1 | P0 | Validate live MVP relay when and only when integration is authorized | At least 10 alternating handoffs, no manual transfer, no paid model API |
 | G5.1 | P2 | Evaluate third independent Reviewer | Separate proposal and explicit owner approval |
 
@@ -59,4 +60,4 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 
 ## Current next task
 
-**Next: review the next bounded Core increment after C7.7.** Keep MockAdapter-only verification and the live integration authorization gate unchanged.
+**Next: review the next bounded Core increment after C7.8.** Keep MockAdapter-only verification and the live integration authorization gate unchanged.
