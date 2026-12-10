@@ -172,10 +172,10 @@ class ResponseWaitManager:
                         if repository.get_by_idempotency(current["project_id"],current["run_id"],reply_key) is None:
                             repository.enqueue_in_transaction(
                                 project_id=current["project_id"],run_id=current["run_id"],
-                                conversation_id=current["conversation_id"],
-                                sender_id=current["recipient_id"],recipient_id=current["sender_id"],
+                                conversation_id=wait["conversation_id"],
+                                sender_id=wait["recipient_id"],recipient_id=wait["sender_id"],
                                 message_type=snapshot.reply.message_type,content=snapshot.reply.content,
-                                correlation_id=current["correlation_id"],
+                                correlation_id=wait["correlation_id"],
                                 idempotency_key=reply_key,metadata={"in_reply_to":message_id},
                             )
                 result = dict(connection.execute("SELECT * FROM response_waits WHERE id=?", (current["id"],)).fetchone())
