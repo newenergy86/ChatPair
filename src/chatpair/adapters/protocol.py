@@ -1,4 +1,4 @@
-"""Provider-neutral adapter contracts for message transport and lifecycle."""
+"""Provider-neutral adapter contracts for message transport and response observation."""
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import TYPE_CHECKING, Protocol, runtime_checkable
@@ -18,6 +18,13 @@ class DeliveryOutcome(StrEnum):
 class AdapterConnectionState(StrEnum):
     CONNECTED = "CONNECTED"
     DISCONNECTED = "DISCONNECTED"
+
+
+class AdapterResponseState(StrEnum):
+    PENDING = "PENDING"
+    COMPLETE = "COMPLETE"
+    FAILED = "FAILED"
+    UNKNOWN = "UNKNOWN"
 
 
 @dataclass(frozen=True, slots=True)
@@ -62,6 +69,27 @@ class AdapterResult:
             raise ValueError("response_complete must be boolean")
 
 
+@dataclass(frozen=True, slots=True)
+class AdapterResponse:
+    """One non-blocking snapshot of the response to a previously submitted message."""
+
+    state: AdapterResponseState
+    reply: AdapterReply | None = None
+    error: str | None = None
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.state, AdapterResponseState):
+            raise ValueError("state must be an AdapterResponseState")
+        if self.state == AdapterResponseState.COMPLETE and self.error:
+            raise ValueError("complete response cannot contain an error")
+        if self.state != AdapterResponseState.COMPLETE and self.reply is not None:
+            raise ValueError("only a complete response may contain a reply")
+        if self.state in {AdapterResponseState.FAILED, AdapterResponseState.UNKNOWN} and not self.error:
+            raise ValueError("failed or unknown response must include an error")
+        if self.state == AdapterResponseState.PENDING and self.error:
+            raise ValueError("pending response cannot contain an error")
+
+
 class AdapterDeliveryError(Exception):
     """The adapter can prove that submission did not take place."""
 
@@ -94,3 +122,16 @@ class AdapterLifecycle(Protocol):
     def disconnect(self) -> None: ...
 
     def health_check(self) -> AdapterHealth: ...
+
+
+@runtime_checkable
+class ResponseObserver(Protocol):
+    """Optional non-blocking response-observation contract.
+
+    Each call returns one snapshot immediately. Waiting, polling cadence and
+    overall deadlines are owned by Core, not by the adapter.
+    """
+
+    def get_response(
+        self, message: "MessageEnvelope", idempotency_key: str
+    ) -> AdapterResponse: ...
