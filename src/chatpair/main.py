@@ -137,7 +137,14 @@ def create_app(settings: Settings|None=None)->FastAPI:
             logger.info("ChatPair response polling scheduler stopped")
 
     def apply_startup():
-        with closing(open_database(cfg.database_path)) as connection: apply_migrations(connection)
+        with closing(open_database(cfg.database_path)) as connection:
+            apply_migrations(connection)
+            recovery = StateManager(connection).recover()
+            logger.info(
+                "Startup recovery completed: paused_runs=%d unknown_messages=%d",
+                len(recovery["paused_runs"]),
+                len(recovery["unknown_messages"]),
+            )
 
     app=FastAPI(title="ChatPair Local Control",version="0.2.0",lifespan=lifespan)
     app.state.project_routers = {}
