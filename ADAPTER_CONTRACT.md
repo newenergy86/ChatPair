@@ -62,13 +62,17 @@ The response states are:
 
 Only `COMPLETE` may carry a reply. `PENDING` is not a delivery failure and must not trigger another send. `FAILED` and `UNKNOWN` describe response observation after submission; they must not be reclassified as proof that the original message was not delivered.
 
-The adapter does not own polling cadence or the overall response deadline. Core/TurnController owns the wait loop, polling interval, cancellation, deadline enforcement and safe run pause/recovery. The existing run response timeout remains the overall bound. A future Core integration must persist/associate the response-wait state before dispatch can safely become asynchronous across process restarts.
+The adapter does not own polling cadence or the overall response deadline. Core owns the persisted wait schedule, polling interval, cancellation, deadline enforcement and safe run pause/recovery. The existing run response timeout remains the overall bound.
 
-The existing `AdapterResult.response_complete` remains supported for adapters that can return a complete response synchronously. A `false` value means the response is not yet complete; it does not authorize forwarding a partial reply. The optional observer can then be polled by a future Core integration.
+The existing `AdapterResult.response_complete` remains supported for adapters that can return a complete response synchronously. A `false` value means the response is not yet complete; it does not authorize forwarding a partial reply. Core schedules observation only when the adapter also implements `ResponseObserver`.
 
-### C7.2.2 implementation boundary
+### C7.2.3 Core response-wait orchestration
 
-The protocol types and MockAdapter behavior are implemented and covered by tests. The MessageRouter does **not** yet call `get_response`, run a polling loop, or persist adapter-specific response handles. Those are deliberately deferred until the wait lifecycle can be integrated transactionally with TurnController and restart recovery.
+Core persists a `response_waits` record for each asynchronously delivered message, keyed to its message ID and original idempotency key. The record stores WAITING/terminal state, polling interval/count, next poll time and the existing run response deadline. MessageRouter exposes one-shot polling and a bounded due-wait scheduler tick; no adapter call sleeps or blocks waiting for completion.
+
+A COMPLETE snapshot is persisted and its optional reply is enqueued once using `reply:<message_id>` as the idempotency key. PENDING advances the next-poll timestamp. FAILED, UNKNOWN, timeout and owner cancellation close the wait and pause the run for review. Cancellation does not undo or resubmit the already delivered message.
+
+On process restart, existing recovery pauses active runs and leaves WAITING records intact. Polling is suspended while a run is paused; after explicit owner resume, the scheduler can continue the same wait and original message identity. Only the deterministic MockAdapter is wired for development; no live provider integration is implied.
 
 ## Integration gate
 
