@@ -128,3 +128,31 @@ def list_run_events(
     with closing(open_database(database_path)) as connection:
         apply_migrations(connection)
         return EventRepository(connection).list_for_run(run_id, limit)
+
+
+def prepare_project_adapters(
+    database_path: Path,
+    project_id: str,
+    requirements: dict[str, Any] | None = None,
+):
+    """Build and preflight all enabled project adapters before run dispatch.
+
+    The returned registry is runtime-only. Participant configuration remains
+    persisted; adapter instances and connection state are never serialized.
+    """
+    from chatpair.adapters.factory import AdapterFactory
+    from chatpair.adapters.registry import AdapterRequirements
+
+    with closing(open_database(database_path)) as connection:
+        apply_migrations(connection)
+        project = ProjectRepository(connection).get(project_id)
+        if project is None:
+            raise ValueError("Project not found")
+        participants = ParticipantRepository(connection).list_for_project(project_id)
+    normalized_requirements = requirements or {}
+    if not all(
+        isinstance(value, AdapterRequirements)
+        for value in normalized_requirements.values()
+    ):
+        raise ValueError("requirements values must be AdapterRequirements")
+    return AdapterFactory().build_registry(participants, normalized_requirements)
