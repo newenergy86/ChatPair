@@ -122,13 +122,14 @@ class MessageRouter:
             TurnController(connection).finish_handoff(
                 envelope.run_id, envelope.message_id, queue_state=state,
                 error=error, response_complete=response_complete,
+                response_wait_interval_seconds=(
+                    1.0 if state == QueueState.DELIVERED and not response_complete
+                    and isinstance(adapter, ResponseObserver) else None
+                ),
             )
             result = repo.get(envelope.message_id)
 
-        # A non-blocking observer is scheduled by Core; the adapter never waits here.
-        if state == QueueState.DELIVERED and not response_complete and isinstance(adapter, ResponseObserver):
-            ResponseWaitManager(self.database_path).start(envelope.message_id, queued.idempotency_key)
-
+        # A non-blocking observer wait was persisted atomically with the delivery receipt.
         # A partial response is not a complete ANSWER and must not enter the queue.
         if state == QueueState.DELIVERED and reply is not None:
             self.enqueue(
