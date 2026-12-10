@@ -68,7 +68,7 @@ The existing `AdapterResult.response_complete` remains supported for adapters th
 
 ### C7.2.3 Core response-wait orchestration
 
-Core persists a `response_waits` record for each asynchronously delivered message, keyed to its message ID and original idempotency key. The record stores WAITING/terminal state, polling interval/count, next poll time and the existing run response deadline. MessageRouter exposes one-shot polling and a bounded due-wait scheduler tick; no adapter call sleeps or blocks waiting for completion.
+Core persists a `response_waits` record in the same SQLite transaction that marks asynchronous delivery as DELIVERED, keyed to its message ID and original idempotency key. The record stores WAITING/terminal state, polling interval/count, next poll time and the existing run response deadline. MessageRouter exposes one-shot polling and a bounded due-wait scheduler tick; no adapter call sleeps or blocks waiting for completion.
 
 A COMPLETE snapshot is persisted and its optional reply is enqueued once using `reply:<message_id>` as the idempotency key. PENDING advances the next-poll timestamp. FAILED, UNKNOWN, timeout and owner cancellation close the wait and pause the run for review. Cancellation does not undo or resubmit the already delivered message.
 
