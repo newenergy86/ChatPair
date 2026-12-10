@@ -715,3 +715,21 @@
 
 ### Next task
 - Review the next bounded Core increment before implementation. Preserve the live integration gate and do not treat mock success as proof of live provider compatibility.
+
+
+## 2026-12-10 — C7.6 Response Polling Runtime Consistency (in progress)
+
+### Baseline finding
+- C7.5 review identified an inconsistency in `MessageRouter.poll_due_responses()`: the method rebuilt `AdapterManager` from its optional per-call argument inside the loop rather than resolving the retained project manager. The default call path therefore failed when the router had been constructed with a project-scoped registry and polling was invoked without an explicit mapping.
+
+### Implemented
+- Resolve the adapter manager once via `self._manager(adapters)` before iterating due waits.
+- Reuse the same manager/registry for every response observer in the bounded polling batch.
+- Preserve explicit per-call adapter mappings for backward compatibility.
+- Added an integration test covering retained-registry dispatch, due polling without a per-call mapping, PENDING-to-COMPLETE progression, exactly-once reply forwarding and no second send.
+
+### Verification status
+- Implementation and focused test are committed on `c7.6-response-polling-runtime`.
+- Windows pytest, compileall and `git diff --check` are pending.
+- No local test execution is claimed in this environment.
+- MockAdapter only; live ChatGPT integration authorization gate remains unchanged. `main` remains unchanged.
