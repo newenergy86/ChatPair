@@ -2,7 +2,7 @@
 
 **Last updated:** 2026-12-10  
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1 through C7.3 verified against MockAdapter; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1 through C7.3 verified against MockAdapter; C7.4 is in progress; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective вЂ” owner-confirmed
 
@@ -267,3 +267,15 @@ C7.3 is implemented and verified on the Windows development environment. Lifecyc
 ### Next owner decision
 - If desired, request written clarification/authorization from OpenAI Support for a narrowly scoped relay between two user-owned ordinary ChatGPT conversations, explicitly asking for a supported send method and a supported completed-response retrieval method. No request has been sent.
 - Until a positive answer or a newly documented first-party capability appears, continue only mock-based Core work or pause integration work.
+
+
+## C7.4 Transport Adapter Foundation — in progress
+
+- Created feature branch `c7.4-transport-foundation` from `c7.3-adapter-manager`; `main` is unchanged.
+- Added a typed in-memory `AdapterRegistry` with participant-scoped registration, lookup, unregister and structural capability discovery.
+- Added explicit capability and requirement models for send, lifecycle and response observation.
+- Integrated registry-backed capability inspection and fail-closed requirement validation into `AdapterManager`; the existing lifecycle orchestration contract remains intact.
+- Added tests for two independent mock endpoint registrations, send-only compatibility, capability discovery, requirement rejection and unregister behavior.
+- Not yet implemented: persisted non-secret endpoint configuration, adapter factory/creation lifecycle, and pre-run validation wiring from persisted participant settings.
+- No live provider adapter, credentials, browser automation, model API, local LLM or manual-copy workflow was added.
+- Runtime verification for C7.4 has not yet been performed; Windows pytest, compileall and `git diff --check` remain required before completion.
