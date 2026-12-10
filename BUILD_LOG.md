@@ -694,3 +694,24 @@
 - No local checkout is available to this session; no pytest, compileall or Windows runtime verification has been claimed.
 - No live ChatGPT adapter, paid model API, browser automation, or external provider integration was added.
 - C7.5 remains in progress pending owner-side Windows verification.
+
+
+## 2026-12-10 — C7.5 Runtime Adapter Wiring — Windows verification
+
+### Verification
+- Environment: Windows 10 / Python 3.14.6 / pytest 8.4.2.
+- Full regression suite: **197 passed** in 14.90 seconds.
+- The three runtime wiring tests passed: shared project registry dispatch without per-call mapping, fail-closed behavior when the runtime registry is missing, and runtime registry reconstruction from persisted participant configuration.
+- `python -m compileall -q src tests`: passed with no output.
+- `git diff --check`: passed with no output.
+- Pytest used `--basetemp=C:\\Temp\\ChatPairPytest\\basetemp` and `-p no:cacheprovider` to avoid the Windows temp/cache permission issue encountered on the earlier run.
+- The only untracked file reported by `git status --short` was the local `pytest_errors.txt` log; it was not added to the repository.
+
+### Conclusion
+- C7.5 Runtime Adapter Wiring is implemented and verified on the Windows development environment.
+- One project-scoped runtime registry is retained across dispatch and response observation; runtime instances can be reconstructed from persisted participant configuration after restart.
+- Verification covers MockAdapter only. No live ChatGPT adapter, browser automation, paid model API, local LLM, credentials or real ChatGPT session was used. The live integration authorization gate remains unchanged.
+- `main` remains unchanged; implementation and verification are on `c7.5-runtime-adapter-wiring`.
+
+### Next task
+- Review the next bounded Core increment before implementation. Preserve the live integration gate and do not treat mock success as proof of live provider compatibility.
