@@ -49,21 +49,21 @@ def test_scheduler_continues_after_tick_error():
 
 
 def test_scheduler_stop_waits_for_active_tick():
+    import threading
+
     async def scenario():
-        entered = asyncio.Event()
-        release = asyncio.Event()
-        finished = asyncio.Event()
+        entered = threading.Event()
+        release = threading.Event()
+        finished = threading.Event()
 
         def tick():
-            entered_loop = asyncio.run_coroutine_threadsafe(entered.set(), asyncio.get_running_loop())
-            entered_loop.result()
-            release_loop = asyncio.run_coroutine_threadsafe(release.wait(), asyncio.get_running_loop())
-            release_loop.result()
-            asyncio.run_coroutine_threadsafe(finished.set(), asyncio.get_running_loop()).result()
+            entered.set()
+            release.wait(timeout=2.0)
+            finished.set()
 
         scheduler = ResponsePollingScheduler(tick, interval_seconds=1.0)
         await scheduler.start()
-        await asyncio.wait_for(entered.wait(), timeout=1.0)
+        assert await asyncio.wait_for(asyncio.to_thread(entered.wait), timeout=1.0)
         stopping = asyncio.create_task(scheduler.stop())
         await asyncio.sleep(0.01)
         assert not stopping.done()
