@@ -21,7 +21,7 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 
 | ID | Priority | Task | Exit criteria |
 |---|---|---|---|
-| G1.3 | P0 | Continue bounded research for a supported/authorized integration for two ordinary Chat-mode chats | Documented/authorized send and receive path found, or blocker reaffirmed |
+| G1.3 | P0 | Supported/authorized integration research for two ordinary Chat-mode chats | **COMPLETE — BLOCKED**: current official docs and EEA Terms reviewed; no supported/authorized send+receive path identified; blocker reaffirmed |
 | C1.1 | P1 | Foundation implementation (branch `c1.1-foundation`) вЂ” **COMPLETE** | Windows install, 3 tests, create/reload smoke test, API startup and wheel contents verified |
 | C1.2 | P1 | Persistence models and repositories вЂ” **COMPLETE** | Participants, runs and events persist/reload; migration upgrade, constraints and append-only event tests pass |
 | C2.1 | P1 | Implement message envelope, queue and Message Router | **COMPLETE** ? deterministic A ? B ? A mock relay, FIFO queue, idempotency and safe ambiguous-delivery handling verified |
@@ -46,7 +46,7 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 - No manual message transfer and no paid model-provider API.
 - No browser/UI automation that programmatically extracts ChatGPT Output absent explicit authorization.
 - Do not use Work chats, Business/Enterprise migration, local model agents, or Ollama as substitutes.
-- Core may be developed and tested using deterministic mock adapters while G1.3 remains unresolved.
+- Core may be developed and tested using deterministic mock adapters while the live integration gate remains closed.
 - Mock-adapter success does not prove live provider compatibility or permission.
 - No Shell Runner or arbitrary OS command execution.
 - Prefer reuse; custom code only where a documented gap exists.
@@ -55,6 +55,4 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 
 ## Current next task
 
-**G1.3 — bounded research:** identify a supported and explicitly authorized send/receive path for two ordinary Chat-mode chats. Keep the live integration gate closed unless both authorization and technical support are established. Core mock-based development remains available.
-
-G1.3 may continue as a separate, bounded research task. It does not authorize live browser automation and must not block mock-based Core development.
+**G1.3 result: BLOCKER REAFFIRMED.** No documented and authorized send/receive path for two ordinary Chat-mode chats was found under the current constraints. The live integration gate remains closed. Next owner decision: whether to request written clarification/authorization from OpenAI Support. No support request has been sent. Mock-based Core development may continue independently.
