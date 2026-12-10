@@ -9,7 +9,8 @@ from typing import Callable
 
 from chatpair.adapters.config import validate_adapter_config
 from chatpair.adapters.mock import MockAdapter, MockFault
-from chatpair.adapters.protocol import MessageAdapter
+from chatpair.adapters.protocol import AdapterReply, MessageAdapter
+from chatpair.models.message import MessageType
 from chatpair.adapters.registry import (
     AdapterCapabilityError,
     AdapterRegistrationError,
@@ -48,7 +49,12 @@ def _build_mock(config: dict) -> MessageAdapter:
     if isinstance(pending_polls, bool) or not isinstance(pending_polls, int) or pending_polls < 0:
         raise AdapterFactoryError("mock pending_polls must be a non-negative integer")
 
-    return MockAdapter(fault=fault, delay_seconds=float(delay), pending_polls=pending_polls)
+    return MockAdapter(
+        handler=lambda message: AdapterReply(
+            MessageType.ANSWER, "Mock response: " + message.content
+        ) if message.message_type != MessageType.ANSWER else None,
+        fault=fault, delay_seconds=float(delay), pending_polls=pending_polls,
+    )
 
 
 class AdapterFactory:
