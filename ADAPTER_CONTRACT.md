@@ -83,3 +83,20 @@ Passing contract tests proves only the Core/mock boundary. It does not prove pro
 ## Contract test coverage
 
 The test suite verifies protocol conformance, successful typed receipts, idempotent duplicate submission, key-reuse rejection, definite failure, timeout/ambiguous delivery, no blind retry, partial-response suppression, invalid adapter results and router state gating.
+
+
+## Core Adapter Manager orchestration (C7.3)
+
+Core now has an `AdapterManager` registry facade over the participant-to-adapter mapping supplied to a router operation. It does not own provider-specific transport code, credentials or durable connection state; the adapter instance remains the source of truth.
+
+For adapters implementing the optional `AdapterLifecycle` protocol, the manager:
+- obtains a typed health snapshot before use;
+- calls `connect()` when the adapter reports DISCONNECTED;
+- verifies a typed CONNECTED health snapshot before allowing submission or response observation;
+- exposes explicit connect, disconnect, single-adapter health and aggregate health-snapshot operations.
+
+A connection or health-check failure is classified as a definite pre-submission `AdapterConnectionError` (an `AdapterDeliveryError`). The router therefore records FAILED and pauses the run without calling `send_message()`; it must not classify this as DELIVERY_UNKNOWN or retry an attempted submission.
+
+Adapters implementing only `MessageAdapter` remain compatible. The manager does not invent a health state for them: their status reports lifecycle support as false and health as absent. They are passed through to the existing send contract without lifecycle calls.
+
+The manager is used before message submission and before response observation. It performs no background polling, owns no scheduler, and does not change the live integration authorization gate. The current registry is supplied by the caller for each router operation; persistent adapter configuration and process-wide lifecycle supervision are outside this increment.
