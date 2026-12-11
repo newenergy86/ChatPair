@@ -158,3 +158,17 @@ def test_disabled_participant_is_denied(tmp_path):
         assert decision.outcome == PermissionOutcome.DENY
     finally:
         connection.close()
+
+
+def test_duplicate_permission_grant_does_not_duplicate_audit_event(tmp_path):
+    connection, project, engineer, customer, manager = setup_permissions(tmp_path)
+    try:
+        args=dict(project_id=project.id,participant_id=customer.id,action_key="procurement.approve",
+                  scope_key="part-A",granted_by_role="human_owner")
+        first=manager.grant_permission(**args)
+        second=manager.grant_permission(**args)
+        assert first.id==second.id
+        count=connection.execute("SELECT COUNT(*) FROM events WHERE event_type='PERMISSION_GRANTED'").fetchone()[0]
+        assert count==1
+    finally:
+        connection.close()

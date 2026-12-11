@@ -9,7 +9,7 @@ from typing import Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
 from fastapi.responses import HTMLResponse, JSONResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from chatpair.config import Settings
 from chatpair.db.connection import open_database
@@ -17,6 +17,7 @@ from chatpair.db.migrations import apply_migrations
 from chatpair.logging_config import configure_logging
 from chatpair.repositories.projects import ProjectRepository
 from chatpair.repositories.participants import ParticipantRepository
+from chatpair.repositories.permissions import PermissionGrantRepository
 from chatpair.repositories.runs import RunRepository
 from chatpair.repositories.messages import MessageRepository
 from chatpair.repositories.workflow import WorkflowRepository
@@ -27,6 +28,8 @@ from chatpair.services.workflow import WorkflowEngine
 from chatpair.services.memory import ProjectMemoryService
 from chatpair.services.history import HistoryManager
 from chatpair.services.audit import AuditLog
+from chatpair.services.permissions import PermissionManager
+from chatpair.models.roles import DELEGATABLE_SENSITIVE_ACTIONS
 from chatpair.models.message import MessageType
 from chatpair.service import prepare_project_adapters
 from chatpair.router import MessageRouter
@@ -48,6 +51,18 @@ class ParticipantCreate(BaseModel):
 class ParticipantInstructionsUpdate(BaseModel):
     model_config=ConfigDict(extra="forbid")
     instructions: str=Field(max_length=10000)
+
+class PermissionGrantCreate(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    action_key: str=Field(min_length=1,max_length=100)
+    scope_key: str=Field(min_length=1,max_length=200)
+
+    @field_validator("action_key", "scope_key")
+    @classmethod
+    def reject_blank_values(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Value must not be blank")
+        return value.strip()
 
 class RunCreate(BaseModel):
     max_handoffs: int=Field(default=20,ge=1,le=10000)
@@ -271,6 +286,42 @@ def create_app(settings: Settings|None=None)->FastAPI:
     @app.get("/api/projects/{project_id}/participants")
     def list_participants(project_id:str,owner:str=Depends(require_owner),db=Depends(connection)):
         project_exists(db,project_id); return _data(ParticipantRepository(db).list_for_project(project_id))
+
+    @app.get("/api/permissions/catalog")
+    def permission_catalog(owner:str=Depends(require_owner)):
+        return [{"action_key": key} for key in sorted(DELEGATABLE_SENSITIVE_ACTIONS)]
+
+    @app.get("/api/projects/{project_id}/participants/{participant_id}/permissions")
+    def list_participant_permissions(project_id:str,participant_id:str,owner:str=Depends(require_owner),db=Depends(connection)):
+        project_exists(db,project_id)
+        participant=ParticipantRepository(db).get(participant_id)
+        if participant is None or participant.project_id != project_id:
+            raise HTTPException(status_code=404,detail="Participant not found in project")
+        grants=PermissionGrantRepository(db).list_for_participant(project_id,participant_id)
+        return [_data(grant) for grant in grants if grant.revoked_at is None]
+
+    @app.post("/api/projects/{project_id}/participants/{participant_id}/permissions",status_code=201)
+    def grant_participant_permission(project_id:str,participant_id:str,payload:PermissionGrantCreate,owner:str=Depends(require_owner),db=Depends(connection)):
+        project_exists(db,project_id)
+        participant=ParticipantRepository(db).get(participant_id)
+        if participant is None or participant.project_id != project_id:
+            raise HTTPException(status_code=404,detail="Participant not found in project")
+        try:
+            grant=PermissionManager(db).grant_permission(project_id=project_id,participant_id=participant_id,
+                action_key=payload.action_key,scope_key=payload.scope_key,granted_by_role=owner)
+            return _data(grant)
+        except ValueError as exc:
+            raise HTTPException(status_code=422,detail=str(exc)) from exc
+
+    @app.delete("/api/projects/{project_id}/permissions/{grant_id}")
+    def revoke_project_permission(project_id:str,grant_id:str,owner:str=Depends(require_owner),db=Depends(connection)):
+        project_exists(db,project_id)
+        grant=PermissionGrantRepository(db).get(grant_id)
+        if grant is None or grant.project_id != project_id:
+            raise HTTPException(status_code=404,detail="Permission grant not found in project")
+        if not PermissionManager(db).revoke_permission(grant_id=grant_id,revoked_by_role=owner):
+            raise HTTPException(status_code=404,detail="Active permission grant not found")
+        return {"revoked":True,"grant_id":grant_id}
 
     @app.put("/api/projects/{project_id}/participants/{participant_id}/instructions")
     def update_participant_instructions(project_id:str,participant_id:str,payload:ParticipantInstructionsUpdate,owner:str=Depends(require_owner),db=Depends(connection)):
@@ -508,7 +559,10 @@ async function connect(){try{token=$('token').value;await api('/projects');statu
 async function loadProjects(){try{const a=await api('/projects');$('projects').innerHTML='<option value="">Выберите проект</option>'+a.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}catch(e){err(e)}}
 async function createProject(){try{const p=await api('/projects','POST',{name:$('projectName').value});await loadProjects();$('projects').value=p.id;await loadProject()}catch(e){err(e)}}
 async function loadProject(){projectId=$('projects').value;if(!projectId)return;try{show('projectInfo',await api('/projects/'+projectId));await loadParticipants();await loadRuns();await loadDecisions();await loadMemory()}catch(e){err(e)}}
-async function loadParticipants(){participants=await api(`/projects/${projectId}/participants`);$('participants').innerHTML=participants.map(x=>`<section class="section"><b>${esc(x.display_name)} (${esc(x.role_key)})</b><p class="muted">${esc(x.participant_key)} - ${x.enabled?'включён':'отключён'}</p><textarea id="instructions-${esc(x.id)}" rows="4" maxlength="10000" style="width:100%">${esc(x.instructions||'')}</textarea><button onclick="saveParticipantInstructions('${esc(x.id)}')">Сохранить инструкции</button></section>`).join('')||'<p class="muted">Участники не добавлены</p>';const options=participants.map(x=>`<option value="${x.id}">${esc(x.display_name)} (${esc(x.role_key)})</option>`).join('');$('sender').innerHTML=options;$('recipient').innerHTML=options}
+async function loadParticipants(){participants=await api(`/projects/${projectId}/participants`);$('participants').innerHTML=participants.map(x=>`<section class="section"><b>${esc(x.display_name)} (${esc(x.role_key)})</b><p class="muted">${esc(x.participant_key)} - ${x.enabled?'\u0432\u043a\u043b\u044e\u0447\u0451\u043d':'\u043e\u0442\u043a\u043b\u044e\u0447\u0451\u043d'}</p><textarea id="instructions-${esc(x.id)}" rows="4" maxlength="10000" style="width:100%">${esc(x.instructions||'')}</textarea><button onclick="saveParticipantInstructions('${esc(x.id)}')">\u0421\u043e\u0445\u0440\u0430\u043d\u0438\u0442\u044c \u0438\u043d\u0441\u0442\u0440\u0443\u043a\u0446\u0438\u0438</button><div class="section"><b>\u0420\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u044f</b><div id="permissions-${esc(x.id)}">\u0417\u0430\u0433\u0440\u0443\u0437\u043a\u0430...</div><select id="permission-action-${esc(x.id)}"></select><input id="permission-scope-${esc(x.id)}" maxlength="200" placeholder="\u041e\u0431\u043b\u0430\u0441\u0442\u044c \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u044f (scope_key)"><button onclick="grantParticipantPermission('${esc(x.id)}')">\u0412\u044b\u0434\u0430\u0442\u044c \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u0435</button></div></section>`).join('')||'<p class="muted">\u0423\u0447\u0430\u0441\u0442\u043d\u0438\u043a\u0438 \u043d\u0435 \u0434\u043e\u0431\u0430\u0432\u043b\u0435\u043d\u044b</p>';await loadAllParticipantPermissions();const options=participants.map(x=>`<option value="${x.id}">${esc(x.display_name)} (${esc(x.role_key)})</option>`).join('');$('sender').innerHTML=options;$('recipient').innerHTML=options}
+async function loadAllParticipantPermissions(){const catalog=await api('/permissions/catalog');for(const p of participants){const grants=await api(`/projects/${projectId}/participants/${p.id}/permissions`);const target=$(`permissions-${p.id}`);if(!target)continue;target.innerHTML=grants.map(g=>`<div class="section"><b>${esc(g.action_key)}</b><p class="muted">\u041e\u0431\u043b\u0430\u0441\u0442\u044c: ${esc(g.scope_key)}</p><button onclick="revokeParticipantPermission('${p.id}','${g.id}')">\u041e\u0442\u043e\u0437\u0432\u0430\u0442\u044c</button></div>`).join('')||'<p class="muted">\u0410\u043a\u0442\u0438\u0432\u043d\u044b\u0445 \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u0439 \u043d\u0435\u0442</p>';const select=$(`permission-action-${p.id}`);if(select)select.innerHTML='<option value="">\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435</option>'+catalog.map(a=>`<option value="${esc(a.action_key)}">${esc(a.action_key)}</option>`).join('')}}
+async function grantParticipantPermission(id){try{const action=$(`permission-action-${id}`).value,scope=$(`permission-scope-${id}`).value;if(!action||!scope.trim())throw Error('\u0412\u044b\u0431\u0435\u0440\u0438\u0442\u0435 \u0434\u0435\u0439\u0441\u0442\u0432\u0438\u0435 \u0438 \u0443\u043a\u0430\u0436\u0438\u0442\u0435 \u043e\u0431\u043b\u0430\u0441\u0442\u044c');await api(`/projects/${projectId}/participants/${id}/permissions`,'POST',{action_key:action,scope_key:scope});$(`permission-scope-${id}`).value='';await loadAllParticipantPermissions();status('\u0420\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u0435 \u0432\u044b\u0434\u0430\u043d\u043e')}catch(e){err(e)}}
+async function revokeParticipantPermission(participantId,grantId){if(!confirm('\u041e\u0442\u043e\u0437\u0432\u0430\u0442\u044c \u044d\u0442\u043e \u0440\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u0435?'))return;try{await api(`/projects/${projectId}/permissions/${grantId}`,'DELETE');await loadAllParticipantPermissions();status('\u0420\u0430\u0437\u0440\u0435\u0448\u0435\u043d\u0438\u0435 \u043e\u0442\u043e\u0437\u0432\u0430\u043d\u043e')}catch(e){err(e)}}
 function sampleWorkflow(){const engineer=participants.find(x=>x.role_key==='engineer');if(!engineer){alert('Сначала добавьте участника Engineer');return}const stages=[{key:'design',name:'Design',objective:'Prepare and verify a short specification',required_inputs:[],allowed_next_stage_keys:[],requires_human_approval:false,tasks:[{key:'spec',title:'Prepare specification',description:'Prepare a bounded test specification',assigned_participant_id:engineer.id,acceptance_criteria:[{key:'document',description:'Specification is documented and testable',required:true}]}]}];$('workflowJson').value=JSON.stringify(stages,null,2)}
 async function createParticipant(){try{await api(`/projects/${projectId}/participants`,'POST',{participant_key:$('participantKey').value,display_name:$('participantName').value,role_key:$('participantRole').value,instructions:$('participantInstructions').value});$('participantKey').value='';$('participantName').value='';$('participantInstructions').value='';await loadParticipants()}catch(e){err(e)}}
 async function saveParticipantInstructions(id){try{await api(`/projects/${projectId}/participants/${id}/instructions`,'PUT',{instructions:$(`instructions-${id}`).value});await loadParticipants();status('Инструкции сохранены')}catch(e){err(e)}}

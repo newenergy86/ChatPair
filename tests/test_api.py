@@ -413,3 +413,76 @@ def test_participant_instructions_are_editable_in_local_ui(client):
     assert "participantInstructions" in html
     assert "saveParticipantInstructions" in html
     assert "/instructions" in html
+
+
+def test_permission_management_api_grants_lists_revokes_and_audits(client,auth):
+    project=make_project(client,auth)
+    participant=make_participant(client,auth,project,"customer","customer")
+    base=f"/api/projects/{project['id']}/participants/{participant['id']}/permissions"
+    catalog=client.get("/api/permissions/catalog",headers=auth)
+    assert catalog.status_code==200
+    assert {item["action_key"] for item in catalog.json()} >= {"procurement.approve"}
+    payload={"action_key":"procurement.approve","scope_key":"part-A"}
+    first=client.post(base,headers=auth,json=payload)
+    assert first.status_code==201,first.text
+    duplicate=client.post(base,headers=auth,json=payload)
+    assert duplicate.status_code==201 and duplicate.json()["id"]==first.json()["id"]
+    listed=client.get(base,headers=auth)
+    assert [item["id"] for item in listed.json()]==[first.json()["id"]]
+    grant_id=first.json()["id"]
+    revoked=client.request("DELETE",f"/api/projects/{project['id']}/permissions/{grant_id}",headers=auth)
+    assert revoked.status_code==200,revoked.text
+    assert client.get(base,headers=auth).json()==[]
+    audit=client.get(f"/api/projects/{project['id']}/audit",headers=auth).json()["items"]
+    types=[event["event_type"] for event in audit]
+    assert types.count("PERMISSION_GRANTED")==1
+    assert types.count("PERMISSION_REVOKED")==1
+
+
+def test_permission_management_api_validates_scope_action_auth_and_project_boundary(client,auth):
+    project=make_project(client,auth); other=make_project(client,auth)
+    participant=make_participant(client,auth,project,"customer","customer")
+    base=f"/api/projects/{project['id']}/participants/{participant['id']}/permissions"
+    assert client.post(base,json={"action_key":"procurement.approve","scope_key":"x"}).status_code==401
+    assert client.post(base,headers=auth,json={"action_key":"project.scope.change","scope_key":"x"}).status_code==422
+    assert client.post(base,headers=auth,json={"action_key":"procurement.approve","scope_key":"   "}).status_code==422
+    assert client.get(f"/api/projects/{other['id']}/participants/{participant['id']}/permissions",headers=auth).status_code==404
+    grant=client.post(base,headers=auth,json={"action_key":"procurement.approve","scope_key":"x"}).json()
+    foreign=client.request("DELETE",f"/api/projects/{other['id']}/permissions/{grant['id']}",headers=auth)
+    assert foreign.status_code==404
+
+
+def test_permission_management_ui_exposes_catalog_grant_and_revoke_controls(client):
+    html=client.get("/").text
+    assert "loadAllParticipantPermissions" in html
+    assert "grantParticipantPermission" in html
+    assert "revokeParticipantPermission" in html
+    assert "/permissions/catalog" in html
+
+
+def test_permission_management_api_enforces_catalog_strict_fields_and_length_limits(client,auth):
+    project=make_project(client,auth)
+    participant=make_participant(client,auth,project,"customer","customer")
+    base=f"/api/projects/{project['id']}/participants/{participant['id']}/permissions"
+
+    assert client.get("/api/permissions/catalog").status_code==401
+    assert client.get(base).status_code==401
+    assert client.post(base,headers=auth,json={
+        "action_key":"not.in.catalog","scope_key":"scope"
+    }).status_code==422
+    assert client.post(base,headers=auth,json={
+        "action_key":"procurement.approve","scope_key":"scope","granted_by":"human_owner"
+    }).status_code==422
+    assert client.post(base,headers=auth,json={
+        "action_key":"a"*101,"scope_key":"scope"
+    }).status_code==422
+    assert client.post(base,headers=auth,json={
+        "action_key":"procurement.approve","scope_key":"s"*201
+    }).status_code==422
+
+    grant=client.post(base,headers=auth,json={
+        "action_key":"procurement.approve","scope_key":"scope"
+    })
+    assert grant.status_code==201,grant.text
+    revoke_url=f"/api/projects/{project['id']}/permissions/{grant.json()['id']}"
+    assert client.request("DELETE",revoke_url).status_code==401

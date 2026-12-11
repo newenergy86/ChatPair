@@ -57,6 +57,9 @@ class PermissionManager:
             raise ValueError("This action is reserved to the human owner and cannot be delegated")
         if action_key not in DELEGATABLE_SENSITIVE_ACTIONS:
             raise ValueError("Only catalogued sensitive actions can receive explicit delegation")
+        existing = self._grants.find_active(project_id, participant_id, action_key, scope_key)
+        if existing is not None:
+            return existing
         grant = self._grants.grant(project_id, participant_id, action_key, scope_key, granted_by_role)
         self._events.record(
             project_id, "PERMISSION_GRANTED", actor_type="human_owner", actor_id=granted_by_role,

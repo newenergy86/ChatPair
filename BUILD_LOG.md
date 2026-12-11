@@ -938,3 +938,7 @@
 ### Verification so far
 - Windows 10 / Python 3.14.6 / pytest 8.4.2 focused permission + API tests: **36 passed**.
 - Full suite: **224 passed**; `python -m compileall -q src tests` and `git diff --check` passed after final UI localization/markup correction.
+- Extended API regression coverage for unauthenticated catalog/list/revoke access, unknown action keys, forbidden request fields, and action/scope length boundaries.
+- Audit found no change to PermissionManager authorization semantics: exact action + exact scope remains required; revoked grants cease authorizing. The owner bearer principal is server-derived, and project-boundary lookups fail closed.
+- Windows 10 / Python 3.14.6 / pytest 8.4.2: focused permission + API suite **37 passed**; full regression suite **225 passed** in 27.50 seconds. `python -m compileall -q src tests` and `git diff --check` passed.
+- Automated verification complete. Interactive browser smoke test and final commit review remain before declaring C7.15 complete.
