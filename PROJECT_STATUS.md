@@ -427,3 +427,14 @@ C7.10 implementation and Windows verification are complete. One active response-
 - Windows 10 / Python 3.14.6 / pytest 8.4.2: focused API/runtime/response-wait suite **38 passed**; full regression suite **217 passed** in 15.89 seconds.
 - `python -m compileall -q src tests` and `git diff --check`: passed.
 - Live integration remains blocked; verification uses MockAdapter only. `main` remains unchanged.
+
+
+## C7.14 Participant Instructions UI - implementation and Windows verification
+
+- Added authenticated owner API operation `PUT /api/projects/{project_id}/participants/{participant_id}/instructions` with a strict request model, a 10,000-character limit, project-scoped participant lookup, and fail-closed handling for participants outside the selected project.
+- Added repository persistence for instruction updates, including `updated_at` refresh. New participant creation now accepts role instructions from the local UI.
+- Updated the participant UI to display each participant's current instructions, edit them, save changes, and supply instructions during participant creation.
+- Owner edits append `PARTICIPANT_INSTRUCTIONS_UPDATED` audit events. The participant-scoped runtime router cache is invalidated after changes; no permission or role capability is inferred from prompt text.
+- Added API/UI regression tests for create/update/reload persistence, audit recording, project isolation, request validation, authentication and visible editing controls.
+- Focused Windows API suite: **24 passed**. Full regression suite: **220 passed** in 18.20 seconds; `python -m compileall -q src tests` and `git diff --check` passed.
+- Work is isolated on `c7.14-participant-instructions-ui`; `main` remains unchanged. Pre-existing untracked `pytest_errors.txt` remains untouched.

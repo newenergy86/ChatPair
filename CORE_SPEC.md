@@ -628,7 +628,7 @@ Do not adopt its Bash Runner, Shell Guard, arbitrary command execution, or AI ap
 - Each request opens and closes its own SQLite connection and applies idempotent migrations. Query limits are bounded; transcript/activity/audit use cursor pagination.
 
 ### Local browser UI
-- The UI is served from the same origin as the API. It supports project and participant setup, run lifecycle controls, JSON workflow configuration, task/evidence operations, owner decisions, memory proposals/approval/rejection, message enqueue/mock dispatch, transcript, activity and audit views.
+- The UI is served from the same origin as the API. It supports project and participant setup (including creation, editing and persistence of role instructions), run lifecycle controls, JSON workflow configuration, task/evidence operations, owner decisions, memory proposals/approval/rejection, message enqueue/mock dispatch, transcript, activity and audit views.
 - Bearer token remains in JavaScript memory for the active tab and is not written to localStorage/sessionStorage. Disconnect clears the in-memory token and input field.
 - Dynamic data inserted into HTML is escaped. JSON/history content is rendered as text.
 - `scripts/start-local.ps1` creates an ephemeral 32-byte random URL-safe token if `CHATPAIR_API_TOKEN` is not set, displays it in the local terminal, and launches Uvicorn on loopback. A user-supplied token must be at least 32 characters.

@@ -375,3 +375,41 @@ def test_poll_all_projects_redistributes_capacity_when_some_projects_are_idle(cl
     assert busy.calls == 100
     assert 1 <= idle_a.calls < 100
     assert 1 <= idle_b.calls < 100
+
+
+def test_participant_instructions_can_be_created_updated_and_reloaded_with_audit(client,auth):
+    project=make_project(client,auth)
+    participant=client.post(f"/api/projects/{project['id']}/participants",headers=auth,json={
+        "participant_key":"engineer","display_name":"Engineer","role_key":"engineer",
+        "instructions":"Initial role instructions"
+    })
+    assert participant.status_code==201,participant.text
+    created=participant.json()
+    assert created["instructions"]=="Initial role instructions"
+
+    path=f"/api/projects/{project['id']}/participants/{created['id']}/instructions"
+    updated=client.put(path,headers=auth,json={"instructions":"  Work only within approved engineering scope.  "})
+    assert updated.status_code==200,updated.text
+    assert updated.json()["instructions"]=="Work only within approved engineering scope."
+    listed=client.get(f"/api/projects/{project['id']}/participants",headers=auth).json()
+    assert next(item for item in listed if item["id"]==created["id"])["instructions"]=="Work only within approved engineering scope."
+
+    events=client.get(f"/api/projects/{project['id']}/audit",headers=auth).json()
+    assert any(event["event_type"]=="PARTICIPANT_INSTRUCTIONS_UPDATED" and event["target_id"]==created["id"] for event in events["items"])
+
+
+def test_participant_instruction_update_is_project_scoped_and_validated(client,auth):
+    first=make_project(client,auth); second=make_project(client,auth)
+    participant=make_participant(client,auth,first,"engineer","engineer")
+    foreign=f"/api/projects/{second['id']}/participants/{participant['id']}/instructions"
+    assert client.put(foreign,headers=auth,json={"instructions":"No cross-project update"}).status_code==404
+    own=f"/api/projects/{first['id']}/participants/{participant['id']}/instructions"
+    assert client.put(own,headers=auth,json={"instructions":"x"*10001}).status_code==422
+    assert client.put(own,json={"instructions":"unauthenticated"}).status_code==401
+
+
+def test_participant_instructions_are_editable_in_local_ui(client):
+    html=client.get("/").text
+    assert "participantInstructions" in html
+    assert "saveParticipantInstructions" in html
+    assert "/instructions" in html

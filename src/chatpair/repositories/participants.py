@@ -74,6 +74,25 @@ class ParticipantRepository:
         assert participant is not None
         return participant
 
+    def update_instructions(
+        self, project_id: str, participant_id: str, instructions: str
+    ) -> Participant:
+        if not isinstance(instructions, str):
+            raise ValueError("Participant instructions must be a string")
+        if len(instructions) > 10000:
+            raise ValueError("Participant instructions must be at most 10000 characters")
+        cursor = self._connection.execute(
+            """UPDATE participants SET instructions = ?, updated_at = ?
+            WHERE id = ? AND project_id = ?""",
+            (instructions.strip(), _utc_now(), participant_id, project_id),
+        )
+        if cursor.rowcount != 1:
+            raise ValueError("Participant not found in project")
+        self._connection.commit()
+        participant = self.get(participant_id)
+        assert participant is not None
+        return participant
+
     def get(self, participant_id: str) -> Participant | None:
         row = self._connection.execute(
             "SELECT * FROM participants WHERE id = ?", (participant_id,)

@@ -903,3 +903,20 @@
 - Windows 10 / Python 3.14.6 / pytest 8.4.2: focused API/runtime/response-wait suite **38 passed**; full regression suite **217 passed** in 15.89 seconds.
 - `python -m compileall -q src tests` and `git diff --check`: passed.
 - Live integration remains blocked; verification uses MockAdapter only. `main` remains unchanged.
+
+
+## 2026-12-11 - C7.14 Participant Instructions UI
+
+### Implemented
+- Added `ParticipantRepository.update_instructions()` with project-scoped update semantics and `updated_at` refresh.
+- Added an authenticated owner-only API endpoint for updating one participant's role instructions. The request model rejects extra fields and caps instructions at 10,000 characters.
+- Recorded each successful owner instruction edit as `PARTICIPANT_INSTRUCTIONS_UPDATED` in the append-only audit log.
+- Updated the local participant UI to accept instructions on creation and to show/edit/save instructions for existing participants.
+- The UI escapes participant-controlled values before inserting them into HTML. Updating instructions invalidates the cached project router.
+- Added regression tests for instruction creation, update, reload, audit event, project isolation, length validation, authentication and UI controls.
+
+### Verification
+- Windows 10 / Python 3.14.6 / pytest 8.4.2.
+- Focused `tests/test_api.py`: **24 passed**.
+- Full regression suite: **220 passed** in 18.20 seconds. `python -m compileall -q src tests` and `git diff --check` passed.
+- Existing untracked `pytest_errors.txt` remains untouched. `main` remains unchanged.
