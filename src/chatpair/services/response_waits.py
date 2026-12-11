@@ -27,16 +27,21 @@ def _plus(value: str, seconds: float) -> str:
 class ResponseWaitManager:
     """Schedules response snapshots; it never resubmits the original message."""
 
-    def __init__(self, database_path: Path, clock=utc_now):
+    def __init__(self, database_path: Path, clock=utc_now, *, migrations_managed: bool = False):
         self.database_path = Path(database_path)
         self.clock = clock
+        self.migrations_managed = migrations_managed
+
+    def _ensure_schema(self, connection: sqlite3.Connection) -> None:
+        if not self.migrations_managed:
+            apply_migrations(connection)
 
     def start(self, message_id: str, idempotency_key: str, *, poll_interval_seconds: float = 1.0) -> dict:
         if isinstance(poll_interval_seconds, bool) or not isinstance(poll_interval_seconds, (int, float)) or poll_interval_seconds <= 0:
             raise ValueError("poll_interval_seconds must be positive")
         now = self.clock()
         with open_database(self.database_path) as connection:
-            apply_migrations(connection)
+            self._ensure_schema(connection)
             row = connection.execute(
                 """SELECT m.project_id,m.run_id,m.id,q.state,r.status,r.response_started_at,
                           r.response_timeout_seconds
@@ -76,7 +81,7 @@ class ResponseWaitManager:
             raise ValueError("limit must be an integer from 1 to 1000")
         now = self.clock()
         with open_database(self.database_path) as connection:
-            apply_migrations(connection)
+            self._ensure_schema(connection)
             rows = connection.execute(
                 """SELECT w.* FROM response_waits w JOIN runs r ON r.id=w.run_id
                    WHERE w.state='WAITING' AND r.status='RUNNING'
@@ -88,7 +93,7 @@ class ResponseWaitManager:
 
     def get(self, message_id: str) -> dict | None:
         with open_database(self.database_path) as connection:
-            apply_migrations(connection)
+            self._ensure_schema(connection)
             row = connection.execute("SELECT * FROM response_waits WHERE message_id=?", (message_id,)).fetchone()
             return dict(row) if row else None
 
@@ -96,7 +101,7 @@ class ResponseWaitManager:
         """Claim one due wait, perform one snapshot, and commit only while owning the claim."""
         claim_token = str(uuid4())
         with open_database(self.database_path) as connection:
-            apply_migrations(connection)
+            self._ensure_schema(connection)
             connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
                 """SELECT w.*,m.id AS msg_id,m.project_id AS msg_project,m.run_id AS msg_run,
@@ -142,7 +147,7 @@ class ResponseWaitManager:
         except Exception as exc:
             now = self.clock()
             with open_database(self.database_path) as connection:
-                apply_migrations(connection)
+                self._ensure_schema(connection)
                 current = connection.execute(
                     "SELECT * FROM response_waits WHERE id=? AND poll_claim_token=? AND state='WAITING'",
                     (wait["id"],claim_token),
@@ -157,7 +162,7 @@ class ResponseWaitManager:
 
         now = self.clock()
         with open_database(self.database_path) as connection:
-            apply_migrations(connection)
+            self._ensure_schema(connection)
             current_row = connection.execute(
                 "SELECT * FROM response_waits WHERE id=?", (wait["id"],)
             ).fetchone()
@@ -215,7 +220,7 @@ class ResponseWaitManager:
             raise ValueError("cancellation reason is required")
         now = self.clock()
         with open_database(self.database_path) as connection:
-            apply_migrations(connection)
+            self._ensure_schema(connection)
             row = connection.execute("SELECT * FROM response_waits WHERE message_id=?", (message_id,)).fetchone()
             if row is None:
                 raise ValueError("response wait not found")

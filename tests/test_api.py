@@ -305,8 +305,14 @@ class _AlwaysDuePoller:
         return [{"poll": self.calls + index} for index in range(limit)]
 
 
-def test_poll_all_projects_round_robins_and_rotates_start(client, auth):
+def test_poll_all_projects_round_robins_and_rotates_start(client, auth, monkeypatch):
+    from chatpair import main as main_module
+
+    def unexpected_migration(_connection):
+        raise AssertionError("scheduler ticks must rely on startup migrations")
+
     projects = [make_project(client, auth) for _ in range(3)]
+    monkeypatch.setattr(main_module, "apply_migrations", unexpected_migration)
     project_ids = [project["id"] for project in projects]
     call_order = []
     pollers = {

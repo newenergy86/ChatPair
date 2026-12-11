@@ -134,6 +134,8 @@ def prepare_project_adapters(
     database_path: Path,
     project_id: str,
     requirements: dict[str, Any] | None = None,
+    *,
+    migrations_managed: bool = False,
 ):
     """Build and preflight all enabled project adapters before run dispatch.
 
@@ -144,7 +146,8 @@ def prepare_project_adapters(
     from chatpair.adapters.registry import AdapterRequirements
 
     with closing(open_database(database_path)) as connection:
-        apply_migrations(connection)
+        if not migrations_managed:
+            apply_migrations(connection)
         project = ProjectRepository(connection).get(project_id)
         if project is None:
             raise ValueError("Project not found")

@@ -23,9 +23,14 @@ from chatpair.adapters.registry import AdapterRegistry
 
 
 class MessageRouter:
-    def __init__(self, database_path: Path, adapters=None):
+    def __init__(self, database_path: Path, adapters=None, *, migrations_managed: bool = False):
         self.database_path = Path(database_path)
+        self.migrations_managed = migrations_managed
         self.adapter_manager = self._manager(adapters) if adapters is not None else None
+
+    def _ensure_schema(self, connection) -> None:
+        if not self.migrations_managed:
+            apply_migrations(connection)
 
     def _manager(self, adapters=None) -> AdapterManager:
         if adapters is not None:
@@ -39,7 +44,7 @@ class MessageRouter:
                 content: str, correlation_id: str, idempotency_key: str,
                 metadata: dict | None = None) -> QueuedMessage:
         with closing(open_database(self.database_path)) as connection:
-            apply_migrations(connection)
+            self._ensure_schema(connection)
             if connection.execute(
                 "SELECT 1 FROM runs WHERE id=? AND project_id=?", (run_id, project_id)
             ).fetchone() is None:
@@ -64,18 +69,18 @@ class MessageRouter:
 
     def get(self, message_id: str) -> QueuedMessage | None:
         with closing(open_database(self.database_path)) as connection:
-            apply_migrations(connection)
+            self._ensure_schema(connection)
             return MessageRepository(connection).get(message_id)
 
     def list_for_run(self, project_id: str, run_id: str) -> list[QueuedMessage]:
         with closing(open_database(self.database_path)) as connection:
-            apply_migrations(connection)
+            self._ensure_schema(connection)
             return MessageRepository(connection).list_for_run(project_id, run_id)
 
     def dispatch_next(self, adapters: Mapping[str, MessageAdapter] | AdapterRegistry | None = None, *, project_id: str | None = None,
                       run_id: str | None = None) -> QueuedMessage | None:
         with closing(open_database(self.database_path)) as connection:
-            apply_migrations(connection)
+            self._ensure_schema(connection)
             repo = MessageRepository(connection)
             queued = repo.next_queued(project_id=project_id, run_id=run_id)
             if queued is None:
@@ -131,7 +136,7 @@ class MessageRouter:
                 state, error, reply, response_complete = QueueState.DELIVERY_UNKNOWN, adapter_result.error, None, False
 
         with closing(open_database(self.database_path)) as connection:
-            apply_migrations(connection)
+            self._ensure_schema(connection)
             repo = MessageRepository(connection)
             TurnController(connection).finish_handoff(
                 envelope.run_id, envelope.message_id, queue_state=state,
@@ -169,12 +174,16 @@ class MessageRouter:
         if adapter is None or not isinstance(adapter, ResponseObserver):
             raise ValueError("recipient adapter does not support response observation")
         adapter = adapter_manager.prepare_for_use(queued.envelope.recipient_id)
-        return ResponseWaitManager(self.database_path).poll_once(message_id, adapter)
+        return ResponseWaitManager(
+            self.database_path, migrations_managed=self.migrations_managed
+        ).poll_once(message_id, adapter)
 
 
     def poll_due_responses(self, adapters: Mapping[str, MessageAdapter] | AdapterRegistry | None = None, *, limit: int = 100) -> list[dict]:
         """Advance due response waits once; intended for a bounded Core scheduler tick."""
-        manager = ResponseWaitManager(self.database_path)
+        manager = ResponseWaitManager(
+            self.database_path, migrations_managed=self.migrations_managed
+        )
         # Resolve the manager once so a project-scoped registry is reused for
         # every due wait, just as it is for dispatch and single-wait polling.
         adapter_manager = self._manager(adapters)

@@ -78,15 +78,16 @@ def test_runtime_registry_is_rebuilt_from_persisted_config_after_restart(tmp_pat
 
 
 
-def test_due_response_polling_reuses_project_registry_without_per_call_mapping(tmp_path):
+def test_due_response_polling_reuses_project_registry_without_per_call_mapping(tmp_path, monkeypatch):
     from chatpair.db.migrations import apply_migrations
-    from chatpair.services.response_waits import ResponseWaitManager
+    from chatpair.services import response_waits as response_waits_module
+    from chatpair import router as router_module
 
     database, project, sender, recipient, run = _running_project(
         tmp_path, {"fault": "PENDING_RESPONSE", "pending_polls": 1}
     )
     registry = prepare_project_adapters(database, project.id)
-    router = MessageRouter(database, registry)
+    router = MessageRouter(database, registry, migrations_managed=True)
     queued = router.enqueue(
         project_id=project.id, run_id=run.id, conversation_id="runtime-poll",
         sender_id=sender.id, recipient_id=recipient.id, message_type=MessageType.TASK,
@@ -106,6 +107,12 @@ def test_due_response_polling_reuses_project_registry_without_per_call_mapping(t
             "UPDATE response_waits SET next_poll_at='2000-01-01T00:00:00Z' WHERE message_id=?",
             (queued.envelope.message_id,),
         )
+
+    def unexpected_migration(_connection):
+        raise AssertionError("polling runtime must rely on startup migrations")
+
+    monkeypatch.setattr(router_module, "apply_migrations", unexpected_migration)
+    monkeypatch.setattr(response_waits_module, "apply_migrations", unexpected_migration)
 
     first_poll = router.poll_due_responses()
     assert len(first_poll) == 1
@@ -128,3 +135,20 @@ def test_due_response_polling_reuses_project_registry_without_per_call_mapping(t
     replies = router.list_for_run(project.id, run.id)
     assert len(replies) == 2
     assert replies[1].idempotency_key == f"reply:{queued.envelope.message_id}"
+
+
+
+def test_prepare_project_adapters_can_rely_on_startup_migrations(tmp_path, monkeypatch):
+    from chatpair import service as service_module
+
+    database, project, _sender, _recipient, _run = _running_project(tmp_path)
+
+    def unexpected_migration(_connection):
+        raise AssertionError("managed adapter preparation must rely on startup migrations")
+
+    monkeypatch.setattr(service_module, "apply_migrations", unexpected_migration)
+    registry = prepare_project_adapters(
+        database, project.id, migrations_managed=True
+    )
+
+    assert len(registry.registrations()) == 2

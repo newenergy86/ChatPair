@@ -153,15 +153,17 @@ def create_app(settings: Settings|None=None)->FastAPI:
     def project_router(project_id: str) -> MessageRouter:
         router = app.state.project_routers.get(project_id)
         if router is None:
-            registry = prepare_project_adapters(cfg.database_path, project_id)
-            router = MessageRouter(cfg.database_path, registry)
+            registry = prepare_project_adapters(
+                cfg.database_path, project_id, migrations_managed=True
+            )
+            # Application lifespan applies migrations before any runtime polling.
+            router = MessageRouter(cfg.database_path, registry, migrations_managed=True)
             app.state.project_routers[project_id] = router
         return router
 
     def poll_all_projects() -> None:
         """Poll at most 100 due waits per tick, rotating fairly across projects."""
         with closing(open_database(cfg.database_path)) as connection:
-            apply_migrations(connection)
             project_ids = [
                 row["id"] for row in connection.execute(
                     "SELECT id FROM projects ORDER BY created_at, id"

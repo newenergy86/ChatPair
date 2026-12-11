@@ -890,3 +890,16 @@
 
 ### Conclusion
 - **C7.12 COMPLETE - Windows verified.** Implementation, focused/full regression tests and static checks passed. Ready for commit/push on `c7.12-polling-fairness`.
+
+
+## C7.13 Polling Migration Overhead - implementation and Windows verification
+
+- Added an explicit `migrations_managed` mode to `MessageRouter` and `ResponseWaitManager`. The default remains `False`, preserving self-contained migration behavior for standalone callers and existing tests.
+- The application runtime constructs project routers with `migrations_managed=True` only after the FastAPI lifespan has applied migrations and completed startup recovery.
+- Managed adapter-registry preparation, router operations, and response-wait operations skip repeated `apply_migrations()` calls. This removes migration-table checks from first-time project runtime construction and from scheduler polling, due-wait lookup, message lookup, claim acquisition, and observer-result persistence.
+- Removed the redundant `apply_migrations()` call from `poll_all_projects()`; startup migration remains authoritative. Request-scoped API database dependencies and non-runtime service entry points retain their existing migration behavior.
+- Added regression assertions that fail if scheduler ticks or managed response polling invoke migrations, while preserving the existing standalone default behavior.
+- No transaction, claim, deadline, recovery, fairness, adapter, or delivery semantics were changed. No migration file or schema version was added.
+- Windows 10 / Python 3.14.6 / pytest 8.4.2: focused API/runtime/response-wait suite **38 passed**; full regression suite **217 passed** in 15.89 seconds.
+- `python -m compileall -q src tests` and `git diff --check`: passed.
+- Live integration remains blocked; verification uses MockAdapter only. `main` remains unchanged.
