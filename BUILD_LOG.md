@@ -858,3 +858,16 @@
 ### Conclusion
 - **C7.10 implementation and Windows verification complete.** Claims serialize concurrent response observation within the local single-process runtime. Restart recovery releases abandoned claims while keeping affected runs paused pending owner resume.
 - No live provider transport, browser automation, paid API, local LLM, credentials or real ChatGPT session was used. Live integration gate unchanged; `main` unchanged.
+
+
+## 2026-12-11 - C7.11 Response Deadline Concurrency Safety
+
+### Implemented
+- Added a deterministic race test: an observer begins and blocks; the test clock advances to the response deadline; a second poller processes the timeout before the observer is released.
+- Asserted TIMED_OUT remains terminal after the observer returns COMPLETE, with no reply enqueue, one timeout event, cleared poll claim, cleared run response timer, and PAUSED run state.
+- No production-code changes were required. The C7.10 implementation already correctly lets timeout terminalization win and fences the late observer result.
+
+### Verification
+- Windows 10 / Python 3.14.6 / pytest 8.4.2: focused `tests/test_response_waits.py` **12 passed**.
+- Full regression suite: **214 passed** in 15.73 seconds. `python -m compileall -q src tests` and `git diff --check`: passed.
+- Mock/test observer only; live integration authorization gate unchanged. `main` remains untouched.

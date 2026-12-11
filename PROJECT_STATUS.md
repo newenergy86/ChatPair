@@ -393,3 +393,14 @@ Review and define the next bounded Core increment. Keep the live integration aut
 
 ### Conclusion
 C7.10 implementation and Windows verification are complete. One active response-observation claim now owns each wait, and late results cannot overwrite a cancellation or terminal state. Mock-based concurrency tests do not establish live provider compatibility or authorization.
+
+
+## C7.11 Response Deadline Concurrency Safety - implementation and Windows verification
+
+- Added a deterministic regression test that blocks an in-flight COMPLETE observer, advances the test clock to the response deadline, and invokes a competing poller.
+- Verified the deadline poll transitions the wait to TIMED_OUT while the original observer is still blocked.
+- Verified the late COMPLETE result is ignored: no reply is persisted, the timeout event is written exactly once, the claim is cleared, and the run is PAUSED with its response timer cleared.
+- No production-code change was necessary; the existing C7.10 timeout path already enforces the required ordering.
+- Windows 10 / Python 3.14.6 / pytest 8.4.2: focused response-wait suite **12 passed**; full regression suite **214 passed** in 15.73 seconds. `python -m compileall -q src tests` and `git diff --check`: passed.
+- Test uses only a deterministic in-process observer. No live adapter, browser automation, paid API, local LLM, credentials or real ChatGPT session was used. Live integration gate unchanged.
+- Implemented on `c7.11-response-deadline-concurrency-safety`; `main` remains unchanged. Pre-existing untracked `pytest_errors.txt` remains untouched.

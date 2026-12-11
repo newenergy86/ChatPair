@@ -270,7 +270,11 @@ def test_cancelled_wait_ignores_late_observer_completion(tmp_path):
     release = threading.Event()
 
     class BlockingCompleteObserver:
+        def __init__(self):
+            self.calls = 0
+
         def get_response(self, message, idempotency_key):
+            self.calls += 1
             entered.set()
             assert release.wait(timeout=2)
             from chatpair.adapters.protocol import AdapterReply
@@ -310,3 +314,56 @@ def test_observer_exception_releases_claim_and_pauses_run(tmp_path):
     assert result["poll_claim_token"] is None
     assert result["poll_claimed_at"] is None
     assert get_run(db, run.id, clock)["status"] == "PAUSED"
+
+def test_response_deadline_wins_over_in_flight_observer_completion(tmp_path):
+    db, project, a, b, run, queued, clock, states, adapter, manager, wait = prepare_wait(
+        tmp_path, timeout=2, pending_polls=100
+    )
+    entered = threading.Event()
+    release = threading.Event()
+
+    class BlockingCompleteObserver:
+        def __init__(self):
+            self.calls = 0
+
+        def get_response(self, message, idempotency_key):
+            self.calls += 1
+            entered.set()
+            assert release.wait(timeout=2)
+            from chatpair.adapters.protocol import AdapterReply
+            return AdapterResponse(
+                AdapterResponseState.COMPLETE,
+                AdapterReply(MessageType.ANSWER, "Late answer after deadline"),
+            )
+
+    observer = BlockingCompleteObserver()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        in_flight = pool.submit(manager.poll_once, queued.envelope.message_id, observer)
+        assert entered.wait(timeout=2)
+
+        # Advance the deterministic clock to the deadline while the first observer is blocked.
+        clock.advance(2)
+        timed_out = pool.submit(manager.poll_once, queued.envelope.message_id, observer).result(timeout=2)
+        assert timed_out["state"] == "TIMED_OUT"
+
+        release.set()
+        late_result = in_flight.result(timeout=2)
+
+    assert late_result["state"] == "TIMED_OUT"
+    assert observer.calls == 1
+    assert late_result["reply_content"] is None
+    assert late_result["poll_claim_token"] is None
+    assert late_result["poll_claimed_at"] is None
+    assert get_run(db, run.id, clock)["status"] == "PAUSED"
+    assert get_run(db, run.id, clock)["response_started_at"] is None
+    with open_database(db) as connection:
+        replies = connection.execute(
+            "SELECT COUNT(*) FROM messages WHERE run_id=? AND idempotency_key=?",
+            (run.id, f"reply:{queued.envelope.message_id}"),
+        ).fetchone()[0]
+        timeout_events = connection.execute(
+            "SELECT COUNT(*) FROM events WHERE run_id=? AND event_type='RESPONSE_TIMED_OUT'",
+            (run.id,),
+        ).fetchone()[0]
+    assert replies == 0
+    assert timeout_events == 1
