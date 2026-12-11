@@ -45,6 +45,7 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 | C7.9 | P1 | Atomic Response Completion | **COMPLETE — Windows verification: focused 43 passed; full suite 209 passed** — response-wait completion, run timer reset, audit event and idempotent reply enqueue commit atomically; rollback regression covered |
 | C7.10 | P1 | Response Polling Concurrency Safety | **COMPLETE ? Windows verification: focused 47 passed; full suite 213 passed** ? atomically claim each due wait, fence stale observer results, release claims on completion/cancellation/failure, and clear claims during startup recovery |
 | C7.11 | P1 | Response Deadline Concurrency Safety | **COMPLETE** - deadline wins over an in-flight observer result; late completion is ignored and timeout side effects occur once |
+| C7.12 | P1 | Polling Fairness and Scheduling | **COMPLETE - Windows verified** - bounded 100-response tick uses rotating project order and fair per-round batch quotas; idle/failed project capacity is redistributed |
 | G4.1 | P0 | Validate live MVP relay when and only when integration is authorized | At least 10 alternating handoffs, no manual transfer, no paid model API |
 | G5.1 | P2 | Evaluate third independent Reviewer | Separate proposal and explicit owner approval |
 
@@ -63,4 +64,4 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 
 ## Current next task
 
-**Next: define the next bounded Core increment after C7.11.** Keep MockAdapter-only verification and the live integration authorization gate unchanged.
+**Next: define the next bounded Core increment after C7.12.** Keep MockAdapter-only verification and the live integration authorization gate unchanged.

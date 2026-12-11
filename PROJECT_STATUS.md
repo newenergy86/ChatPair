@@ -1,8 +1,8 @@
 # ChatPair вЂ” Project Status
 
-**Last updated:** 2026-12-10  
+**Last updated:** 2026-12-11
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1 through C7.7 verified against MockAdapter; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1 through C7.12 verified against MockAdapter; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
 ## Product objective вЂ” owner-confirmed
 
@@ -404,3 +404,13 @@ C7.10 implementation and Windows verification are complete. One active response-
 - Windows 10 / Python 3.14.6 / pytest 8.4.2: focused response-wait suite **12 passed**; full regression suite **214 passed** in 15.73 seconds. `python -m compileall -q src tests` and `git diff --check`: passed.
 - Test uses only a deterministic in-process observer. No live adapter, browser automation, paid API, local LLM, credentials or real ChatGPT session was used. Live integration gate unchanged.
 - Implemented on `c7.11-response-deadline-concurrency-safety`; `main` remains unchanged. Pre-existing untracked `pytest_errors.txt` remains untouched.
+
+
+## C7.12 Polling Fairness and Scheduling - COMPLETE, Windows verification
+
+- Replaced fixed project-order draining with rotating project order. The first project changes on each scheduler tick, preventing a permanent ordering advantage.
+- Each round allocates a batch quota across the projects still to be visited in that round. If a project has fewer due waits or fails, unused capacity is redistributed in subsequent rounds while the total tick limit remains 100 completed observations.
+- Kept polling batched rather than issuing one database/adapter-manager call per response. This preserves the existing bounded project-level polling interface while improving fairness.
+- Added API-level regression tests proving balanced distribution across continuously busy projects, rotation of the first project between ticks, and redistribution of capacity when other projects are idle.
+- Windows verification: API-focused suite **21 passed**. Full regression suite: **216 passed** in 15.97 seconds; `python -m compileall -q src tests` and `git diff --check` passed.
+- Mock/test pollers only. No live adapter, browser automation, paid API, local LLM, credentials or real ChatGPT session was used. Live integration gate unchanged; `main` remains untouched.

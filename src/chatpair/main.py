@@ -148,6 +148,7 @@ def create_app(settings: Settings|None=None)->FastAPI:
 
     app=FastAPI(title="ChatPair Local Control",version="0.2.0",lifespan=lifespan)
     app.state.project_routers = {}
+    app.state.poll_project_cursor = 0
 
     def project_router(project_id: str) -> MessageRouter:
         router = app.state.project_routers.get(project_id)
@@ -158,7 +159,7 @@ def create_app(settings: Settings|None=None)->FastAPI:
         return router
 
     def poll_all_projects() -> None:
-        """Poll at most 100 due waits per scheduler tick across all projects."""
+        """Poll at most 100 due waits per tick, rotating fairly across projects."""
         with closing(open_database(cfg.database_path)) as connection:
             apply_migrations(connection)
             project_ids = [
@@ -166,18 +167,39 @@ def create_app(settings: Settings|None=None)->FastAPI:
                     "SELECT id FROM projects ORDER BY created_at, id"
                 ).fetchall()
             ]
-        remaining = 100
-        for project_id in project_ids:
-            if remaining <= 0:
+        if not project_ids:
+            app.state.poll_project_cursor = 0
+            return
+
+        # Rotate the first project on each tick. Each round gives projects an
+        # equal batch quota; unused capacity is redistributed in later rounds
+        # when a project has fewer due waits or fails.
+        start = app.state.poll_project_cursor % len(project_ids)
+        ordered_ids = project_ids[start:] + project_ids[:start]
+        processed = 0
+        while processed < 100:
+            progress = False
+            for index, project_id in enumerate(ordered_ids):
+                if processed >= 100:
+                    break
+                projects_left = len(ordered_ids) - index
+                quota = max(1, (100 - processed + projects_left - 1) // projects_left)
+                try:
+                    results = project_router(project_id).poll_due_responses(limit=quota)
+                    if results:
+                        processed += len(results)
+                        progress = True
+                except Exception:
+                    logger.exception(
+                        "Response polling failed for project %s; continuing with next project",
+                        project_id,
+                    )
+            if not progress:
                 break
-            try:
-                results = project_router(project_id).poll_due_responses(limit=remaining)
-                remaining -= len(results)
-            except Exception:
-                logger.exception(
-                    "Response polling failed for project %s; continuing with next project",
-                    project_id,
-                )
+
+        app.state.poll_project_cursor = (start + 1) % len(project_ids)
+
+    app.state.poll_all_projects = poll_all_projects
 
     @app.middleware("http")
     async def enforce_loopback(request, call_next):

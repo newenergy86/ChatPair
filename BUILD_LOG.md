@@ -871,3 +871,22 @@
 - Windows 10 / Python 3.14.6 / pytest 8.4.2: focused `tests/test_response_waits.py` **12 passed**.
 - Full regression suite: **214 passed** in 15.73 seconds. `python -m compileall -q src tests` and `git diff --check`: passed.
 - Mock/test observer only; live integration authorization gate unchanged. `main` remains untouched.
+
+
+## 2026-12-11 - C7.12 Polling Fairness and Scheduling
+
+### Implemented
+- Changed the application polling tick from draining projects in fixed creation order to a rotating round-robin project order. The starting project advances by one position on every tick.
+- Each round calculates a fair batch quota from the remaining 100-observation budget and the number of projects still to be visited in that round. A project with fewer due waits or a polling exception leaves capacity available for later rounds, where the remaining projects can use it.
+- Preserved the global maximum of 100 completed response observations per scheduler tick and retained bounded batch calls to `poll_due_responses()`.
+- Added regression tests for balanced allocation across three continuously busy projects, rotation of the first project between ticks, and capacity redistribution when two projects are idle.
+- Replaced a fixed-sleep assertion in the existing scheduler repeat-tick test with a `threading.Event` wait, eliminating a Windows timing flake exposed during the full run; scheduler behavior is unchanged.
+
+### Verification
+- Windows 10 / Python 3.14.6 / pytest 8.4.2.
+- Focused API suite: **21 passed**.
+- Full regression suite: **216 passed** in 15.97 seconds; `python -m compileall -q src tests` and `git diff --check` passed.
+- Verification uses test pollers/MockAdapter only. Live ChatGPT integration authorization gate unchanged; `main` remains unchanged.
+
+### Conclusion
+- **C7.12 COMPLETE - Windows verified.** Implementation, focused/full regression tests and static checks passed. Ready for commit/push on `c7.12-polling-fairness`.

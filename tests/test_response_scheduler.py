@@ -9,17 +9,21 @@ from chatpair.services.response_scheduler import ResponsePollingScheduler
 def test_scheduler_runs_repeated_ticks_and_stops_cleanly():
     async def scenario():
         calls = 0
+        second_tick = threading.Event()
 
         def tick():
             nonlocal calls
             calls += 1
+            if calls >= 2:
+                second_tick.set()
 
         scheduler = ResponsePollingScheduler(tick, interval_seconds=0.01)
         await scheduler.start()
-        await asyncio.sleep(0.045)
-        await scheduler.stop()
+        try:
+            assert await asyncio.wait_for(asyncio.to_thread(second_tick.wait), timeout=2.0)
+        finally:
+            await scheduler.stop()
         stopped_calls = calls
-        await asyncio.sleep(0.025)
 
         assert stopped_calls >= 2
         assert calls == stopped_calls

@@ -290,3 +290,82 @@ def test_startup_recovers_state_before_starting_response_scheduler(tmp_path,monk
     finally:
         loop.run_until_complete(context.__aexit__(None,None,None))
         loop.close()
+
+
+class _AlwaysDuePoller:
+    def __init__(self, project_id, call_order):
+        self.project_id = project_id
+        self.call_order = call_order
+        self.calls = 0
+
+    def poll_due_responses(self, *, limit):
+        assert 1 <= limit <= 100
+        self.calls += limit
+        self.call_order.append(self.project_id)
+        return [{"poll": self.calls + index} for index in range(limit)]
+
+
+def test_poll_all_projects_round_robins_and_rotates_start(client, auth):
+    projects = [make_project(client, auth) for _ in range(3)]
+    project_ids = [project["id"] for project in projects]
+    call_order = []
+    pollers = {
+        project_id: _AlwaysDuePoller(project_id, call_order)
+        for project_id in project_ids
+    }
+    client.app.state.project_routers.update(pollers)
+
+    client.app.state.poll_all_projects()
+
+    assert call_order[:3] == project_ids
+    counts = [pollers[project_id].calls for project_id in project_ids]
+    assert sum(counts) == 100
+    assert max(counts) - min(counts) <= 1
+
+    call_order.clear()
+    for poller in pollers.values():
+        poller.calls = 0
+
+    client.app.state.poll_all_projects()
+
+    assert call_order[:3] == [project_ids[1], project_ids[2], project_ids[0]]
+    counts = [pollers[project_id].calls for project_id in project_ids]
+    assert sum(counts) == 100
+    assert max(counts) - min(counts) <= 1
+
+
+def test_poll_all_projects_redistributes_capacity_when_some_projects_are_idle(client, auth):
+    projects = [make_project(client, auth) for _ in range(3)]
+    project_ids = [project["id"] for project in projects]
+
+    class BusyPoller:
+        def __init__(self):
+            self.calls = 0
+
+        def poll_due_responses(self, *, limit):
+            assert 1 <= limit <= 100
+            self.calls += limit
+            return [{"poll": self.calls + index} for index in range(limit)]
+
+    class IdlePoller:
+        def __init__(self):
+            self.calls = 0
+
+        def poll_due_responses(self, *, limit):
+            assert 1 <= limit <= 100
+            self.calls += 1
+            return []
+
+    busy = BusyPoller()
+    idle_a, idle_b = IdlePoller(), IdlePoller()
+    client.app.state.project_routers.update({
+        project_ids[0]: busy,
+        project_ids[1]: idle_a,
+        project_ids[2]: idle_b,
+    })
+
+    client.app.state.poll_all_projects()
+
+    assert busy.calls == 100
+    assert 1 <= idle_a.calls < 100
+    assert 1 <= idle_b.calls < 100
