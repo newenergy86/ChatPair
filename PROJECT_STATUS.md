@@ -447,4 +447,4 @@ C7.10 implementation and Windows verification are complete. One active response-
 - Grant requests reject extra fields, blank values, and overlength action/scope keys; the service continues to enforce the closed `DELEGATABLE_SENSITIVE_ACTIONS` catalog and human-owner-only boundary.
 - Duplicate active grants return the existing grant without recording a duplicate `PERMISSION_GRANTED` event.
 - Participant cards now expose controls to list, issue, and revoke active scoped grants using the authenticated API.
-- Windows verification: focused `tests/test_permissions.py tests/test_api.py` **36 passed**; full suite **224 passed**; `python -m compileall -q src tests` and `git diff --check` passed. Final review and commit remain pending.
+- Windows verification: focused permission + API suite **37 passed**; full regression suite **225 passed** in 27.50 seconds. `python -m compileall -q src tests` and `git diff --check` passed. Automated acceptance checks are complete; interactive browser smoke test remains.
