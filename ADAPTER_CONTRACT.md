@@ -100,3 +100,12 @@ A connection or health-check failure is classified as a definite pre-submission 
 Adapters implementing only `MessageAdapter` remain compatible. The manager does not invent a health state for them: their status reports lifecycle support as false and health as absent. They are passed through to the existing send contract without lifecycle calls.
 
 The manager is used before message submission and before response observation. It performs no background polling, owns no scheduler, and does not change the live integration authorization gate. The current registry is supplied by the caller for each router operation; persistent adapter configuration and process-wide lifecycle supervision are outside this increment.
+
+
+## C7.10 Response polling concurrency safety
+
+Core persists a per-wait observation claim (`poll_claim_token`, `poll_claimed_at`) before invoking `ResponseObserver`. Claim acquisition is serialized in a short SQLite `BEGIN IMMEDIATE` transaction. The observer call itself remains outside the transaction and must continue to return one immediate snapshot.
+
+Only the caller holding the current claim token may apply the observer result. PENDING advances the poll schedule, increments the poll count and emits its event once, then releases the claim. COMPLETE releases the claim in the same transaction as the terminal wait transition, run timer reset, completion event and optional idempotent reply enqueue. FAILED/UNKNOWN and observer exceptions close the wait and release the claim. Owner cancellation clears the claim; a late observer result cannot overwrite the cancelled state.
+
+Startup recovery clears persisted claims while pausing active runs. WAITING records remain dormant until explicit owner resume. This is process-restart recovery for the current local single-process runtime, not an expiring distributed lease or a guarantee for multiple independently running application processes sharing one database.

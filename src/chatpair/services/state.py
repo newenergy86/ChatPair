@@ -108,6 +108,13 @@ class StateManager:
             active = self.connection.execute(
                 "SELECT * FROM runs WHERE status IN ('INITIALIZING','RUNNING') ORDER BY created_at,id"
             ).fetchall()
+            # A process restart invalidates in-flight response-observation claims.
+            # Runs are paused below, so these waits cannot be polled until owner resume.
+            self.connection.execute(
+                """UPDATE response_waits SET poll_claim_token=NULL,poll_claimed_at=NULL,
+                   updated_at=? WHERE state='WAITING' AND poll_claim_token IS NOT NULL""",
+                (now,),
+            )
             unknown_runs = {r["run_id"] for r in sending}
             for run in active:
                 target = "PAUSED"

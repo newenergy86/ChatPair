@@ -836,3 +836,25 @@
 
 ### Next task
 - Define the next bounded Core increment. Do not treat mock success as proof of live provider compatibility or permission.
+
+
+## 2026-12-11 ? C7.10 Response Polling Concurrency Safety ? Windows verification
+
+### Implemented
+- Added migration 011 with persisted response-poll claim token and timestamp fields.
+- Added atomic per-wait claim acquisition using `BEGIN IMMEDIATE`; observer calls remain outside database transactions.
+- Fenced observer outcomes with the claim token. PENDING accounting/event creation, terminal completion, and reply enqueue occur only for the current claim owner.
+- Cancellation clears the claim and wins over any later observer result. Startup recovery clears abandoned claims while pausing active runs; owner resume is still required before polling.
+- Added tests for concurrent pollers, exactly-once pending accounting, cancellation/late completion race, and restart claim cleanup. Updated migration-version assertions.
+
+### Verification
+- Environment: Windows 10 / Python 3.14.6 / pytest 8.4.2.
+- Focused response-wait/state/API/scheduler suite: **47 passed** in 5.68 seconds.
+- Full regression suite: **213 passed** in 15.71 seconds.
+- `python -m compileall -q src tests`: passed.
+- `git diff --check`: passed.
+- Project-local pytest temporary directory was used and removed. Existing untracked `pytest_errors.txt` was not modified or committed.
+
+### Conclusion
+- **C7.10 implementation and Windows verification complete.** Claims serialize concurrent response observation within the local single-process runtime. Restart recovery releases abandoned claims while keeping affected runs paused pending owner resume.
+- No live provider transport, browser automation, paid API, local LLM, credentials or real ChatGPT session was used. Live integration gate unchanged; `main` unchanged.

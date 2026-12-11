@@ -93,9 +93,11 @@ class ResponseWaitManager:
             return dict(row) if row else None
 
     def poll_once(self, message_id: str, observer: ResponseObserver) -> dict:
-        """Perform at most one immediate adapter snapshot when the persisted schedule is due."""
+        """Claim one due wait, perform one snapshot, and commit only while owning the claim."""
+        claim_token = str(uuid4())
         with open_database(self.database_path) as connection:
             apply_migrations(connection)
+            connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
                 """SELECT w.*,m.id AS msg_id,m.project_id AS msg_project,m.run_id AS msg_run,
                           m.conversation_id,m.sender_id,m.recipient_id,m.message_type,m.content,
@@ -108,15 +110,23 @@ class ResponseWaitManager:
             if row is None:
                 raise ValueError("response wait not found")
             wait = dict(row)
-            if wait["state"] in TERMINAL_WAIT_STATES:
+            if wait["state"] in TERMINAL_WAIT_STATES or wait["run_status"] != "RUNNING":
                 return wait
             now = self.clock()
-            if wait["run_status"] != "RUNNING":
-                return wait
             if _parse(now) >= _parse(wait["deadline_at"]):
                 return self._finish(connection,wait,"TIMED_OUT","Response deadline exceeded",now)
-            if _parse(now) < _parse(wait["next_poll_at"]):
+            if _parse(now) < _parse(wait["next_poll_at"]) or wait["poll_claim_token"] is not None:
                 return wait
+            claimed = connection.execute(
+                """UPDATE response_waits SET poll_claim_token=?,poll_claimed_at=?,updated_at=?
+                   WHERE id=? AND state='WAITING' AND poll_claim_token IS NULL
+                     AND next_poll_at<=?""",
+                (claim_token,now,now,wait["id"],now),
+            )
+            if claimed.rowcount != 1:
+                return dict(connection.execute(
+                    "SELECT * FROM response_waits WHERE id=?", (wait["id"],)
+                ).fetchone())
 
         envelope = MessageEnvelope(
             message_id=wait["msg_id"], project_id=wait["msg_project"], run_id=wait["msg_run"],
@@ -130,36 +140,53 @@ class ResponseWaitManager:
             if not isinstance(snapshot, AdapterResponse):
                 raise TypeError("response observer returned an invalid snapshot")
         except Exception as exc:
+            now = self.clock()
             with open_database(self.database_path) as connection:
                 apply_migrations(connection)
-                return self._finish(connection,wait,"UNKNOWN",f"Response observation failed: {exc}",self.clock())
+                current = connection.execute(
+                    "SELECT * FROM response_waits WHERE id=? AND poll_claim_token=? AND state='WAITING'",
+                    (wait["id"],claim_token),
+                ).fetchone()
+                if current is None:
+                    return dict(connection.execute(
+                        "SELECT * FROM response_waits WHERE id=?", (wait["id"],)
+                    ).fetchone())
+                return self._finish(connection,dict(current),"UNKNOWN",
+                                    f"Response observation failed: {exc}",now,
+                                    claim_token=claim_token)
 
         now = self.clock()
         with open_database(self.database_path) as connection:
             apply_migrations(connection)
-            current = connection.execute("SELECT * FROM response_waits WHERE message_id=?", (message_id,)).fetchone()
-            if current is None:
+            current_row = connection.execute(
+                "SELECT * FROM response_waits WHERE id=?", (wait["id"],)
+            ).fetchone()
+            if current_row is None:
                 raise ValueError("response wait disappeared")
-            current = dict(current)
-            if current["state"] in TERMINAL_WAIT_STATES:
+            current = dict(current_row)
+            if current["state"] in TERMINAL_WAIT_STATES or current["poll_claim_token"] != claim_token:
                 return current
             if snapshot.state == AdapterResponseState.PENDING:
-                connection.execute(
-                    "UPDATE response_waits SET poll_count=poll_count+1,next_poll_at=?,updated_at=? WHERE id=? AND state='WAITING'",
-                    (_plus(now,current["poll_interval_seconds"]),now,current["id"]),
+                updated = connection.execute(
+                    """UPDATE response_waits SET poll_count=poll_count+1,next_poll_at=?,
+                       poll_claim_token=NULL,poll_claimed_at=NULL,updated_at=?
+                       WHERE id=? AND state='WAITING' AND poll_claim_token=?""",
+                    (_plus(now,current["poll_interval_seconds"]),now,current["id"],claim_token),
                 )
-                self._event(connection,current["project_id"],current["run_id"],"RESPONSE_POLL_PENDING",
-                            "Adapter response is still pending",now,{"message_id":message_id})
+                if updated.rowcount == 1:
+                    self._event(connection,current["project_id"],current["run_id"],"RESPONSE_POLL_PENDING",
+                                "Adapter response is still pending",now,{"message_id":message_id})
                 return dict(connection.execute("SELECT * FROM response_waits WHERE id=?", (current["id"],)).fetchone())
             if snapshot.state == AdapterResponseState.COMPLETE:
-                # The terminal wait state and its forwarded reply are one durable unit.
-                # A crash can therefore leave neither half committed.
+                # Wait completion, claim release, run timer reset, event and reply enqueue are atomic.
                 connection.execute("BEGIN IMMEDIATE")
                 updated = connection.execute(
                     """UPDATE response_waits SET state='COMPLETE',poll_count=poll_count+1,
-                       completed_at=?,updated_at=?,reply_type=?,reply_content=? WHERE id=? AND state='WAITING'""",
+                       completed_at=?,updated_at=?,reply_type=?,reply_content=?,
+                       poll_claim_token=NULL,poll_claimed_at=NULL
+                       WHERE id=? AND state='WAITING' AND poll_claim_token=?""",
                     (now,now,snapshot.reply.message_type.value if snapshot.reply else None,
-                     snapshot.reply.content if snapshot.reply else None,current["id"]),
+                     snapshot.reply.content if snapshot.reply else None,current["id"],claim_token),
                 )
                 if updated.rowcount == 1:
                     connection.execute("UPDATE runs SET response_started_at=NULL,updated_at=? WHERE id=?",
@@ -178,11 +205,10 @@ class ResponseWaitManager:
                                 correlation_id=wait["correlation_id"],
                                 idempotency_key=reply_key,metadata={"in_reply_to":message_id},
                             )
-                result = dict(connection.execute("SELECT * FROM response_waits WHERE id=?", (current["id"],)).fetchone())
-            else:
-                return self._finish(connection,current,snapshot.state.value,snapshot.error or "Response observation failed",now)
-
-        return result
+                return dict(connection.execute("SELECT * FROM response_waits WHERE id=?", (current["id"],)).fetchone())
+            return self._finish(connection,current,snapshot.state.value,
+                                snapshot.error or "Response observation failed",now,
+                                claim_token=claim_token)
 
     def cancel(self, message_id: str, *, reason: str = "Response wait cancelled by owner") -> dict:
         if not isinstance(reason,str) or not reason.strip():
@@ -196,7 +222,8 @@ class ResponseWaitManager:
             wait = dict(row)
             if wait["state"] in TERMINAL_WAIT_STATES:
                 return wait
-            connection.execute("UPDATE response_waits SET state='CANCELLED',completed_at=?,updated_at=?,error=? WHERE id=? AND state='WAITING'",
+            connection.execute("""UPDATE response_waits SET state='CANCELLED',completed_at=?,updated_at=?,error=?,
+                               poll_claim_token=NULL,poll_claimed_at=NULL WHERE id=? AND state='WAITING'""",
                                (now,now,reason,wait["id"]))
             connection.execute("UPDATE runs SET response_started_at=NULL,updated_at=? WHERE id=?",
                                (now,wait["run_id"]))
@@ -205,11 +232,25 @@ class ResponseWaitManager:
                         reason,now,{"message_id":message_id})
             return dict(connection.execute("SELECT * FROM response_waits WHERE id=?", (wait["id"],)).fetchone())
 
-    def _finish(self, connection: sqlite3.Connection, wait: dict, state: str, error: str, now: str) -> dict:
-        connection.execute(
-            "UPDATE response_waits SET state=?,completed_at=?,updated_at=?,error=? WHERE id=? AND state='WAITING'",
-            (state,now,now,error,wait["id"]),
-        )
+    def _finish(self, connection: sqlite3.Connection, wait: dict, state: str, error: str, now: str,
+                *, claim_token: str | None = None) -> dict:
+        if claim_token is None:
+            connection.execute(
+                """UPDATE response_waits SET state=?,completed_at=?,updated_at=?,error=?,
+                   poll_claim_token=NULL,poll_claimed_at=NULL WHERE id=? AND state='WAITING'""",
+                (state,now,now,error,wait["id"]),
+            )
+        else:
+            updated = connection.execute(
+                """UPDATE response_waits SET state=?,completed_at=?,updated_at=?,error=?,
+                   poll_claim_token=NULL,poll_claimed_at=NULL
+                   WHERE id=? AND state='WAITING' AND poll_claim_token=?""",
+                (state,now,now,error,wait["id"],claim_token),
+            )
+            if updated.rowcount != 1:
+                return dict(connection.execute(
+                    "SELECT * FROM response_waits WHERE id=?", (wait["id"],)
+                ).fetchone())
         connection.execute("UPDATE runs SET response_started_at=NULL,updated_at=? WHERE id=?",
                            (now,wait["run_id"]))
         self._pause_run(connection,wait["run_id"],error,now)

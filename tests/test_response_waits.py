@@ -1,8 +1,11 @@
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
+import threading
 
 import pytest
 
 from chatpair.adapters.mock import MockAdapter, MockFault, MockReply
+from chatpair.adapters.protocol import AdapterResponse, AdapterResponseState
 from chatpair.db.connection import open_database
 from chatpair.db.migrations import apply_migrations
 from chatpair.models.message import MessageType, QueueState
@@ -201,3 +204,109 @@ def test_response_completion_and_reply_enqueue_roll_back_together(tmp_path):
         ).fetchone()[0]
     assert reply_count == 0
     assert completed_events == 0
+
+
+def test_concurrent_pollers_only_one_observes_adapter_response(tmp_path):
+    db, project, a, b, run, queued, clock, states, adapter, manager, wait = prepare_wait(tmp_path)
+    entered = threading.Event()
+    release = threading.Event()
+
+    class BlockingObserver:
+        def __init__(self):
+            self.calls = 0
+
+        def get_response(self, message, idempotency_key):
+            self.calls += 1
+            entered.set()
+            assert release.wait(timeout=2)
+            return AdapterResponse(AdapterResponseState.PENDING)
+
+    observer = BlockingObserver()
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        first = pool.submit(manager.poll_once, queued.envelope.message_id, observer)
+        assert entered.wait(timeout=2)
+        second = pool.submit(manager.poll_once, queued.envelope.message_id, observer)
+        second_result = second.result(timeout=2)
+        assert second_result["poll_claim_token"] is not None
+        assert observer.calls == 1
+        release.set()
+        first_result = first.result(timeout=2)
+
+    assert first_result["poll_count"] == 1
+    assert first_result["poll_claim_token"] is None
+    assert first_result["poll_claimed_at"] is None
+    assert observer.calls == 1
+    with open_database(db) as connection:
+        events = connection.execute(
+            "SELECT COUNT(*) FROM events WHERE run_id=? AND event_type='RESPONSE_POLL_PENDING'",
+            (run.id,),
+        ).fetchone()[0]
+    assert events == 1
+
+
+def test_restart_recovery_clears_response_poll_claims(tmp_path):
+    db, project, a, b, run, queued, clock, states, adapter, manager, wait = prepare_wait(tmp_path)
+    with open_database(db) as connection:
+        connection.execute(
+            "UPDATE response_waits SET poll_claim_token='stale-claim',poll_claimed_at=? WHERE message_id=?",
+            (clock(),queued.envelope.message_id),
+        )
+        connection.commit()
+        recovered = StateManager(connection, clock).recover()
+        assert recovered["paused_runs"] == [run.id]
+        claimed = connection.execute(
+            "SELECT poll_claim_token,poll_claimed_at FROM response_waits WHERE message_id=?",
+            (queued.envelope.message_id,),
+        ).fetchone()
+        assert claimed["poll_claim_token"] is None
+        assert claimed["poll_claimed_at"] is None
+    assert manager.get(queued.envelope.message_id)["state"] == "WAITING"
+    assert get_run(db, run.id, clock)["status"] == "PAUSED"
+
+
+def test_cancelled_wait_ignores_late_observer_completion(tmp_path):
+    db, project, a, b, run, queued, clock, states, adapter, manager, wait = prepare_wait(tmp_path)
+    entered = threading.Event()
+    release = threading.Event()
+
+    class BlockingCompleteObserver:
+        def get_response(self, message, idempotency_key):
+            entered.set()
+            assert release.wait(timeout=2)
+            from chatpair.adapters.protocol import AdapterReply
+            return AdapterResponse(
+                AdapterResponseState.COMPLETE,
+                AdapterReply(MessageType.ANSWER, "Late answer"),
+            )
+
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        pending = pool.submit(manager.poll_once, queued.envelope.message_id, BlockingCompleteObserver())
+        assert entered.wait(timeout=2)
+        cancelled = manager.cancel(queued.envelope.message_id, reason="Owner cancelled during observation")
+        assert cancelled["state"] == "CANCELLED"
+        release.set()
+        result = pending.result(timeout=2)
+
+    assert result["state"] == "CANCELLED"
+    assert result["reply_content"] is None
+    assert result["poll_claim_token"] is None
+    with open_database(db) as connection:
+        replies = connection.execute(
+            "SELECT COUNT(*) FROM messages WHERE run_id=? AND idempotency_key=?",
+            (run.id,f"reply:{queued.envelope.message_id}"),
+        ).fetchone()[0]
+    assert replies == 0
+
+
+def test_observer_exception_releases_claim_and_pauses_run(tmp_path):
+    db, project, a, b, run, queued, clock, states, adapter, manager, wait = prepare_wait(tmp_path)
+
+    class BrokenObserver:
+        def get_response(self, message, idempotency_key):
+            raise RuntimeError("observer unavailable")
+
+    result = manager.poll_once(queued.envelope.message_id, BrokenObserver())
+    assert result["state"] == "UNKNOWN"
+    assert result["poll_claim_token"] is None
+    assert result["poll_claimed_at"] is None
+    assert get_run(db, run.id, clock)["status"] == "PAUSED"

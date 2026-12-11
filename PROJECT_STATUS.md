@@ -376,3 +376,20 @@ Review and define the next bounded Core increment. Keep the live integration aut
 - A first local test attempt exposed a missing source-message field reference in the new atomic enqueue path; corrected to use the original joined message context and reran both focused and full suites successfully.
 - Tests used MockAdapter only. No live ChatGPT adapter, browser automation, paid model API, local LLM, credentials or real ChatGPT session was used. The live integration authorization gate remains unchanged.
 - Implemented and verified on branch `c7.9-atomic-response-completion`; `main` remains unchanged.
+
+
+## C7.10 Response Polling Concurrency Safety ? implementation and Windows verification
+
+- Added migration `011_response_poll_claims.sql` with persisted `poll_claim_token` and `poll_claimed_at` fields plus a claim lookup index.
+- `ResponseWaitManager.poll_once()` now acquires a per-wait claim in a short `BEGIN IMMEDIATE` transaction before calling the adapter. A concurrent poller returns the current wait without invoking the observer while another claim is active.
+- Observer calls remain outside SQLite transactions. Final PENDING, COMPLETE, FAILED/UNKNOWN and exception handling paths are fenced by the claim token so stale results cannot overwrite cancellation or a newer state.
+- PENDING increments the poll count and writes one pending event only when the caller still owns the claim. COMPLETE clears the claim in the same atomic transaction as the terminal state, run timer reset, completion event and reply enqueue.
+- Owner cancellation clears the claim. Startup recovery clears persisted claims while pausing active runs; WAITING records remain available for polling only after explicit owner resume. This is crash recovery, not an expiring distributed lease; the current local application remains a single-process runtime.
+- Added regression coverage for simultaneous pollers, exactly-once pending accounting, cancellation while an observer is in flight, late completion suppression, and startup claim cleanup. Updated migration-version expectations.
+- Windows 10 / Python 3.14.6 / pytest 8.4.2: focused response-wait/state/API/scheduler suite **47 passed** in 5.68 seconds; full regression suite **213 passed** in 15.71 seconds.
+- `python -m compileall -q src tests` and `git diff --check`: passed.
+- Verification uses MockAdapter/test observers only. No live ChatGPT adapter, browser automation, paid model API, local LLM, credentials or real ChatGPT session was used. The live integration authorization gate remains unchanged.
+- Implementation is on `c7.10-response-polling-concurrency-safety`; `main` remains unchanged. Pre-existing untracked `pytest_errors.txt` was left untouched.
+
+### Conclusion
+C7.10 implementation and Windows verification are complete. One active response-observation claim now owns each wait, and late results cannot overwrite a cancellation or terminal state. Mock-based concurrency tests do not establish live provider compatibility or authorization.
