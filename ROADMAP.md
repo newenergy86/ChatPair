@@ -47,7 +47,8 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 | C7.11 | P1 | Response Deadline Concurrency Safety | **COMPLETE** - deadline wins over an in-flight observer result; late completion is ignored and timeout side effects occur once |
 | C7.12 | P1 | Polling Fairness and Scheduling | **COMPLETE - Windows verified** - bounded 100-response tick uses rotating project order and fair per-round batch quotas; idle/failed project capacity is redistributed |
 | C7.13 | P1 | Polling Migration Overhead | **COMPLETE - Windows verified** - startup owns schema migration for the application runtime; scheduler and managed router/response-wait polling paths do not rerun migrations; standalone managers retain safe migration behavior |
-| C7.14 | P1 | Participant Instructions UI | **IN PROGRESS** - create, view, edit and persist role instructions through the authenticated local UI/API; audit owner edits; enforce project scoping and input bounds |
+| C7.14 | P1 | Participant Instructions UI | **COMPLETE** - create, view, edit and persist role instructions through the authenticated local UI/API; audit owner edits; enforce project scoping and input bounds |
+| C7.15 | P1 | Permission Management API/UI | **IN PROGRESS** - owner can list active participant grants, issue exact action+scope delegations from the code catalog, and revoke project-scoped grants; audit changes and enforce owner auth/project isolation |
 | G4.1 | P0 | Validate live MVP relay when and only when integration is authorized | At least 10 alternating handoffs, no manual transfer, no paid model API |
 | G5.1 | P2 | Evaluate third independent Reviewer | Separate proposal and explicit owner approval |
 
@@ -66,4 +67,4 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 
 ## Current next task
 
-**Next: C7.15 - Permission Management API/UI.** Start only after C7.14 is complete and verified. Keep MockAdapter-only verification and the live integration authorization gate unchanged.
+**Current: C7.15 - Permission Management API/UI.** Keep MockAdapter-only verification and the live integration authorization gate unchanged.

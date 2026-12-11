@@ -920,3 +920,21 @@
 - Focused `tests/test_api.py`: **24 passed**.
 - Full regression suite: **220 passed** in 18.20 seconds. `python -m compileall -q src tests` and `git diff --check` passed.
 - Existing untracked `pytest_errors.txt` remains untouched. `main` remains unchanged.
+
+
+## 2026-12-11 - C7.15 Permission Management API/UI (implementation in progress)
+
+### Scope confirmed
+- Owner-only API/UI to list active participant grants, issue an exact catalogued action + scope grant, and revoke a grant within its owning project.
+- No wildcard grants, no new permission model, no role-policy changes, and no change to the live integration gate.
+
+### Implementation
+- Added authenticated permission catalog, participant grant-list, grant-create, and project-scoped grant-revoke endpoints.
+- Added request validation for extra fields, blank keys, and bounded key lengths.
+- Added participant-card UI controls for grant listing, issue, and revoke.
+- Prevented duplicate `PERMISSION_GRANTED` audit events when an identical active grant already exists.
+- Added API, project-isolation, authentication, validation, UI, and duplicate-audit regression tests.
+
+### Verification so far
+- Windows 10 / Python 3.14.6 / pytest 8.4.2 focused permission + API tests: **36 passed**.
+- Full suite: **224 passed**; `python -m compileall -q src tests` and `git diff --check` passed after final UI localization/markup correction.

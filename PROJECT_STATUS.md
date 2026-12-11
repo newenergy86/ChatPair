@@ -1,10 +1,10 @@
-# ChatPair вЂ” Project Status
+# ChatPair РІР‚вЂќ Project Status
 
 **Last updated:** 2026-12-11
 **Lifecycle:** Core implementation  
-**Overall status:** C1.1 through C7.12 verified against MockAdapter; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
+**Overall status:** C1.1 through C7.14 verified against MockAdapter; C7.15 Permission Management API/UI in progress; live ordinary Chat-mode relay remains blocked pending an authorized integration path.
 
-## Product objective вЂ” owner-confirmed
+## Product objective РІР‚вЂќ owner-confirmed
 
 ChatPair coordinates **two ordinary ChatGPT conversations**, not locally hosted model agents.
 
@@ -21,7 +21,7 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 
 - Consolidated technical specification created in `CORE_SPEC.md`.
 - Architecture updated in `ARCHITECTURE.md`.
-- Roadmap updated with C1вЂ“C7 implementation phases.
+- Roadmap updated with C1РІР‚вЂњC7 implementation phases.
 - Core may be developed and tested against deterministic mock adapters.
 - No live provider adapter is approved or implemented.
 - Core implementation is maintained on incremental feature branches; the latest completed phase is `c7.7-response-polling-scheduler`. The `main` branch remains unchanged until an explicit integration decision.
@@ -46,7 +46,7 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Event records retain actor/target/outcome/reason/correlation metadata and JSON payloads.
 - Events are append-only at the SQLite layer; foreign keys prevent cross-project run/event associations.
 - Windows verification: **12 pytest tests passed**; `compileall` passed.
-- Verified migration 001 в†’ 002 preserves existing project records and repeated migration application is idempotent.
+- Verified migration 001 РІвЂ вЂ™ 002 preserves existing project records and repeated migration application is idempotent.
 - No live adapters, provider integrations, or permission engine were added.
 
 ## C2.1 messaging status
@@ -54,7 +54,7 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Added migration 003_messaging.sql with project/run/participant-scoped message records and a persisted FIFO queue.
 - Added typed message envelope and controlled message/queue state enums; unknown message types are rejected by Python and SQLite.
 - Added MessageRouter with enabled-participant validation, explicit recipient routing, correlation preservation and project/run-scoped idempotency.
-- Added deterministic MockAdapter and verified the complete A → B → A exchange without manual transfer.
+- Added deterministic MockAdapter and verified the complete A в†’ B в†’ A exchange without manual transfer.
 - Ambiguous delivery becomes DELIVERY_UNKNOWN and is not automatically retried.
 - Windows verification: 19 pytest tests passed; compileall passed.
 - No live provider adapter or browser integration was implemented.
@@ -160,7 +160,7 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 **G1.3 - Supported/authorized integration research:** continue bounded research for a permitted connection method for two ordinary Chat-mode chats. The live integration gate remains closed until explicit authorization is established.
 
 
-## C7.2.1 Adapter Lifecycle — implementation prepared
+## C7.2.1 Adapter Lifecycle вЂ” implementation prepared
 
 - Added the optional provider-neutral `AdapterLifecycle` protocol separately from the router's `MessageAdapter` send contract.
 - Added typed `AdapterConnectionState` and `AdapterHealth` values, plus `AdapterConnectionError`.
@@ -174,7 +174,7 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 
 **C7.2.1 verification:** run the focused messaging tests and full pytest suite on the Windows development environment. If they pass, record the results and proceed to C7.2.2 response-observation design.
 
-## C7.2.1 Adapter Lifecycle — verified
+## C7.2.1 Adapter Lifecycle вЂ” verified
 
 - Implemented the optional `AdapterLifecycle` protocol separately from the router's `MessageAdapter` send contract.
 - Added typed connection state, health snapshot and connection error; MockAdapter supports idempotent connect/disconnect and rejects sends before submission while disconnected.
@@ -183,7 +183,7 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Detailed evidence: `C7.2.1_VERIFICATION.md`.
 - Implemented on branch `c7.2-adapter-lifecycle`; `main` remains unchanged.
 
-## C7.2.2 Response Observation — verified
+## C7.2.2 Response Observation вЂ” verified
 
 - Added optional `ResponseObserver` protocol with a non-blocking `get_response(message, idempotency_key)` call.
 - Added typed response states `PENDING`, `COMPLETE`, `FAILED` and `UNKNOWN`, with validation preventing partial content from being exposed as a complete reply.
@@ -197,10 +197,10 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 
 ## Next action
 
-**C7.2.3 — Core response-wait orchestration:** design and implement the smallest bounded Core increment for polling cadence, response timeout, cancellation and persisted/recoverable wait state. Keep this separate from live-provider integration.
+**C7.2.3 вЂ” Core response-wait orchestration:** design and implement the smallest bounded Core increment for polling cadence, response timeout, cancellation and persisted/recoverable wait state. Keep this separate from live-provider integration.
 
 
-## C7.2.3 Core Response-Wait Orchestration — implementation prepared
+## C7.2.3 Core Response-Wait Orchestration вЂ” implementation prepared
 
 - Added migration 009 with persistent `response_waits` records keyed by the original message ID and idempotency key. Records retain WAITING/terminal state, polling cadence/count, next-poll time, response deadline, completion/error and optional reply.
 - Added `ResponseWaitManager`: idempotent wait lookup/creation, due-wait listing, one-shot non-blocking polling, deadline handling, cancellation, durable completion and safe run pause on FAILED/UNKNOWN/TIMED_OUT/CANCELLED. Delivery receipt and initial wait record are committed atomically by TurnController.
@@ -211,7 +211,7 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - Runtime verification is pending on the Windows development environment. Do not mark C7.2.3 complete until the focused and full suites pass.
 - MockAdapter only. Live integration authorization gate remains unchanged.
 
-## C7.2.3 Core Response-Wait Orchestration — Windows verified
+## C7.2.3 Core Response-Wait Orchestration вЂ” Windows verified
 
 ### Verification
 - Windows 10 / Python 3.13.0 / pytest 8.4.2.
@@ -227,7 +227,7 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 - No live provider transport or real ChatGPT session was used. The live integration authorization gate remains unchanged.
 - `main` remains unchanged; work stays on `c7.2-adapter-lifecycle`.
 
-## C7.3 Core Adapter Manager — Windows verified
+## C7.3 Core Adapter Manager вЂ” Windows verified
 
 - Added `AdapterManager` as a Core-level registry facade over participant adapter mappings.
 - Lifecycle-aware adapters receive typed health checks; disconnected adapters are reconnected and verified before message submission or response observation.
@@ -245,10 +245,10 @@ The product baseline is defined in `PROJECT_SPEC.md`. The Core implementation re
 C7.3 is implemented and verified on the Windows development environment. Lifecycle-aware adapters are prepared safely before send/observation, failed pre-submit connection attempts do not submit messages, and legacy send-only adapters remain compatible.
 
 ### Next action
-**G1.3 — bounded research for a supported/authorized integration path** for two ordinary Chat-mode chats. Keep the live integration gate closed unless explicit authorization and a supported send/receive mechanism are established.
+**G1.3 вЂ” bounded research for a supported/authorized integration path** for two ordinary Chat-mode chats. Keep the live integration gate closed unless explicit authorization and a supported send/receive mechanism are established.
 
 
-## G1.3 — Supported/authorized integration research — blocker reaffirmed
+## G1.3 вЂ” Supported/authorized integration research вЂ” blocker reaffirmed
 
 ### Research findings (2026-12-10)
 - Reviewed the current EEA Terms of Use applicable to consumer ChatGPT use. They expressly prohibit automatically or programmatically extracting data or Output. This blocks DOM-based relay extensions and equivalent automated response extraction absent explicit authorization.
@@ -269,7 +269,7 @@ C7.3 is implemented and verified on the Windows development environment. Lifecyc
 - Until a positive answer or a newly documented first-party capability appears, continue only mock-based Core work or pause integration work.
 
 
-## C7.4 Transport Adapter Foundation — in progress
+## C7.4 Transport Adapter Foundation вЂ” in progress
 
 - Created feature branch `c7.4-transport-foundation` from `c7.3-adapter-manager`; `main` is unchanged.
 - Added a typed in-memory `AdapterRegistry` with participant-scoped registration, lookup, unregister and structural capability discovery.
@@ -281,7 +281,7 @@ C7.3 is implemented and verified on the Windows development environment. Lifecyc
 - Runtime verification for C7.4 has not yet been performed; Windows pytest, compileall and `git diff --check` remain required before completion.
 
 
-## C7.4 Transport Adapter Foundation — implementation status
+## C7.4 Transport Adapter Foundation вЂ” implementation status
 
 - Added participant-scoped typed adapter registry and structural capability validation.
 - Added migration 010 and persistence for non-secret participant adapter configuration; sensitive-looking fields and invalid JSON values are rejected.
@@ -292,15 +292,15 @@ C7.3 is implemented and verified on the Windows development environment. Lifecyc
 - Implemented on `c7.4-transport-foundation`; `main` remains unchanged. G1.3 live ChatGPT integration remains blocked.
 
 
-## C7.4 completion — Windows verified
+## C7.4 completion вЂ” Windows verified
 
 - Adapter registry, non-secret participant configuration persistence, mock-only factory, and project-level capability preflight are implemented.
 - Windows verification: **194 tests passed**, `compileall` passed, `git diff --check` passed. One non-failing `.pytest_cache` permission warning was reported.
 - Completed on `c7.4-transport-foundation`; `main` remains unchanged.
-- Proposed next increment: C7.5 Runtime Adapter Wiring — connect factory-built registry instances to MessageRouter and application lifecycle. This does not change the live integration blocker or add a live provider.
+- Proposed next increment: C7.5 Runtime Adapter Wiring вЂ” connect factory-built registry instances to MessageRouter and application lifecycle. This does not change the live integration blocker or add a live provider.
 
 
-## C7.5 Runtime Adapter Wiring — COMPLETE, Windows verified
+## C7.5 Runtime Adapter Wiring вЂ” COMPLETE, Windows verified
 
 - Created branch `c7.5-runtime-adapter-wiring` from the verified C7.4 baseline; `main` remains unchanged.
 - `AdapterManager` accepts and retains a shared `AdapterRegistry`, while preserving the legacy mapping constructor.
@@ -314,7 +314,7 @@ C7.3 is implemented and verified on the Windows development environment. Lifecyc
 - **Conclusion:** C7.5 is implemented and verified on Windows against MockAdapter. No live ChatGPT adapter, paid model API, browser automation, or external provider integration was added. The live integration authorization gate remains unchanged.
 
 
-## C7.6 Response Polling Runtime Consistency — in progress
+## C7.6 Response Polling Runtime Consistency вЂ” in progress
 
 - Baseline review found that `MessageRouter.poll_due_responses()` constructed `AdapterManager(adapters)` inside the polling loop instead of using the router's retained manager. When called without a per-call mapping, this bypassed the C7.5 project-scoped runtime wiring and failed because `adapters` was `None`.
 - Updated the method to resolve the manager once through `self._manager(adapters)` and reuse that manager across all due waits. This aligns batch polling with dispatch and single-wait polling while preserving explicit per-call mappings.
@@ -323,7 +323,7 @@ C7.3 is implemented and verified on the Windows development environment. Lifecyc
 - MockAdapter only. No live provider transport, browser automation, paid API or external service added. `main` remains unchanged.
 
 
-## C7.6 Response Polling Runtime Consistency — Windows verification
+## C7.6 Response Polling Runtime Consistency вЂ” Windows verification
 
 - Fixed `MessageRouter.poll_due_responses()` to resolve the retained project-scoped `AdapterManager` once before processing due waits and reuse it for the bounded batch.
 - Preserved compatibility with explicit per-call adapter mappings.
@@ -333,7 +333,7 @@ C7.3 is implemented and verified on the Windows development environment. Lifecyc
 - MockAdapter only. No live ChatGPT adapter, browser automation, paid model API, local LLM, credentials or real ChatGPT session used. The live integration authorization gate remains unchanged; `main` remains unchanged.
 
 
-## C7.7 Response Polling Scheduler — COMPLETE, Windows verified
+## C7.7 Response Polling Scheduler вЂ” COMPLETE, Windows verified
 
 - Added `ResponsePollingScheduler` with a single asyncio background task, a configurable positive interval, synchronous tick execution via `asyncio.to_thread`, exception isolation and clean asynchronous shutdown that waits for an active tick.
 - Integrated the scheduler into the FastAPI application lifespan: startup recovery runs first, the scheduler starts before serving, and shutdown stops and awaits it.
@@ -353,22 +353,22 @@ C7.7 is implemented and verified on Windows. The application now runs a bounded 
 Review and define the next bounded Core increment. Keep the live integration authorization gate closed unless both a supported technical mechanism and explicit authorization are established.
 
 
-## C7.8 Startup Recovery Wiring — Windows verified
+## C7.8 Startup Recovery Wiring вЂ” Windows verified
 
 - Integrated StateManager.recover() into FastAPI startup after database migrations and before the response polling scheduler starts.
 - Startup recovery converts in-flight SENDING messages to DELIVERY_UNKNOWN and pauses runs left in INITIALIZING or RUNNING. It does not replay uncertain sends.
 - HUMAN_REQUIRED remains gated. Persisted response waits remain dormant while their run is paused and become eligible for polling only after explicit owner resume.
 - Recovery is idempotent: a repeated call makes no further state changes and emits no duplicate recovery events.
-- Added a lifespan-order test proving migrations → recovery → scheduler startup, plus coverage for INITIALIZING recovery and idempotence. Existing tests cover SENDING recovery, RUNNING pause, preservation of HUMAN_REQUIRED, and owner-resume polling behavior.
+- Added a lifespan-order test proving migrations в†’ recovery в†’ scheduler startup, plus coverage for INITIALIZING recovery and idempotence. Existing tests cover SENDING recovery, RUNNING pause, preservation of HUMAN_REQUIRED, and owner-resume polling behavior.
 - Windows 10 / Python 3.14.6 / pytest 8.4.2 verification: focused suite **42 passed** in 5.63 seconds; full regression suite **208 passed** in 14.90 seconds.
 - `python -m compileall -q src tests` and `git diff --check`: passed.
 - Verification uses MockAdapter only. No live ChatGPT adapter, browser automation, paid model API, local LLM, credentials or real ChatGPT session was used. The live integration authorization gate remains unchanged.
 - Implemented and verified on branch `c7.8-startup-recovery-wiring`; `main` remains unchanged.
 
 
-## C7.9 Atomic Response Completion — COMPLETE, Windows verified
+## C7.9 Atomic Response Completion вЂ” COMPLETE, Windows verified
 
-- Made terminal response-wait completion and reply forwarding one SQLite transaction. The transaction now includes the WAITING → COMPLETE transition, response timer reset, RESPONSE_COMPLETED event, and insertion of the idempotent `reply:<message_id>` message and queue row.
+- Made terminal response-wait completion and reply forwarding one SQLite transaction. The transaction now includes the WAITING в†’ COMPLETE transition, response timer reset, RESPONSE_COMPLETED event, and insertion of the idempotent `reply:<message_id>` message and queue row.
 - Added `MessageRepository.enqueue_in_transaction()` for callers that already own a transaction; the existing `enqueue()` API remains compatible and delegates to it.
 - Added a rollback regression test that injects a SQLite trigger failure on reply queue insertion and verifies the wait remains WAITING, the run timer remains active, no completion event is written, and no reply message is persisted.
 - Windows 10 / Python 3.14.6 / pytest 8.4.2: focused response-wait and messaging suite **43 passed** in 5.58 seconds; full regression suite **209 passed** in 15.78 seconds.
@@ -438,3 +438,13 @@ C7.10 implementation and Windows verification are complete. One active response-
 - Added API/UI regression tests for create/update/reload persistence, audit recording, project isolation, request validation, authentication and visible editing controls.
 - Focused Windows API suite: **24 passed**. Full regression suite: **220 passed** in 18.20 seconds; `python -m compileall -q src tests` and `git diff --check` passed.
 - Work is isolated on `c7.14-participant-instructions-ui`; `main` remains unchanged. Pre-existing untracked `pytest_errors.txt` remains untouched.
+
+
+## C7.15 permission management API/UI status
+
+- Implementation is in progress on `c7.15-permission-management-api-ui`; `main` remains unchanged.
+- Added authenticated owner API routes to read the delegatable action catalog, list active grants for a project participant, issue exact action/scope grants, and revoke a grant only within its owning project.
+- Grant requests reject extra fields, blank values, and overlength action/scope keys; the service continues to enforce the closed `DELEGATABLE_SENSITIVE_ACTIONS` catalog and human-owner-only boundary.
+- Duplicate active grants return the existing grant without recording a duplicate `PERMISSION_GRANTED` event.
+- Participant cards now expose controls to list, issue, and revoke active scoped grants using the authenticated API.
+- Windows verification: focused `tests/test_permissions.py tests/test_api.py` **36 passed**; full suite **224 passed**; `python -m compileall -q src tests` and `git diff --check` passed. Final review and commit remain pending.

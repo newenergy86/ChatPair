@@ -644,3 +644,29 @@ Do not adopt its Bash Runner, Shell Guard, arbitrary command execution, or AI ap
 - The bearer token is a single local owner credential, not multi-user authentication. There are no separate user accounts, password storage, remote access, TLS termination or role-specific browser sessions in C6.1.
 - The control API intentionally supports only the mock adapter. It does not automate ordinary ChatGPT web chats, extract provider output, use paid model APIs or call local LLMs.
 - Live provider integration remains blocked until a supported and explicitly authorized transport is established. Mock dispatch tests do not establish live provider compatibility or permission.
+
+
+## C7.15 Permission Management API/UI
+
+- The authenticated owner can inspect the code-defined delegatable action catalog, list active grants for a participant in a project, issue an exact `action_key` + `scope_key` grant, and revoke a grant scoped to its owning project.
+- The API never accepts an owner identity or role from the request body. The trusted owner principal comes only from the bearer-token dependency.
+- Grant creation accepts only `DELEGATABLE_SENSITIVE_ACTIONS`; `OWNER_ONLY_ACTIONS` remain non-delegable. Wildcards and implicit scope inheritance are not supported.
+- Participant and grant lookups are project-scoped and return not-found for cross-project identifiers.
+- Repeating an identical active grant returns the existing grant without duplicating the `PERMISSION_GRANTED` event. Revoked grants remain in persistence/audit history but are omitted from the active-grant UI.
+- The participant UI uses the authenticated API to list, issue and revoke grants. The existing PermissionManager remains the enforcement authority for runtime permission checks.
+
+### C7.15 fixed API and acceptance boundary
+
+The accepted API surface is limited to:
+- `GET /api/permissions/catalog` — return the code-defined `DELEGATABLE_SENSITIVE_ACTIONS` catalog.
+- `GET /api/projects/{project_id}/participants/{participant_id}/permissions` — return active grants for that participant in that project only.
+- `POST /api/projects/{project_id}/participants/{participant_id}/permissions` — issue one grant with exactly `action_key` and `scope_key`.
+- `DELETE /api/projects/{project_id}/permissions/{grant_id}` — revoke one grant only when it belongs to the selected project.
+
+Grant input is strict: reject unknown fields, blank values, `action_key` longer than 100 characters, and `scope_key` longer than 200 characters. The action must belong to `DELEGATABLE_SENSITIVE_ACTIONS`; `OWNER_ONLY_ACTIONS` cannot be delegated. The scope is exact and opaque: no wildcards, patterns, inheritance, or implicit expansion. Repeating an already-active identical grant returns that grant and does not append another `PERMISSION_GRANTED` event. Revoked grants remain in persistence and audit history but are not shown in the active-grant list.
+
+All endpoints require the existing owner bearer-token dependency. The owner identity is server-derived and is never accepted from request data. Participant and grant identifiers are checked against the selected project; cross-project identifiers return not-found. Successful grant and revoke operations use the existing `PERMISSION_GRANTED` and `PERMISSION_REVOKED` audit events. The existing `PermissionManager` remains the runtime enforcement authority.
+
+The local participant card is the only UI surface in scope: list active grants, choose an action from the API catalog, enter an exact scope, issue a grant, and confirm before revocation. No bulk operations, expiry scheduling, new grant model, role-policy redesign, permission-check UI, or live-provider integration work is included.
+
+Exit criteria: API and UI behavior is covered by tests for owner authentication, project isolation, catalog validation, strict input validation, duplicate-grant idempotency/audit behavior, grant/revoke audit events, post-revocation authorization, and localized participant controls; full Windows regression suite, compileall, and diff checks pass. MockAdapter-only verification and the existing live-integration authorization gate remain unchanged.
