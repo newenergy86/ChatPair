@@ -48,7 +48,9 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 | C7.12 | P1 | Polling Fairness and Scheduling | **COMPLETE - Windows verified** - bounded 100-response tick uses rotating project order and fair per-round batch quotas; idle/failed project capacity is redistributed |
 | C7.13 | P1 | Polling Migration Overhead | **COMPLETE - Windows verified** - startup owns schema migration for the application runtime; scheduler and managed router/response-wait polling paths do not rerun migrations; standalone managers retain safe migration behavior |
 | C7.14 | P1 | Participant Instructions UI | **COMPLETE** - create, view, edit and persist role instructions through the authenticated local UI/API; audit owner edits; enforce project scoping and input bounds |
-| C7.15 | P1 | Permission Management API/UI | **IN PROGRESS** - owner can list active participant grants, issue exact action+scope delegations from the code catalog, and revoke project-scoped grants; audit changes and enforce owner auth/project isolation |
+| C7.15 | P1 | Permission Management API/UI | **FROZEN / DEPRIORITIZED** - API and core remain preserved; permission UI is removed from the primary conversation surface until a concrete project operation requires delegated authority |
+| C8.1 | P0 | Unified conversation interface | **IN PROGRESS** - one chronological conversation view for both participants, project/run controls, message composition, queue visibility and secondary tools; retain current APIs and mock-only boundary |
+| C8.2 | P0 | Owner-to-participant message path and conversation UX | Owner can initiate a task to either participant without impersonating a participant; replies appear in the shared timeline; testable entirely on local/mock transport |
 | G4.1 | P0 | Validate live MVP relay when and only when integration is authorized | At least 10 alternating handoffs, no manual transfer, no paid model API |
 | G5.1 | P2 | Evaluate third independent Reviewer | Separate proposal and explicit owner approval |
 
@@ -67,4 +69,4 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 
 ## Current next task
 
-**Current: C7.15 - Permission Management API/UI.** Keep MockAdapter-only verification and the live integration authorization gate unchanged.
+**Current: C8.1 - Unified conversation interface.** Continue building all local application behavior on mock transport while the live integration authorization gate remains unchanged. C7.15 permission management is preserved in the API/core but frozen as a secondary capability.

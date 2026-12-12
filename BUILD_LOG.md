@@ -942,3 +942,21 @@
 - Audit found no change to PermissionManager authorization semantics: exact action + exact scope remains required; revoked grants cease authorizing. The owner bearer principal is server-derived, and project-boundary lookups fail closed.
 - Windows 10 / Python 3.14.6 / pytest 8.4.2: focused permission + API suite **37 passed**; full regression suite **225 passed** in 27.50 seconds. `python -m compileall -q src tests` and `git diff --check` passed.
 - Automated verification complete. Interactive browser smoke test and final commit review remain before declaring C7.15 complete.
+
+
+## 2026-12-12 - C8.1 Unified Conversation Interface (first implementation)
+
+### Implemented
+- Created isolated branch `c8.1-unified-conversation-ui` from C7.15; `main` was not changed.
+- Replaced the single-page administrative dashboard with a unified conversation workspace: left project/session navigation, central chronological message feed and composer, right secondary tools.
+- Added shared timeline rendering for queued messages from both participants, participant selection, message enqueue, dispatch-next, run start/pause/stop, transcript refresh, and project/session selection.
+- Moved Workflow, decisions, memory, audit and participant instruction editing into collapsible secondary sections.
+- Removed Permission Management controls from the primary UI; the API/core remain unchanged and preserved.
+- Extracted HTML into `src/chatpair/ui.html`; added it to setuptools package data and loaded it as UTF-8 from the application package.
+
+### Verification
+- Windows 10 / Python 3.14.6 / pytest 8.4.2: full suite **225 passed** in 24.27 seconds.
+- `git diff --check`: passed.
+- Verification uses existing API and MockAdapter only. No live ChatGPT endpoint, browser automation, paid API, credentials, or real ChatGPT session was used.
+- Manual browser smoke test remains outstanding. The current composer creates participant-to-participant queue messages; owner-originated message support is explicitly deferred to C8.2 rather than misrepresenting the sender identity.
+- Existing untracked `pytest_errors.txt` was left untouched.

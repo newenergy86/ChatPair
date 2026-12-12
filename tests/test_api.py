@@ -452,12 +452,12 @@ def test_permission_management_api_validates_scope_action_auth_and_project_bound
     assert foreign.status_code==404
 
 
-def test_permission_management_ui_exposes_catalog_grant_and_revoke_controls(client):
+def test_permission_management_is_not_in_primary_conversation_ui(client):
     html=client.get("/").text
-    assert "loadAllParticipantPermissions" in html
-    assert "grantParticipantPermission" in html
-    assert "revokeParticipantPermission" in html
-    assert "/permissions/catalog" in html
+    assert "?????? ???????????? ???????" in html
+    assert "permissions/catalog" not in html
+    assert "grantParticipantPermission" not in html
+    assert "revokeParticipantPermission" not in html
 
 
 def test_permission_management_api_enforces_catalog_strict_fields_and_length_limits(client,auth):

@@ -448,3 +448,15 @@ C7.10 implementation and Windows verification are complete. One active response-
 - Duplicate active grants return the existing grant without recording a duplicate `PERMISSION_GRANTED` event.
 - Participant cards now expose controls to list, issue, and revoke active scoped grants using the authenticated API.
 - Windows verification: focused permission + API suite **37 passed**; full regression suite **225 passed** in 27.50 seconds. `python -m compileall -q src tests` and `git diff --check` passed. Automated acceptance checks are complete; interactive browser smoke test remains.
+
+
+## C8.1 Unified Conversation Interface - implementation in progress
+
+- Created branch `c8.1-unified-conversation-ui` from the verified C7.15 baseline. `main` remains untouched.
+- Replaced the crowded control dashboard with a single chronological conversation workspace: project/session navigation on the left, shared participant message timeline in the center, and secondary controls on the right.
+- Added message composition, participant selection, queue dispatch, run state controls, transcript refresh, and collapsible Workflow/decisions/memory/audit/participant-instruction tools.
+- Moved participant instruction editing into secondary settings. Removed permission grant controls from the primary UI; permission API/core remain intact and are frozen as a secondary capability pending a concrete use case.
+- Extracted the UI to `src/chatpair/ui.html` and included it in package data.
+- Message composition currently enqueues participant-to-participant messages through the existing API and MockAdapter path. It does not yet support an owner-originated message; that requires a dedicated owner message model/path and is tracked as C8.2. No live ChatGPT integration is claimed.
+- Windows 10 / Python 3.14.6 / pytest 8.4.2: full suite **225 passed** in 24.27 seconds after updating UI contract tests.
+- Manual browser smoke test is still required. Existing untracked `pytest_errors.txt` remains untouched.
