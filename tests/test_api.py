@@ -454,7 +454,7 @@ def test_permission_management_api_validates_scope_action_auth_and_project_bound
 
 def test_permission_management_is_not_in_primary_conversation_ui(client):
     html=client.get("/").text
-    assert "?????? ???????????? ???????" in html
+    assert "&#1045;&#1076;&#1080;&#1085;&#1086;&#1077;" in html
     assert "permissions/catalog" not in html
     assert "grantParticipantPermission" not in html
     assert "revokeParticipantPermission" not in html

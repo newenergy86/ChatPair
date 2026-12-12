@@ -960,3 +960,12 @@
 - Verification uses existing API and MockAdapter only. No live ChatGPT endpoint, browser automation, paid API, credentials, or real ChatGPT session was used.
 - Manual browser smoke test remains outstanding. The current composer creates participant-to-participant queue messages; owner-originated message support is explicitly deferred to C8.2 rather than misrepresenting the sender identity.
 - Existing untracked `pytest_errors.txt` was left untouched.
+
+
+## 2026-12-12 - C8.1 UI text encoding correction
+
+- Browser smoke test exposed that the first UI extraction had question marks in Russian labels. The HTML source had already been corrupted during PowerShell-to-Python source transfer; HTTP headers and UTF-8 delivery were correct.
+- Restored the key visible Russian labels with ASCII-safe HTML numeric character references, avoiding dependence on the Windows console code page.
+- Updated the UI contract test to assert the encoded Russian heading rather than the corrupted question-mark string.
+- Full suite: **225 passed** in 20.91 seconds.
+- Browser reload is required to verify the corrected rendering.
