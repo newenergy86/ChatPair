@@ -15,6 +15,8 @@
   <h3>Подключение и проект</h3>
   <label class="small muted" for="token">Локальный токен доступа</label>
   <input id="token" class="field" type="password" autocomplete="off" placeholder="Введите токен">
+  <div class="toolbar" style="margin:0 0 8px"><button id="toggleToken" class="btn" type="button" onclick="toggleTokenVisibility()">Показать токен</button><button class="btn" type="button" onclick="copyToken()">Скопировать токен</button></div>
+  <div class="section-note">Токен отображается в окне PowerShell при запуске ChatPair. При новом запуске используйте новый токен из этого окна.</div>
   <button class="btn primary" style="width:100%" onclick="connect()">Подключиться</button>
   <label class="small muted" for="projects">Проект</label>
   <select id="projects" class="field" onchange="loadProject()"><option value="">Выберите проект</option></select>
@@ -69,7 +71,9 @@ const err=e=>{status('Ошибка');alert(e.message)};
 const msgEnvelope=m=>m.envelope||m;
 const who=id=>participants.find(p=>p.id===id)?.display_name||'Неизвестный участник';
 const stateLabel=s=>({CREATED:'Создан',PENDING:'Ожидает',RUNNING:'Выполняется',PAUSED:'Приостановлен',STOPPED:'Остановлен',COMPLETED:'Завершён',FAILED:'Ошибка',QUEUED:'В очереди',PROCESSING:'Обрабатывается',DELIVERED:'Доставлено',APPROVED:'Одобрено',REJECTED:'Отклонено'}[s]||s||'—');
-async function connect(){try{token=$('token').value;await api('/projects');status('Подключено');$('transport').textContent='Локальный сервер';await loadProjects()}catch(e){token='';err(e)}}
+function toggleTokenVisibility(){const field=$('token');const visible=field.type==='password';field.type=visible?'text':'password';$('toggleToken').textContent=visible?'Скрыть токен':'Показать токен'}
+async function copyToken(){const value=$('token').value.trim();if(!value){alert('Сначала вставьте токен из окна PowerShell.');return}try{await navigator.clipboard.writeText(value);alert('Токен скопирован.')}catch(e){$('token').focus();$('token').select();alert('Автоматическое копирование недоступно. Токен выделен — нажмите Ctrl+C.')}}
+async function connect(){try{token=$('token').value.trim();await api('/projects');status('Подключено');$('transport').textContent='Локальный сервер';await loadProjects()}catch(e){token='';err(e)}}
 async function loadProjects(){const a=await api('/projects');$('projects').innerHTML='<option value="">Выберите проект</option>'+a.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.name)+'</option>').join('')}
 async function loadProject(){projectId=$('projects').value;runId='';participants=[];$('runs').innerHTML='<option value="">Сеанс не выбран</option>';$('feed').innerHTML='<div class="empty">Загрузка проекта...</div>';if(!projectId){$('participants').textContent='Сначала выберите проект';return}try{participants=await api('/projects/'+projectId+'/participants');renderParticipants();await loadRuns();await loadDecisions();await loadMemory();$('chatTitle').textContent=($('projects').selectedOptions[0]?.textContent||'Проект')+' — общий диалог'}catch(e){err(e)}}
 function renderParticipants(){$('participants').innerHTML=participants.map(p=>'<div class="participant"><strong>'+esc(p.display_name)+'</strong><span class="muted small">'+esc(p.role_key)+' · '+(p.enabled?'Активен':'Отключён')+'</span></div>').join('')||'В проекте пока нет участников';$('sender').innerHTML='<option value="">Выберите участника</option>'+participants.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.display_name)+'</option>').join('');$('participantSettings').innerHTML=participants.map(p=>'<details><summary>'+esc(p.display_name)+' — инструкции</summary><textarea class="field" id="participantInstructions-'+esc(p.id)+'" rows="4">'+esc(p.instructions||'')+'</textarea><button class="btn" onclick="saveParticipantInstructions(\''+esc(p.id)+'\')">Сохранить инструкции</button></details>').join('')||'Нет участников'}
