@@ -16,7 +16,7 @@
   <label class="small muted" for="token">Локальный токен доступа</label>
   <input id="token" class="field" type="password" autocomplete="off" placeholder="Введите токен">
   <div class="toolbar" style="margin:0 0 8px"><button id="toggleToken" class="btn" type="button" onclick="toggleTokenVisibility()">Показать токен</button><button class="btn" type="button" onclick="copyToken()">Скопировать токен</button></div>
-  <div class="section-note">Токен отображается в окне PowerShell при запуске ChatPair. При новом запуске используйте новый токен из этого окна.</div>
+  <div class="section-note">При запуске ChatPair токен автоматически копируется в буфер обмена. Вставьте его сюда сочетанием Ctrl+V. Если копирование не сработало, возьмите токен из окна PowerShell.</div>
   <button class="btn primary" style="width:100%" onclick="connect()">Подключиться</button>
   <label class="small muted" for="projects">Проект</label>
   <select id="projects" class="field" onchange="loadProject()"><option value="">Выберите проект</option></select>
