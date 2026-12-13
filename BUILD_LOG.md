@@ -1107,3 +1107,9 @@
 - Added regression coverage for owner-message rejection on non-running runs.
 - Full Windows test suite: **229 passed** (one non-fatal pytest cache warning due to existing Windows cache path).
 - C8.2 browser verification remains open: verify new-run selection, dispatch to Engineer and Customer, and participant reply in the UI.
+
+### C8.2 owner start sequence correction (2026-12-13)
+- Browser verification found the UI Start button attempted the forbidden direct transition `CREATED -> RUNNING`. The state machine intentionally requires `CREATED -> INITIALIZING -> RUNNING`; API guard remains unchanged.
+- Updated the UI transition handler: when the owner starts a CREATED run, it first requests INITIALIZING, then RUNNING. Other transitions retain their existing behavior.
+- Full Windows test suite: **229 passed**; inline JavaScript syntax check passed.
+- Browser verification still required after server restart; no message dispatch or live provider action has been performed yet.
