@@ -969,3 +969,51 @@
 - Updated the UI contract test to assert the encoded Russian heading rather than the corrupted question-mark string.
 - Full suite: **225 passed** in 20.91 seconds.
 - Browser reload is required to verify the corrected rendering.
+
+## 2026-12-13 - C8.1 UI visual refinement and local authentication correction
+
+### Implemented
+- Replaced the empty-conversation placeholder with the new two-robot illustration served locally from `/chatpair-hero.webp`; the same visual is used for empty, loading, and disconnected conversation states.
+- Added a dedicated FastAPI image route for the WebP asset. The illustration is stored in the application package directory and does not depend on an external image host.
+- Refined the unified workspace styling: pastel blue/purple palette, softer surfaces and shadows, updated spacing, message bubbles, controls, responsive breakpoints, and visual accents for secondary panels.
+- Removed manual bearer-token entry from the UI. The local launcher now persists one generated token under the user's local ChatPair configuration directory, and the UI receives it through a no-store bootstrap response and connects automatically. The token is no longer printed or copied to the clipboard by the launcher.
+- Added explicit connect/disconnect UI state handling and restored the conversation empty-state illustration after disconnect.
+
+### Verification
+- Windows 10 / Python 3.14.6 / pytest 8.4.2: full suite **225 passed** in 18.62 seconds.
+- `git diff --check`: passed.
+- Live HTTP smoke check: `/` returned **200**; `/chatpair-hero.webp` returned **200** with `image/webp`; the served HTML references the new image and contains no old robot-image references.
+- Local server restarted successfully on `http://127.0.0.1:8000/`.
+- Browser-level visual review after a hard refresh remains pending. No live ChatGPT integration is claimed.
+- Changes remain uncommitted on `c8.1-unified-conversation-ui`; no push was performed.
+
+### 2026-12-13 - C8.1 visual pass 2
+- Expanded the desktop workspace to use the available viewport: fixed readable side-panel ranges, a fluid central conversation column, reduced outer gutters, and a slightly more compact hero illustration.
+- Preserved the existing tablet/mobile breakpoints and conversation behavior.
+- Verification after the CSS change: full suite **225 passed** in 19.20 seconds; `git diff --check` passed.
+- Restarted the local server and rechecked `/` and `/chatpair-hero.webp`: both returned **200**; the served page contains the new desktop layout rule and hero reference.
+- Awaiting a fresh browser screenshot to validate the actual on-screen proportions. No commit or push.
+
+### Visual pass 3 (2026-12-13)
+- Prevented paired toolbar actions from wrapping their labels on desktop; adjusted compact breakpoints and reduced the empty-state vertical padding so the conversation area feels less sparse.
+- Full suite and `git diff --check` run after the change; local server restarted and UI HTTP smoke check passed.
+- The current robot artwork remains visibly soft due to the low-quality raster asset; source-art replacement is still open and requires a higher-resolution original.
+
+### Visual pass 4 (2026-12-13)
+- Reorganized session lifecycle controls into a clear two-column layout for Start/Pause, with Stop spanning the full row. This avoids three cramped controls sharing one narrow line.
+- Full suite passed; `git diff --check` passed; server restarted and UI HTTP smoke check returned 200 with the new CSS rule present.
+- High-resolution hero replacement remains pending; currently available alternate PNG is only 320x164 and is not suitable as a quality upgrade.
+
+### Visual pass 5 (2026-12-13)
+- Refined conversation history into role-oriented message cards: Engineer messages align left in blue, Customer messages align right in green, with distinct role tags, clearer sender/type/time/status metadata, and more legible message body typography.
+- Increased feed breathing room and improved composer separation while preserving the existing message API and behavior.
+- JavaScript syntax check (`node --check`) passed; full pytest suite passed; `git diff --check` passed.
+- Browser visual acceptance for message cards awaits a test conversation with messages from both roles.
+
+### Visual pass 6 (2026-12-13) — unified chronological activity
+- Replaced message-only feed retrieval with the existing project activity endpoint, scoped to the selected run. The endpoint already combines messages, immutable audit events, and human decision records; no backend schema/API change was introduced.
+- Added date separators, distinct system-event and approval cards, localized time labels, and semantic delivery/processing/decision status colors.
+- Queue summary now reports message count, queued count, system events, and decisions.
+- Verification: JavaScript syntax check passed; full suite **225 passed**. Pytest was run with a repository-local `--basetemp` because the default Windows temp directory had an access-denied error. Pytest emitted one non-fatal cache warning because an existing `.pytest_cache` path could not be recreated.
+- Remaining acceptance: inspect a real session containing messages, audit events, and decisions in the browser; confirm long-history scrolling and mixed activity ordering.
+- Working branch: `c8.1-unified-conversation-ui`. Changes are being checkpointed in Git so work can resume from another conversation or PC.

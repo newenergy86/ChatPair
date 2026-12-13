@@ -460,3 +460,36 @@ C7.10 implementation and Windows verification are complete. One active response-
 - Message composition currently enqueues participant-to-participant messages through the existing API and MockAdapter path. It does not yet support an owner-originated message; that requires a dedicated owner message model/path and is tracked as C8.2. No live ChatGPT integration is claimed.
 - Windows 10 / Python 3.14.6 / pytest 8.4.2: full suite **225 passed** in 24.27 seconds after updating UI contract tests.
 - Manual browser smoke test is still required. Existing untracked `pytest_errors.txt` remains untouched.
+
+## C8.1 - UI visual refinement (2026-12-13)
+
+- Unified conversation UI visual pass implemented on `c8.1-unified-conversation-ui`.
+- Added locally served happy-robot hero artwork for empty conversation states and refined the pastel blue/purple visual system, cards, controls, message bubbles, and responsive layout.
+- Corrected local authentication bootstrap: persistent per-user token file, server-injected no-store bootstrap token, automatic connection, and connect/disconnect controls. The launcher no longer prints or copies the bearer token.
+- Verification: **225 tests passed**; `git diff --check` passed; live HTTP checks for the UI and WebP artwork returned 200.
+- Remaining acceptance item: inspect the actual browser rendering after Ctrl+F5 and adjust visual details based on the rendered result. No live external AI transport has been validated.
+- Working tree changes are intentionally not committed or pushed yet.
+
+### Visual pass 2 (2026-12-13)
+- Desktop grid now uses the viewport more efficiently, with fixed side-panel width ranges and a flexible central conversation area; hero art is capped slightly smaller to keep the conversation dominant.
+- Regression: **225 passed**; HTTP UI/image checks **200**; `git diff --check` passed.
+- Visual acceptance is pending a fresh browser screenshot after hard refresh.
+
+### Visual pass 3 (2026-12-13)
+- Toolbar button labels are kept on one line with responsive font/padding adjustments; empty-state vertical spacing reduced.
+- The low-resolution hero artwork remains a known visual defect; replace once a higher-resolution source asset is available.
+
+### Visual pass 4 (2026-12-13)
+- Session controls now use a two-column Start/Pause row and a full-width Stop action for improved readability on the left panel.
+- Regression and HTTP smoke checks passed. High-resolution hero source still needed.
+
+### Visual pass 5 (2026-12-13)
+- Conversation messages now have clearer Engineer/Customer visual distinction, alignment, role tags, metadata hierarchy, and readable body styling.
+- No message transport/API behavior changed. JavaScript syntax, full regression suite, and diff whitespace checks passed.
+- Validate the rendered message cards using a session containing messages from both roles.
+
+### Visual pass 6 — unified chronological activity (2026-12-13)
+- The conversation feed now renders the existing `/projects/{project_id}/activity` endpoint scoped to the selected run. Messages, audit events, and decisions appear in one chronological stream.
+- Added date dividers, separate event/decision cards, localized times, status colors, and expanded queue/activity counters.
+- Verification: JavaScript syntax check passed; **225 tests passed** using a repository-local pytest temp directory. One non-fatal pytest cache warning remains due to an existing cache path.
+- Browser acceptance with a session containing mixed activity is still pending.

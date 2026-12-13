@@ -9,7 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query
-from fastapi.responses import HTMLResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from chatpair.config import Settings
@@ -268,7 +268,13 @@ def create_app(settings: Settings|None=None)->FastAPI:
     def health(): return {"status":"ok"}
 
     @app.get("/",response_class=HTMLResponse)
-    def ui(): return HTMLResponse(UI_HTML)
+    def ui():
+        html = UI_HTML.replace("__CHATPAIR_BOOTSTRAP_TOKEN__", json.dumps(cfg.api_token or ""))
+        return HTMLResponse(html, headers={"Cache-Control": "no-store"})
+
+    @app.get("/chatpair-hero.webp")
+    def chatpair_hero():
+        return FileResponse(Path(__file__).with_name("chatpair-hero.webp"), media_type="image/webp", headers={"Cache-Control": "public, max-age=3600"})
 
     @app.get("/api/projects")
     def list_projects(owner:str=Depends(require_owner),db=Depends(connection)):
