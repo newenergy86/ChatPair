@@ -102,7 +102,7 @@ const $=id=>{const el=document.getElementById(id);if(!el)throw Error('Элеме
 window.addEventListener('load',()=>{if(bootstrapToken) connect()});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const emptyView=text=>'<div class="empty"><img class="hero-art" src="/chatpair-hero.webp" alt="Два дружелюбных робота за ноутбуками"><div class="empty-copy">'+esc(text)+'</div></div>';
-const api=async(path,method='GET',body)=>{if(!token)throw Error('Сначала подключитесь к серверу.');const r=await fetch('/api'+path,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});const d=await r.json();if(!r.ok)throw Error(d.detail||r.statusText||'Ошибка запроса');return d};
+const api=async(path,method='GET',body)=>{if(!token)throw Error('Сначала подключитесь к серверу.');const r=await fetch('/api'+path,{method,headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});const raw=await r.text();let d={};try{d=raw?JSON.parse(raw):{}}catch{d={detail:raw.slice(0,600)||'Сервер вернул пустой или некорректный ответ.'}}if(!r.ok){const detail=typeof d.detail==='string'?d.detail:JSON.stringify(d.detail??d);throw Error(detail||('HTTP '+r.status+' '+r.statusText))}if(!raw)throw Error('Сервер вернул пустой ответ (HTTP '+r.status+').');if(!d||typeof d!=='object')throw Error('Сервер вернул неожиданный формат ответа.');return d};
 const status=s=>{$('status').textContent=s;$('status').className='status '+(s==='Подключено'?'connected':'muted')};
 const err=e=>{status('Ошибка');alert(e.message)};
 const msgEnvelope=m=>m.envelope||m;

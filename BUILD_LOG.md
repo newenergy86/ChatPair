@@ -1092,3 +1092,10 @@
 - Added router and API regression coverage for owner dispatch, no fake sender, recipient validation, authenticated endpoint access, and persisted sender identity.
 - Verification on DESKTOP / Windows 10 / Python 3.14.6: 228 passed; focused owner API test 1 passed; inline UI JavaScript node --check passed; git diff --check passed after cleanup. Pytest emitted one non-fatal cache warning (WinError 183).
 - Remaining acceptance before closeout: interactive browser verification of owner-to-Engineer and owner-to-Customer sends, queue dispatch, and participant replies; inspect final diff and clean generated test artifacts; then commit and push this logical stage.
+
+### C8.2 browser-error diagnostics hardening (2026-12-13)
+- Browser screenshot showed a JSON parse exception because the UI unconditionally called `response.json()` even when the server returned a non-JSON Internal Server Error body.
+- Replaced unconditional JSON parsing with guarded text parsing. Non-2xx responses now surface the server's actual detail/body (bounded to 600 characters) instead of masking it with `Unexpected token ...`; empty and unexpected successful responses are also reported explicitly.
+- Found the running local server was serving an older UI snapshot despite the working tree containing the C8.2 owner composer. Restarted it through `scripts/start-local.ps1`; verified HTTP 200, `ownerRecipient` present, and obsolete sender selector absent. Persistent token and SQLite database were retained.
+- Windows regression: **228 passed**; inline JavaScript `node --check` and `git diff --check` passed.
+- Browser interaction for owner-to-Engineer/Customer remains pending. The existing Test run is STOPPED and must be explicitly started before dispatch verification. No live provider integration was used.
