@@ -1054,9 +1054,17 @@
 - Next: restart local server, reload browser, select project `Test`, verify project/session loads without alert and pager appears only when more history exists.
 
 
-## Visual pass 11 ? activity event status semantics (2026-12-13)
+## Visual pass 11 — activity event status semantics (2026-12-13)
 - Browser verification after the activity-pager fix: project `Test` and its paused session load successfully; chronological feed shows participant messages and system events.
-- Screenshot review exposed misleading repeated `???????????` badges on `HANDOFF_STARTED` and `RESPONSE_COMPLETED`. The event `outcome` field records the run state, not the event's own completion state.
+- Screenshot review exposed misleading repeated status badges on `HANDOFF_STARTED` and `RESPONSE_COMPLETED`. The event `outcome` field records the run state, not the event's own completion state.
 - UI now displays outcome badges only for decision records and `RUN_STATE_CHANGED` events; other system events retain their event name, description, actor, and timestamp without a misleading run-state badge. Added Russian label for `INITIALIZING`.
 - Validation: full pytest suite, inline JavaScript syntax check, and `git diff --check`.
 - Next: verify the rendered feed in the browser, then continue with visual hierarchy and responsive layout of activity cards.
+
+## Visual pass 12 — activity pager null-reference hardening (2026-12-13)
+- Follow-up browser screenshots showed that the project and session can load and the activity feed renders, but an alert can still occur when the dynamically created `#loadMoreActivityBtn` is absent during a pager action.
+- Root cause in current source: `loadMoreActivity()` used the strict `$()` helper for a button that is not part of static HTML and exists only when `next_cursor` is present. Replaced that lookup with optional `document.getElementById()`, added project/run guards, checked the feed container before appending, and made the failure path reacquire the current button safely.
+- Static DOM audit: every `$('<id>')` reference now matches an element declared in the HTML; no missing static IDs.
+- Validation: **225 passed** using `pytest --basetemp .pytest-tmp` (default Windows temp directory caused a separate `PermissionError` under `C:\Users\Admin\AppData\Local\Temp\pytest-of-Admin`); inline JavaScript `node --check` passed; `git diff --check` passed.
+- The current screenshot shows project `Test`, its session, participants, messages and system events rendered with no visible alert. Browser confirmation of pagination with an actual multi-page activity response remains pending.
+- No backend behavior changed. No push performed.
