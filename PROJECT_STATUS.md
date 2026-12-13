@@ -493,3 +493,8 @@ C7.10 implementation and Windows verification are complete. One active response-
 - Added date dividers, separate event/decision cards, localized times, status colors, and expanded queue/activity counters.
 - Verification: JavaScript syntax check passed; **225 tests passed** using a repository-local pytest temp directory. One non-fatal pytest cache warning remains due to an existing cache path.
 - Browser acceptance with a session containing mixed activity is still pending.
+
+### Visual pass 6 acceptance evidence (2026-12-13)
+- Full suite: **225 passed**; one non-fatal pytest cache warning (existing `.pytest_cache` path / WinError 183).
+- Live local API sample: 9 records (2 messages, 7 events, 0 decisions). UI render-function smoke test against live data plus a synthetic UI-only decision validated expected card counts, status badges, date grouping, and summary counters.
+- Local UI HTTP 200. Browser screenshot-level visual acceptance remains pending.

@@ -1017,3 +1017,9 @@
 - Verification: JavaScript syntax check passed; full suite **225 passed**. Pytest was run with a repository-local `--basetemp` because the default Windows temp directory had an access-denied error. Pytest emitted one non-fatal cache warning because an existing `.pytest_cache` path could not be recreated.
 - Remaining acceptance: inspect a real session containing messages, audit events, and decisions in the browser; confirm long-history scrolling and mixed activity ordering.
 - Working branch: `c8.1-unified-conversation-ui`. Changes are being checkpointed in Git so work can resume from another conversation or PC.
+
+### Visual pass 6 acceptance check (2026-12-13)
+- Re-ran the complete suite: **225 passed** in 18.88s. Only warning: pytest could not recreate the pre-existing `.pytest_cache` nodeids path (WinError 183); no test failures.
+- Confirmed the live local activity API returns 9 chronological records for the existing `Test` project/run: 2 messages and 7 audit events. No real decision records exist in this local test database.
+- Executed the actual UI rendering functions (`loadMessages`, date/status/event renderers) in a Node smoke harness against the live API data, plus one synthetic decision record (UI-only; not written to the database). Result: 2 message cards, 7 system-event cards, 1 decision card, 2 date dividers, 10 status badges; chronological ordering and activity counters verified.
+- Server responds HTTP 200. This is a frontend rendering/API smoke test, not a visual browser screenshot review. Browser visual acceptance remains pending.

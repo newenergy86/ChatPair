@@ -34,3 +34,10 @@ Continue the C8.1 unified conversation UI visual redesign. Preserve existing API
 - Create a local Git commit at each stable checkpoint and push the branch to GitHub so another chat/PC can resume. Do not push incomplete/broken states; mark test failures honestly.
 - Do not commit generated logs such as `pytest_errors.txt` or temporary pytest directories.
 - Do not commit or expose local API tokens, databases, or secrets.
+
+## Latest verification checkpoint — 2026-12-13
+- Full regression suite rerun: 225 passed; one non-fatal pytest cache warning only.
+- Live local activity endpoint returned 9 chronological rows for project `Test` / run `d69ed617-d08e-4aff-b5e8-1d1dd506cce7`: 2 messages + 7 audit events. Local DB has no real decision rows.
+- Frontend render-function smoke harness used the live API and a synthetic decision row (not persisted): verified 2 message cards, 7 event cards, 1 decision card, 2 date dividers, 10 status badges, and matching counters.
+- HTTP 200 confirmed. This does not replace browser visual review; request/inspect a screenshot of the selected `Test` project/run on DESKTOP.
+- Next: visual browser review; then address any layout defects. Also consider explicit pagination/older-newer history navigation because the current UI requests a maximum of 500 activity rows and does not expose the API cursor.
