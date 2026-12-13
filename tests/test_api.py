@@ -81,6 +81,7 @@ def test_health_and_ui_are_available_without_auth(client):
 def test_response_scheduler_lifecycle_is_bound_to_application(client):
     scheduler = client.app.state.response_scheduler
     assert scheduler.running
+    assert scheduler._tick is client.app.state.process_queued_work
 
 
 def test_all_project_data_endpoints_require_bearer_auth(client):
@@ -156,6 +157,21 @@ def test_owner_message_api_uses_authenticated_owner_and_enabled_recipient(client
     assert envelope["sender_type"]=="human_owner"
     assert envelope["sender_id"] is None
     assert envelope["recipient_id"]==customer["id"]
+
+    # The application worker now dispatches queued owner messages without the UI button.
+    client.app.state.process_queued_work()
+    messages=client.get(
+        f"/api/projects/{project['id']}/runs/{run['id']}/messages",headers=auth
+    ).json()
+    delivered=next(item for item in messages if item["envelope"]["message_id"]==envelope["message_id"])
+    assert delivered["queue_state"]=="DELIVERED"
+    import sqlite3
+    with sqlite3.connect(client.database_path) as connection:
+        reply_event=connection.execute(
+            "SELECT 1 FROM events WHERE run_id=? AND event_type='OWNER_REPLY_RECEIVED'",
+            (run["id"],),
+        ).fetchone()
+    assert reply_event is not None
 
     disabled_path=f"/api/projects/{project['id']}/participants/{customer['id']}"
     disabled=client.put(disabled_path,headers=auth,json={"enabled":False})

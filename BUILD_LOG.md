@@ -1121,3 +1121,13 @@
 - The run lifecycle UI correction and newest-run selection were exercised during acceptance. Owner messages are accepted only while the run is RUNNING.
 - Full Windows regression suite: **229 passed**. MockAdapter remains the only transport used; live ChatGPT integration and paid APIs remain outside the authorized scope.
 - C8.2 acceptance is complete. The next product-level objective is automated agent-to-agent orchestration with role-aware routing and an execution -> independent review -> correction loop, not merely manual owner dispatch.
+
+
+### C8.3.1 automatic queue dispatch foundation (2026-12-13)
+- Created branch c8.3-automated-agent-orchestration from the published C8.2 closeout.
+- Extended the application-lifespan scheduler: each tick polls due response waits first, then automatically dispatches queued messages for RUNNING runs.
+- Dispatch is project-rotated and bounded to 100 messages per tick; failed/unknown delivery does not spin and remains governed by existing router/state safety.
+- Kept the manual dispatch endpoint as a diagnostic path; it is no longer required for normal queue processing.
+- Added regression assertions for scheduler wiring and automatic owner-message dispatch/reply event.
+- Windows full suite: **229 passed**; one pre-existing non-fatal pytest cache warning.
+- This is the dispatch foundation only. Role-aware review/rework orchestration remains in progress; MockAdapter replies are deterministic echoes, not semantic AI review.

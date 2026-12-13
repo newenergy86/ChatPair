@@ -157,7 +157,7 @@ def create_app(settings: Settings|None=None)->FastAPI:
     @asynccontextmanager
     async def lifespan(_:FastAPI):
         apply_startup()
-        scheduler = ResponsePollingScheduler(poll_all_projects, interval_seconds=1.0)
+        scheduler = ResponsePollingScheduler(process_queued_work, interval_seconds=1.0)
         app.state.response_scheduler = scheduler
         await scheduler.start()
         logger.info("ChatPair local control API initialized")
@@ -180,6 +180,7 @@ def create_app(settings: Settings|None=None)->FastAPI:
     app=FastAPI(title="ChatPair Local Control",version="0.2.0",lifespan=lifespan)
     app.state.project_routers = {}
     app.state.poll_project_cursor = 0
+    app.state.dispatch_project_cursor = 0
 
     def project_router(project_id: str) -> MessageRouter:
         router = app.state.project_routers.get(project_id)
@@ -232,7 +233,48 @@ def create_app(settings: Settings|None=None)->FastAPI:
 
         app.state.poll_project_cursor = (start + 1) % len(project_ids)
 
+    def dispatch_queued_messages() -> None:
+        """Automatically dispatch bounded queued work for RUNNING project runs."""
+        with closing(open_database(cfg.database_path)) as connection:
+            project_ids = [row["id"] for row in connection.execute(
+                "SELECT id FROM projects ORDER BY created_at, id"
+            ).fetchall()]
+        if not project_ids:
+            app.state.dispatch_project_cursor = 0
+            return
+        start = app.state.dispatch_project_cursor % len(project_ids)
+        ordered_ids = project_ids[start:] + project_ids[:start]
+        processed = 0
+        while processed < 100:
+            progress = False
+            for index, project_id in enumerate(ordered_ids):
+                if processed >= 100:
+                    break
+                projects_left = len(ordered_ids) - index
+                quota = max(1, (100 - processed + projects_left - 1) // projects_left)
+                try:
+                    for _ in range(quota):
+                        result = project_router(project_id).dispatch_next(project_id=project_id)
+                        if result is None:
+                            break
+                        processed += 1
+                        progress = True
+                        if result.queue_state.value != "DELIVERED":
+                            break
+                except Exception:
+                    logger.exception("Queued message dispatch failed for project %s", project_id)
+            if not progress:
+                break
+        app.state.dispatch_project_cursor = (start + 1) % len(project_ids)
+
+    def process_queued_work() -> None:
+        """Observe completed replies first, then dispatch resulting queued turns."""
+        poll_all_projects()
+        dispatch_queued_messages()
+
     app.state.poll_all_projects = poll_all_projects
+    app.state.dispatch_queued_messages = dispatch_queued_messages
+    app.state.process_queued_work = process_queued_work
 
     @app.middleware("http")
     async def enforce_loopback(request, call_next):

@@ -51,6 +51,7 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 | C7.15 | P1 | Permission Management API/UI | **FROZEN / DEPRIORITIZED** - API and core remain preserved; permission UI is removed from the primary conversation surface until a concrete project operation requires delegated authority |
 | C8.1 | P0 | Unified conversation interface | **COMPLETE — Windows/browser verified** - unified chronological activity feed (messages, audit events, decisions), project/run controls, composer, queue visibility, secondary tools, cursor pagination, local authentication bootstrap and responsive UI; existing APIs and mock-only boundary preserved |
 | C8.2 | P0 | Owner-to-participant message path and conversation UX | **COMPLETE - Windows/browser verified** - authenticated human-owner messages to enabled Engineer/Customer participants, mock queue dispatch, participant replies returned to owner; 229 tests pass; mock-only boundary preserved |
+| C8.3 | P0 | Automated agent orchestration | IMPLEMENTATION IN PROGRESS - background queue dispatch is wired into the application scheduler; next implement bounded role-aware Engineer/Customer handoff and evidence-based review/rework; MockAdapter only |
 | G4.1 | P0 | Validate live MVP relay when and only when integration is authorized | At least 10 alternating handoffs, no manual transfer, no paid model API |
 | G5.1 | P2 | Evaluate third independent Reviewer | Separate proposal and explicit owner approval |
 
@@ -69,4 +70,4 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 
 ## Current next task
 
-**Current: G4.1 - Validate live MVP relay when and only when integration is authorized.** C8.2 is complete and browser-verified for owner-to-Engineer and owner-to-Customer using MockAdapter. Next engineering priority is automated multi-agent handoff and review/correction orchestration, while live ChatGPT integration remains gated pending explicit authorization. C7.15 permission management is preserved in the API/core but frozen as a secondary capability.
+**Current: C8.3 - Automated agent orchestration.** The application scheduler now polls completed responses and automatically dispatches queued messages for RUNNING runs, with a bounded 100-message tick and fair project rotation. Next implement role-aware Engineer -> Customer review -> Engineer rework routing and evidence-based completion. MockAdapter only; live integration remains gated. C7.15 permission management is preserved in the API/core but frozen as a secondary capability.
