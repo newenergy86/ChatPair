@@ -1075,3 +1075,10 @@
 - Local authentication bootstrap, project selection, session loading, conversation activity and the empty-state artwork were verified on Windows 10.
 - C8.1 is closed. Next task is C8.2: introduce an explicit human-owner message origin and send to either participant without impersonating a participant. Live ChatGPT integration remains out of scope and gated.
 - The working branch is `c8.1-unified-conversation-ui`; this closeout is recorded in Git before branching for C8.2.
+
+## C8.2 architecture checkpoint (2026-12-13)
+- Created isolated branch `c8.2-owner-message-path` from the pushed C8.1 closeout.
+- Confirmed the current sender restriction is structural: `messages.sender_id` and `run_handoffs.sender_id` reference project participants; `MessageEnvelope` requires a UUID sender; `MessageRouter.enqueue()` validates both endpoints as enabled participants; history currently labels every message actor as `participant`.
+- The authenticated API already identifies the caller as `human_owner`. The UI composer currently requires a participant sender and automatically chooses the other participant as recipient.
+- Adopted D-014: add an explicit `human_owner` sender actor type; never fabricate or reuse an Engineer/Customer identity. Recipient remains a real enabled project participant. Preserve the existing queue/adapter/reply path, make owner-originated handoffs auditable, and retain backward compatibility for existing messages.
+- Next implementation slice: schema migration + typed envelope/repository/router changes, with focused tests for owner-to-Engineer, owner-to-Customer, rejection of invalid recipients, and unchanged participant-to-participant delivery.

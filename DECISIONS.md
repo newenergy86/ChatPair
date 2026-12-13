@@ -117,3 +117,15 @@
 - **Explicit exclusions:** This decision does not authorize browser DOM extraction, hidden endpoints, clipboard/accessibility/OCR extraction, Work-chat migration, paid model-provider APIs, local LLMs, or arbitrary OS command execution.
 - **Acceptance boundary:** Passing mock-adapter tests verifies Core behavior only. It does not prove live ChatGPT compatibility or provider authorization.
 - **Next task:** C1.1 — create the minimal Python project skeleton, configuration, SQLite connection, migration baseline, logging, and pytest setup.
+
+
+## D-014 — Explicit human-owner message identity
+
+- **Status:** Adopted for C8.2 implementation
+- **Date:** 2026-12-13
+- **Decision:** Owner-originated messages must be represented as messages from a distinct `human_owner` actor, never by assigning an Engineer or Customer participant ID. Participant-originated messages retain their existing participant identity.
+- **Data model direction:** Add an explicit sender actor type to persisted messages and handoff records. The participant sender reference is nullable only for owner-originated messages; recipient identity remains a required, enabled participant in the same project. Enforce the valid combinations with database constraints and application validation.
+- **Runtime behavior:** The authenticated owner may enqueue a message addressed to either enabled participant. The existing queue, adapter dispatch, idempotency, response observation, and reply-forwarding path remain in use. The owner-originated handoff must be auditable and must not be interpreted as a participant-to-participant turn or impersonation.
+- **History/UI:** The unified activity feed displays `Владелец` as the sender and the selected participant as recipient. Replies appear under the actual responding participant. No fake participant record is created.
+- **Safety boundary:** This is local/mock behavior only. It does not authorize or claim live ChatGPT transport, browser extraction, or paid model-provider APIs.
+- **Compatibility:** Existing participant messages and historical rows must remain readable without data loss. Schema migration must be forward-only and tested against an existing database.
