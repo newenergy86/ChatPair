@@ -55,3 +55,9 @@ Continue the C8.1 unified conversation UI visual redesign. Preserve existing API
 - Tests: 225 passed, one non-fatal pytest cache warning. JS syntax and `git diff --check` passed.
 - Remaining verification: reload browser with Ctrl+F5 and confirm the top connection badge changes from `Ошибка` to `Подключено`. API/bootstrap checks pass, but exact client-side cause of the screenshot status has not been isolated.
 - Current branch: `c8.1-unified-conversation-ui`; latest completed feature commit before this correction: `f647b72`.
+
+## Latest checkpoint — Visual pass 9 (2026-12-13)
+- User screenshot reproduces `Cannot set properties of null (setting 'innerHTML')` after selecting project Test. Server APIs are healthy; this points to a missing client-side DOM element or markup mismatch.
+- Added explicit missing-element guard to `$()` helper. Next reproduction will name the missing DOM ID, enabling a targeted correction rather than guessing.
+- Validation: JS syntax, `git diff --check`, 225 tests passed.
+- Next action: reload with Ctrl+F5, select Test, report exact alert text (now expected to identify `#elementId`). Fix that exact missing node/selector and commit/push the correction.

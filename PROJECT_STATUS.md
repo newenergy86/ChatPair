@@ -511,3 +511,7 @@ C7.10 implementation and Windows verification are complete. One active response-
 - Authenticated API checks for project/participants/runs/activity/decisions/memory returned HTTP 200; bootstrap token is injected (length checked without exposing value).
 - Regression: **225 passed**; one non-fatal existing pytest cache warning. JS syntax and diff check passed.
 - Browser screenshot showed top status `Ошибка`; API and token checks are healthy, but browser-side cause still needs confirmation after hard refresh.
+
+### Visual pass 9 — DOM diagnostic guard (2026-12-13)
+- Added explicit null checking to the DOM lookup helper so missing UI elements report their ID. This is diagnostic hardening; the exact absent element still needs to be identified from a fresh browser reproduction.
+- JS syntax and diff checks passed; regression: **225 passed**.

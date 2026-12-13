@@ -97,7 +97,7 @@
 window.CHATPAIR_BOOTSTRAP_TOKEN = __CHATPAIR_BOOTSTRAP_TOKEN__;
 const bootstrapToken=window.CHATPAIR_BOOTSTRAP_TOKEN||'';
 let token='',projectId='',runId='',participants=[],connecting=false,activityCursor=null,activityLastDay='',activityCounts={messages:0,queued:0,events:0,decisions:0};
-const $=id=>document.getElementById(id);
+const $=id=>{const el=document.getElementById(id);if(!el)throw Error('Элемент интерфейса не найден: #'+id);return el};
 window.addEventListener('load',()=>{if(bootstrapToken) connect()});
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const emptyView=text=>'<div class="empty"><img class="hero-art" src="/chatpair-hero.webp" alt="Два дружелюбных робота за ноутбуками"><div class="empty-copy">'+esc(text)+'</div></div>';

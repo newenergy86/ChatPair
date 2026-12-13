@@ -1039,3 +1039,9 @@
 - Verified the served UI receives a non-empty bootstrap token (length 43; token value not logged) and the feed closes before the composer.
 - Full suite: **225 passed**, one existing non-fatal pytest cache warning (WinError 183). JavaScript syntax and `git diff --check` passed.
 - The screenshot's top status showed `Ошибка`; current API and bootstrap checks pass, so the precise browser-side cause is not yet isolated. Confirm status after Ctrl+F5 before considering that issue closed.
+
+### Visual pass 9 — precise DOM diagnostics (2026-12-13)
+- The user reproduced a browser alert: `Cannot set properties of null (setting 'innerHTML')` after selecting a project. API requests had previously returned HTTP 200; failure is in client-side DOM access.
+- Replaced the silent DOM helper with an explicit missing-element check. If a UI node is absent, the alert now identifies its exact DOM ID (`Элемент интерфейса не найден: #...`) instead of the generic null `innerHTML` exception.
+- This is diagnostic hardening, not yet a confirmed root-cause fix. Need user to reload and reproduce once to identify the missing element; then correct the actual markup/selector.
+- JavaScript syntax check, `git diff --check`, and full regression suite: **225 passed** (pytest cache warning may occur on Windows).
