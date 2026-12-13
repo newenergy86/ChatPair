@@ -1131,3 +1131,13 @@
 - Added regression assertions for scheduler wiring and automatic owner-message dispatch/reply event.
 - Windows full suite: **229 passed**; one pre-existing non-fatal pytest cache warning.
 - This is the dispatch foundation only. Role-aware review/rework orchestration remains in progress; MockAdapter replies are deterministic echoes, not semantic AI review.
+
+
+### C8.3.2 explicit orchestration system actor (2026-12-13)
+- Added migration 013 to extend immutable message and handoff sender identity with system; prior participant and human-owner rows are copied unchanged.
+- Added MessageRouter.enqueue_system() for project-scoped, enabled-recipient, idempotent orchestration messages.
+- Captures immediate and delayed replies as SYSTEM_REPLY_RECEIVED audit events; does not invent a participant sender or forward the response to a null sender.
+- Updated message envelope and turn-controller identity validation. Owner-only acceptance and approval remain owner-only.
+- Added a system-message dispatch/reply regression test and migration version assertions.
+- Windows full suite: 230 passed, one non-fatal pytest cache warning.
+- No live transport, paid API, browser extraction, or semantic AI review enabled.

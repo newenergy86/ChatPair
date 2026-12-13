@@ -202,9 +202,9 @@ class ResponseWaitManager:
                     if snapshot.reply is not None:
                         repository = MessageRepository(connection)
                         reply_key = f"reply:{message_id}"
-                        if wait["sender_type"] == "human_owner":
+                        if wait["sender_type"] in {"human_owner", "system"}:
                             self._event(connection,current["project_id"],current["run_id"],
-                                "OWNER_REPLY_RECEIVED",snapshot.reply.content,now,
+                                "OWNER_REPLY_RECEIVED" if wait["sender_type"] == "human_owner" else "SYSTEM_REPLY_RECEIVED",snapshot.reply.content,now,
                                 {"message_id":message_id,"in_reply_to":message_id,
                                  "actor_type":"participant","actor_id":wait["recipient_id"],
                                  "message_type":snapshot.reply.message_type.value})

@@ -536,6 +536,38 @@ def test_owner_can_enqueue_and_dispatch_to_enabled_participant_without_fake_send
     assert reply_event["reason"] == "Customer response"
 
 
+def test_system_actor_can_dispatch_and_capture_reply_without_impersonation(tmp_path):
+    db, project, engineer, customer, run, router, _ = setup_pair(tmp_path)
+    message = router.enqueue_system(
+        project_id=project.id, run_id=run.id, conversation_id="orchestration",
+        recipient_id=engineer.id, message_type=MessageType.TASK,
+        content="Execute the assigned engineering task.",
+        correlation_id="orchestration-corr", idempotency_key="system-task-001",
+        metadata={"workflow_task_id": "task-001", "role": "engineer"},
+    )
+    assert message.envelope.sender_type == "system"
+    assert message.envelope.sender_id is None
+    adapter = MockAdapter(reply=MockReply(MessageType.RESULT, "Task result"))
+    # Drain the participant fixture message, then deliver the system instruction.
+    router.dispatch_next({customer.id: MockAdapter()})
+    delivered = router.dispatch_next({engineer.id: adapter})
+    assert delivered.queue_state == QueueState.DELIVERED
+    assert adapter.received[0].sender_type == "system"
+    assert adapter.received[0].sender_id is None
+    with open_database(db) as connection:
+        handoff = connection.execute(
+            "SELECT sender_type,sender_id,recipient_id FROM run_handoffs WHERE message_id=?",
+            (message.envelope.message_id,),
+        ).fetchone()
+        reply_event = connection.execute(
+            "SELECT actor_type,actor_id,reason FROM events WHERE event_type='SYSTEM_REPLY_RECEIVED'"
+        ).fetchone()
+    assert tuple(handoff) == ("system", None, engineer.id)
+    assert tuple(reply_event[:2]) == ("participant", engineer.id)
+    assert reply_event["reason"] == "Task result"
+    assert len(router.list_for_run(project.id, run.id)) == 2  # system reply is captured as an event, not misrouted
+
+
 def test_owner_message_rejects_disabled_or_foreign_recipient(tmp_path):
     db, project, engineer, customer, run, router, _ = setup_pair(tmp_path)
     with open_database(db) as connection:

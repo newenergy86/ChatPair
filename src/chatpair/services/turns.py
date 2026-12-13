@@ -36,12 +36,12 @@ class TurnController:
             isinstance(value, str) and value.strip() for value in identity
         ):
             raise ValueError("message_id, recipient_id and correlation_id must be supplied together")
-        if sender_type not in {"participant", "human_owner"}:
-            raise ValueError("sender_type must be participant or human_owner")
+        if sender_type not in {"participant", "human_owner", "system"}:
+            raise ValueError("sender_type must be participant, human_owner or system")
         if message_id is not None and sender_type == "participant" and (not isinstance(sender_id, str) or not sender_id.strip()):
             raise ValueError("participant handoffs require sender_id")
-        if sender_type == "human_owner" and sender_id is not None:
-            raise ValueError("owner handoffs must not use a participant sender_id")
+        if sender_type in {"human_owner", "system"} and sender_id is not None:
+            raise ValueError("owner and system handoffs must not use a participant sender_id")
         now = self.clock()
         self.connection.execute("BEGIN IMMEDIATE")
         try:

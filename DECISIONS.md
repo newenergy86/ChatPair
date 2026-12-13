@@ -129,3 +129,15 @@
 - **History/UI:** The unified activity feed displays `Владелец` as the sender and the selected participant as recipient. Replies appear under the actual responding participant. No fake participant record is created.
 - **Safety boundary:** This is local/mock behavior only. It does not authorize or claim live ChatGPT transport, browser extraction, or paid model-provider APIs.
 - **Compatibility:** Existing participant messages and historical rows must remain readable without data loss. Schema migration must be forward-only and tested against an existing database.
+
+
+## D-015 ? Explicit system actor identity for orchestration messages
+
+**Status:** Accepted
+**Date:** 2026-12-13
+
+The orchestration runtime must be able to instruct an enabled participant without impersonating the human owner or another participant. Message envelopes and handoff records therefore support a third sender identity, system, with a null participant sender reference. System-originated messages retain the same project/run scope, immutable envelope, idempotency, queue, adapter dispatch, handoff accounting, and delivery safety rules as other messages.
+
+A completed response to a system-originated message is captured as SYSTEM_REPLY_RECEIVED audit activity and is not automatically forwarded to a fabricated participant. Delayed response observation follows the same rule. The system actor does not gain owner permissions: evidence acceptance, approvals, and other owner-only decisions remain human-owner operations.
+
+The change is local/mock-adapter infrastructure only. It does not introduce live model transport or treat deterministic mock replies as semantic agent work.

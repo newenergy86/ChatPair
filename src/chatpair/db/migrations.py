@@ -3,7 +3,7 @@ from pathlib import Path
 import sqlite3
 
 MIGRATIONS_DIR = Path(__file__).with_name("migrations")
-_REBUILD_MIGRATIONS = {"012"}
+_REBUILD_MIGRATIONS = {"012", "013"}
 
 
 def apply_migrations(connection: sqlite3.Connection) -> None:

@@ -46,13 +46,13 @@ class MessageEnvelope:
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{name} must be a non-empty string")
-        if self.sender_type not in {"participant", "human_owner"}:
-            raise ValueError("sender_type must be participant or human_owner")
+        if self.sender_type not in {"participant", "human_owner", "system"}:
+            raise ValueError("sender_type must be participant, human_owner or system")
         if self.sender_type == "participant":
             if not isinstance(self.sender_id, str) or not self.sender_id.strip():
                 raise ValueError("participant messages require sender_id")
         elif self.sender_id is not None:
-            raise ValueError("human_owner messages must not use a participant sender_id")
+            raise ValueError("human_owner and system messages must not use a participant sender_id")
         try:
             for name in ("message_id","project_id","run_id","recipient_id"):
                 UUID(getattr(self, name))
