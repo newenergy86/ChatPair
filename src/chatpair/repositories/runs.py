@@ -58,7 +58,7 @@ class RunRepository:
 
     def list_for_project(self, project_id: str) -> list[Run]:
         rows = self._connection.execute(
-            "SELECT * FROM runs WHERE project_id = ? ORDER BY created_at, id",
+            "SELECT * FROM runs WHERE project_id = ? ORDER BY created_at DESC, id DESC",
             (project_id,),
         ).fetchall()
         return [Run(**dict(row)) for row in rows]

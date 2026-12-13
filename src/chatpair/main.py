@@ -556,7 +556,9 @@ def create_app(settings: Settings|None=None)->FastAPI:
 
     @app.post("/api/projects/{project_id}/messages/owner",status_code=201)
     def enqueue_owner_message(project_id:str,payload:OwnerMessageCreate,owner:str=Depends(require_owner),db=Depends(connection)):
-        run_in_project(db,project_id,payload.run_id)
+        run=run_in_project(db,project_id,payload.run_id)
+        if run["status"]!="RUNNING":
+            raise HTTPException(status_code=409,detail="Run must be RUNNING before an owner message can be queued")
         try:
             message=MessageRouter(cfg.database_path).enqueue_owner(
                 project_id=project_id,run_id=payload.run_id,conversation_id=payload.conversation_id,

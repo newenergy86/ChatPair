@@ -127,6 +127,18 @@ def test_run_transition_api_preserves_human_required_gate(client,auth):
     assert client.post(base,headers=auth,json={"status":"HUMAN_REQUIRED","reason":"Fake gate"}).status_code==422
 
 
+def test_owner_message_api_rejects_non_running_run(client,auth):
+    project=make_project(client,auth)
+    customer=make_participant(client,auth,project,"customer","customer")
+    run=make_run(client,auth,project)
+    path=f"/api/projects/{project['id']}/messages/owner"
+    payload={"run_id":run["id"],"recipient_id":customer["id"],"message_type":"TASK",
+        "content":"Must not queue","correlation_id":"owner-stopped","idempotency_key":"owner-stopped-key"}
+    response=client.post(path,headers=auth,json=payload)
+    assert response.status_code==409,response.text
+    assert "RUNNING" in response.json()["detail"]
+
+
 def test_owner_message_api_uses_authenticated_owner_and_enabled_recipient(client,auth):
     project=make_project(client,auth)
     engineer=make_participant(client,auth,project,"engineer","engineer")

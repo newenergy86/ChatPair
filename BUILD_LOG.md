@@ -1099,3 +1099,11 @@
 - Found the running local server was serving an older UI snapshot despite the working tree containing the C8.2 owner composer. Restarted it through `scripts/start-local.ps1`; verified HTTP 200, `ownerRecipient` present, and obsolete sender selector absent. Persistent token and SQLite database were retained.
 - Windows regression: **228 passed**; inline JavaScript `node --check` and `git diff --check` passed.
 - Browser interaction for owner-to-Engineer/Customer remains pending. The existing Test run is STOPPED and must be explicitly started before dispatch verification. No live provider integration was used.
+
+### C8.2 run selection and stopped-run guard (2026-12-13)
+- Browser verification exposed that `RunRepository.list_for_project` returned oldest-first while the UI auto-selected the first run. After creating a new run, the project could reopen the old STOPPED run; owner messages were therefore attached to the stopped run and remained QUEUED.
+- Changed run listing to newest-first and made the UI sort by `created_at` descending before selecting the default run.
+- Owner-message API now rejects enqueue unless the selected run is RUNNING (HTTP 409), preventing silent creation of undeliverable queued messages on CREATED/PAUSED/STOPPED runs.
+- Added regression coverage for owner-message rejection on non-running runs.
+- Full Windows test suite: **229 passed** (one non-fatal pytest cache warning due to existing Windows cache path).
+- C8.2 browser verification remains open: verify new-run selection, dispatch to Engineer and Customer, and participant reply in the UI.
