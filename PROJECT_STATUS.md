@@ -532,9 +532,11 @@ C7.10 implementation and Windows verification are complete. One active response-
 - Next: verify the rendered feed in the browser, then continue with visual hierarchy and responsive layout of activity cards.
 
 
-## C8.2 ? Owner-to-participant message path (implementation in progress)
+## C8.2 - Owner-to-participant message path (COMPLETE - 2026-12-13)
 - Added migration 012_owner_message_identity.sql and explicit sender_type to persisted message/handoff records. Existing participant rows are migrated as participant; owner rows use human_owner with sender_id=NULL.
 - Added authenticated owner-message API and queue dispatch path. The owner can target any enabled participant; sender identity is not client-supplied. Existing participant-to-participant relay remains covered.
 - Unified composer now selects an enabled recipient and submits an owner-originated TASK. Activity feed labels owner messages and replies distinctly.
-- Regression verification: 228 passed; focused authenticated API test 1 passed; inline JavaScript syntax check passed.
-- Still required: browser interaction test for owner-to-Engineer and owner-to-Customer, dispatch and reply visibility; final diff review; Git commit/push and remote verification.
+- Regression verification: **229 passed**; focused authenticated API test passed; inline JavaScript syntax check and `git diff --check` passed.
+- Windows 10 browser acceptance completed for both Owner -> Engineer A -> Owner and Owner -> Customer B -> Owner. Both paths showed owner message delivery, `HANDOFF_STARTED`, `RESPONSE_COMPLETED`, and `OWNER_REPLY_RECEIVED` with the correct participant identity.
+- Run lifecycle UI now performs the required `CREATED -> INITIALIZING -> RUNNING` sequence; run list defaults to the newest run and owner messages are rejected unless the run is RUNNING.
+- MockAdapter only. No live ChatGPT transport, paid API, browser extraction, or provider credentials were used. C8.2 is complete; next focus is automatic multi-agent orchestration rather than manual dispatch.

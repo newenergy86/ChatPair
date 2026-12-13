@@ -50,7 +50,7 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 | C7.14 | P1 | Participant Instructions UI | **COMPLETE** - create, view, edit and persist role instructions through the authenticated local UI/API; audit owner edits; enforce project scoping and input bounds |
 | C7.15 | P1 | Permission Management API/UI | **FROZEN / DEPRIORITIZED** - API and core remain preserved; permission UI is removed from the primary conversation surface until a concrete project operation requires delegated authority |
 | C8.1 | P0 | Unified conversation interface | **COMPLETE — Windows/browser verified** - unified chronological activity feed (messages, audit events, decisions), project/run controls, composer, queue visibility, secondary tools, cursor pagination, local authentication bootstrap and responsive UI; existing APIs and mock-only boundary preserved |
-| C8.2 | P0 | Owner-to-participant message path and conversation UX | IMPLEMENTATION IN PROGRESS ? schema, authenticated API, owner composer and mock dispatch path implemented; 228 tests pass; browser acceptance and Git closeout remain |
+| C8.2 | P0 | Owner-to-participant message path and conversation UX | **COMPLETE - Windows/browser verified** - authenticated human-owner messages to enabled Engineer/Customer participants, mock queue dispatch, participant replies returned to owner; 229 tests pass; mock-only boundary preserved |
 | G4.1 | P0 | Validate live MVP relay when and only when integration is authorized | At least 10 alternating handoffs, no manual transfer, no paid model API |
 | G5.1 | P2 | Evaluate third independent Reviewer | Separate proposal and explicit owner approval |
 
@@ -69,4 +69,4 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 
 ## Current next task
 
-**Current: C8.2 - Owner-to-participant message path and conversation UX.** Core/API/UI implementation is in progress; next verify owner-to-Engineer and owner-to-Customer in the browser, then commit and push. Continue using mock transport; the live integration authorization gate remains unchanged. C7.15 permission management is preserved in the API/core but frozen as a secondary capability.
+**Current: G4.1 - Validate live MVP relay when and only when integration is authorized.** C8.2 is complete and browser-verified for owner-to-Engineer and owner-to-Customer using MockAdapter. Next engineering priority is automated multi-agent handoff and review/correction orchestration, while live ChatGPT integration remains gated pending explicit authorization. C7.15 permission management is preserved in the API/core but frozen as a secondary capability.

@@ -1113,3 +1113,11 @@
 - Updated the UI transition handler: when the owner starts a CREATED run, it first requests INITIALIZING, then RUNNING. Other transitions retain their existing behavior.
 - Full Windows test suite: **229 passed**; inline JavaScript syntax check passed.
 - Browser verification still required after server restart; no message dispatch or live provider action has been performed yet.
+
+
+### C8.2 browser acceptance and closeout (2026-12-13)
+- Owner completed interactive Windows 10 browser checks for both enabled participant routes: Owner -> Engineer A -> Owner and Owner -> Customer B -> Owner.
+- Each route visibly completed owner message delivery, `HANDOFF_STARTED`, `RESPONSE_COMPLETED`, and `OWNER_REPLY_RECEIVED`; the reply event identified the correct participant.
+- The run lifecycle UI correction and newest-run selection were exercised during acceptance. Owner messages are accepted only while the run is RUNNING.
+- Full Windows regression suite: **229 passed**. MockAdapter remains the only transport used; live ChatGPT integration and paid APIs remain outside the authorized scope.
+- C8.2 acceptance is complete. The next product-level objective is automated agent-to-agent orchestration with role-aware routing and an execution -> independent review -> correction loop, not merely manual owner dispatch.
