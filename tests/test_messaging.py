@@ -510,3 +510,37 @@ def test_adapter_response_validation_enforces_typed_terminal_states():
     unknown = AdapterResponse(state=AdapterResponseState.UNKNOWN, error="Cannot determine state")
     assert failed.state == AdapterResponseState.FAILED
     assert unknown.state == AdapterResponseState.UNKNOWN
+
+def test_owner_can_enqueue_and_dispatch_to_enabled_participant_without_fake_sender(tmp_path):
+    db, project, engineer, customer, run, router, _ = setup_pair(tmp_path)
+    owner_message = router.enqueue_owner(
+        project_id=project.id, run_id=run.id, conversation_id="owner-thread",
+        recipient_id=customer.id, message_type=MessageType.TASK, content="Owner request",
+        correlation_id="owner-corr", idempotency_key="owner-task-1")
+    assert owner_message.envelope.sender_type == "human_owner"
+    assert owner_message.envelope.sender_id is None
+    router.dispatch_next({customer.id: MockAdapter()})  # drain the fixture's earlier participant message
+    adapter = MockAdapter(reply=MockReply(MessageType.ANSWER, "Customer response"))
+    delivered = router.dispatch_next({customer.id: adapter})
+    assert delivered.queue_state == QueueState.DELIVERED
+    assert adapter.received[0].sender_type == "human_owner"
+    assert adapter.received[0].sender_id is None
+    with open_database(db) as connection:
+        handoff = connection.execute(
+            "SELECT sender_type,sender_id,recipient_id FROM run_handoffs WHERE message_id=?",
+            (owner_message.envelope.message_id,)).fetchone()
+        reply_event = connection.execute(
+            "SELECT actor_type,actor_id,reason FROM events WHERE event_type='OWNER_REPLY_RECEIVED'").fetchone()
+    assert tuple(handoff) == ("human_owner", None, customer.id)
+    assert tuple(reply_event[:2]) == ("participant", customer.id)
+    assert reply_event["reason"] == "Customer response"
+
+
+def test_owner_message_rejects_disabled_or_foreign_recipient(tmp_path):
+    db, project, engineer, customer, run, router, _ = setup_pair(tmp_path)
+    with open_database(db) as connection:
+        connection.execute("UPDATE participants SET enabled=0 WHERE id=?", (customer.id,))
+    with pytest.raises(ValueError, match="enabled participant"):
+        router.enqueue_owner(project_id=project.id,run_id=run.id,conversation_id="owner",
+            recipient_id=customer.id,message_type=MessageType.TASK,content="x",
+            correlation_id="c",idempotency_key="owner-disabled")

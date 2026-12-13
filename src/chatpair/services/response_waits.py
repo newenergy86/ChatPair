@@ -105,7 +105,7 @@ class ResponseWaitManager:
             connection.execute("BEGIN IMMEDIATE")
             row = connection.execute(
                 """SELECT w.*,m.id AS msg_id,m.project_id AS msg_project,m.run_id AS msg_run,
-                          m.conversation_id,m.sender_id,m.recipient_id,m.message_type,m.content,
+                          m.conversation_id,m.sender_type,m.sender_id,m.recipient_id,m.message_type,m.content,
                           m.correlation_id,m.created_at AS message_created_at,m.metadata_json,
                           q.state AS queue_state,r.status AS run_status
                    FROM response_waits w JOIN messages m ON m.id=w.message_id
@@ -139,6 +139,7 @@ class ResponseWaitManager:
             recipient_id=wait["recipient_id"], message_type=MessageType(wait["message_type"]),
             content=wait["content"], correlation_id=wait["correlation_id"],
             created_at=wait["message_created_at"], metadata=json.loads(wait["metadata_json"]),
+            sender_type=wait["sender_type"],
         )
         try:
             snapshot = observer.get_response(envelope, wait["idempotency_key"])
@@ -201,7 +202,13 @@ class ResponseWaitManager:
                     if snapshot.reply is not None:
                         repository = MessageRepository(connection)
                         reply_key = f"reply:{message_id}"
-                        if repository.get_by_idempotency(current["project_id"],current["run_id"],reply_key) is None:
+                        if wait["sender_type"] == "human_owner":
+                            self._event(connection,current["project_id"],current["run_id"],
+                                "OWNER_REPLY_RECEIVED",snapshot.reply.content,now,
+                                {"message_id":message_id,"in_reply_to":message_id,
+                                 "actor_type":"participant","actor_id":wait["recipient_id"],
+                                 "message_type":snapshot.reply.message_type.value})
+                        elif repository.get_by_idempotency(current["project_id"],current["run_id"],reply_key) is None:
                             repository.enqueue_in_transaction(
                                 project_id=current["project_id"],run_id=current["run_id"],
                                 conversation_id=wait["conversation_id"],

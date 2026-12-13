@@ -16,6 +16,6 @@ def test_migrations_are_idempotent(tmp_path):
         }
 
     assert [row[0] for row in versions] == [
-        "001", "002", "003", "004", "005", "006", "007", "008", "009", "010", "011"
+        "001", "002", "003", "004", "005", "006", "007", "008", "009", "010", "011", "012"
     ]
     assert "adapter_config_json" in columns

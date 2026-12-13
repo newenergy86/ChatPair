@@ -14,7 +14,8 @@ def _from_row(row: sqlite3.Row) -> QueuedMessage:
         conversation_id=row["conversation_id"], sender_id=row["sender_id"], recipient_id=row["recipient_id"],
         message_type=MessageType(row["message_type"]), content=row["content"],
         correlation_id=row["correlation_id"], created_at=row["created_at"],
-        status=QueueState(row["state"]), metadata=json.loads(row["metadata_json"]))
+        status=QueueState(row["state"]), metadata=json.loads(row["metadata_json"]),
+        sender_type=row["sender_type"])
     return QueuedMessage(envelope,row["idempotency_key"],QueueState(row["state"]),row["enqueued_at"],row["updated_at"],row["error"])
 
 _SELECT = """SELECT m.*,q.state,q.enqueued_at,q.updated_at,q.error
@@ -25,33 +26,32 @@ class MessageRepository:
         self._connection = connection
 
     def enqueue(self, *, project_id: str, run_id: str, conversation_id: str,
-                sender_id: str, recipient_id: str, message_type: MessageType,
+                sender_id: str | None, recipient_id: str, message_type: MessageType,
                 content: str, correlation_id: str, idempotency_key: str,
-                metadata: dict | None = None) -> QueuedMessage:
+                metadata: dict | None = None, sender_type: str = "participant") -> QueuedMessage:
         with self._connection:
             return self.enqueue_in_transaction(
                 project_id=project_id, run_id=run_id, conversation_id=conversation_id,
                 sender_id=sender_id, recipient_id=recipient_id, message_type=message_type,
                 content=content, correlation_id=correlation_id,
-                idempotency_key=idempotency_key, metadata=metadata,
-            )
+                idempotency_key=idempotency_key, metadata=metadata, sender_type=sender_type)
 
     def enqueue_in_transaction(self, *, project_id: str, run_id: str, conversation_id: str,
-                               sender_id: str, recipient_id: str, message_type: MessageType,
+                               sender_id: str | None, recipient_id: str, message_type: MessageType,
                                content: str, correlation_id: str, idempotency_key: str,
-                               metadata: dict | None = None) -> QueuedMessage:
-        """Insert a message and its queue row without committing the caller's transaction."""
+                               metadata: dict | None = None, sender_type: str = "participant") -> QueuedMessage:
         if not isinstance(idempotency_key, str) or not idempotency_key.strip():
             raise ValueError("idempotency_key must be non-empty")
         now, message_id = _now(), str(uuid4())
         envelope = MessageEnvelope(message_id,project_id,run_id,conversation_id,sender_id,recipient_id,
-                                   message_type,content,correlation_id,now,metadata=metadata or {})
+                                   message_type,content,correlation_id,now,metadata=metadata or {},
+                                   sender_type=sender_type)
         metadata_json = json.dumps(envelope.metadata,ensure_ascii=False,sort_keys=True)
         self._connection.execute("""INSERT INTO messages
-            (id,project_id,run_id,conversation_id,sender_id,recipient_id,message_type,content,
+            (id,project_id,run_id,conversation_id,sender_type,sender_id,recipient_id,message_type,content,
              correlation_id,idempotency_key,metadata_json,created_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)""",
-            (message_id,project_id,run_id,conversation_id,sender_id,recipient_id,message_type.value,
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (message_id,project_id,run_id,conversation_id,sender_type,sender_id,recipient_id,message_type.value,
              content,correlation_id,idempotency_key,metadata_json,now))
         self._connection.execute("INSERT INTO message_queue(message_id,state,enqueued_at,updated_at) VALUES (?,'QUEUED',?,?)",
                                  (message_id,now,now))
@@ -91,5 +91,3 @@ class MessageRepository:
         rows = self._connection.execute(_SELECT+" WHERE m.project_id=? AND m.run_id=? ORDER BY m.created_at,m.id",
                                         (project_id,run_id)).fetchall()
         return [_from_row(row) for row in rows]
-
-

@@ -530,3 +530,11 @@ C7.10 implementation and Windows verification are complete. One active response-
 - UI now displays outcome badges only for decision records and `RUN_STATE_CHANGED` events; other system events retain their event name, description, actor, and timestamp without a misleading run-state badge. Added Russian label for `INITIALIZING`.
 - Validation: full pytest suite, inline JavaScript syntax check, and `git diff --check`.
 - Next: verify the rendered feed in the browser, then continue with visual hierarchy and responsive layout of activity cards.
+
+
+## C8.2 ? Owner-to-participant message path (implementation in progress)
+- Added migration 012_owner_message_identity.sql and explicit sender_type to persisted message/handoff records. Existing participant rows are migrated as participant; owner rows use human_owner with sender_id=NULL.
+- Added authenticated owner-message API and queue dispatch path. The owner can target any enabled participant; sender identity is not client-supplied. Existing participant-to-participant relay remains covered.
+- Unified composer now selects an enabled recipient and submits an owner-originated TASK. Activity feed labels owner messages and replies distinctly.
+- Regression verification: 228 passed; focused authenticated API test 1 passed; inline JavaScript syntax check passed.
+- Still required: browser interaction test for owner-to-Engineer and owner-to-Customer, dispatch and reply visibility; final diff review; Git commit/push and remote verification.

@@ -1,9 +1,9 @@
 """Apply ordered SQL migrations exactly once."""
-
 from pathlib import Path
 import sqlite3
 
 MIGRATIONS_DIR = Path(__file__).with_name("migrations")
+_REBUILD_MIGRATIONS = {"012"}
 
 
 def apply_migrations(connection: sqlite3.Connection) -> None:
@@ -24,7 +24,12 @@ def apply_migrations(connection: sqlite3.Connection) -> None:
             continue
 
         sql = migration_path.read_text(encoding="utf-8")
+        foreign_keys_disabled = version in _REBUILD_MIGRATIONS
         try:
+            # SQLite only permits changing foreign_keys outside a transaction.
+            if foreign_keys_disabled:
+                connection.commit()
+                connection.execute("PRAGMA foreign_keys = OFF")
             connection.executescript(
                 "BEGIN IMMEDIATE;\n"
                 + sql
@@ -32,7 +37,16 @@ def apply_migrations(connection: sqlite3.Connection) -> None:
                 + f"VALUES ('{version}', strftime('%Y-%m-%dT%H:%M:%fZ', 'now'));\n"
                 + "COMMIT;"
             )
+            if foreign_keys_disabled:
+                violations = connection.execute("PRAGMA foreign_key_check").fetchall()
+                if violations:
+                    raise sqlite3.IntegrityError(
+                        f"foreign key violations after migration {version}: {violations!r}"
+                    )
         except Exception:
             if connection.in_transaction:
                 connection.rollback()
             raise
+        finally:
+            if foreign_keys_disabled:
+                connection.execute("PRAGMA foreign_keys = ON")

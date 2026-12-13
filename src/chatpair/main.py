@@ -129,6 +129,17 @@ class MessageCreate(BaseModel):
     idempotency_key: str=Field(min_length=1,max_length=200)
     metadata: dict[str,Any]=Field(default_factory=dict)
 
+class OwnerMessageCreate(BaseModel):
+    model_config=ConfigDict(extra="forbid")
+    run_id: str
+    conversation_id: str=Field(default="owner-conversation",min_length=1,max_length=200)
+    recipient_id: str
+    message_type: MessageType=MessageType.TASK
+    content: str=Field(min_length=1,max_length=100000)
+    correlation_id: str=Field(min_length=1,max_length=200)
+    idempotency_key: str=Field(min_length=1,max_length=200)
+    metadata: dict[str,Any]=Field(default_factory=dict)
+
 
 def _data(value):
     if is_dataclass(value): return asdict(value)
@@ -540,6 +551,18 @@ def create_app(settings: Settings|None=None)->FastAPI:
             message=MessageRouter(cfg.database_path).enqueue(project_id=project_id,run_id=payload.run_id,conversation_id=payload.conversation_id,
                 sender_id=payload.sender_id,recipient_id=payload.recipient_id,message_type=payload.message_type,content=payload.content,
                 correlation_id=payload.correlation_id,idempotency_key=payload.idempotency_key,metadata=payload.metadata)
+            return _data(message)
+        except (ValueError,PermissionError) as exc: handle_value_error(exc)
+
+    @app.post("/api/projects/{project_id}/messages/owner",status_code=201)
+    def enqueue_owner_message(project_id:str,payload:OwnerMessageCreate,owner:str=Depends(require_owner),db=Depends(connection)):
+        run_in_project(db,project_id,payload.run_id)
+        try:
+            message=MessageRouter(cfg.database_path).enqueue_owner(
+                project_id=project_id,run_id=payload.run_id,conversation_id=payload.conversation_id,
+                recipient_id=payload.recipient_id,message_type=payload.message_type,content=payload.content,
+                correlation_id=payload.correlation_id,idempotency_key=payload.idempotency_key,
+                metadata={**payload.metadata,"owner_id":owner})
             return _data(message)
         except (ValueError,PermissionError) as exc: handle_value_error(exc)
 

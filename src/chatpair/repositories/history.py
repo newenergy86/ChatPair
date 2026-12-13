@@ -12,16 +12,16 @@ class HistoryRepository:
         where="WHERE m.project_id=? AND m.run_id=?"; args=[project_id,run_id]
         if cursor is not None:
             where+=" AND (m.created_at>? OR (m.created_at=? AND m.id>?))"; args.extend([cursor[0],cursor[0],cursor[1]])
-        rows=self.connection.execute(f"""SELECT m.id,m.project_id,m.run_id,m.created_at,m.sender_id,m.recipient_id,
+        rows=self.connection.execute(f"""SELECT m.id,m.project_id,m.run_id,m.created_at,m.sender_type,m.sender_id,m.recipient_id,
             m.message_type,m.content,m.correlation_id,q.state,q.error,m.metadata_json
             FROM messages m JOIN message_queue q ON q.message_id=m.id {where}
             ORDER BY m.created_at,m.id LIMIT ?""",(*args,limit+1)).fetchall()
         more=len(rows)>limit; rows=rows[:limit]
         items=[HistoryItem(id=r["id"],project_id=r["project_id"],run_id=r["run_id"],kind="message",
-            created_at=r["created_at"],actor_type="participant",actor_id=r["sender_id"],
-            summary=f"{r['message_type']}: {r['sender_id']} ? {r['recipient_id']}",content=r["content"],
+            created_at=r["created_at"],actor_type=r["sender_type"],actor_id=r["sender_id"],
+            summary=f"{r['message_type']}: {'Владелец' if r['sender_type']=='human_owner' else r['sender_id']} -> {r['recipient_id']}",content=r["content"],
             status=r["state"],correlation_id=r["correlation_id"],
-            payload={"sender_id":r["sender_id"],"recipient_id":r["recipient_id"],"message_type":r["message_type"],"error":r["error"],"metadata":json.loads(r["metadata_json"])}) for r in rows]
+            payload={"sender_type":r["sender_type"],"sender_id":r["sender_id"],"recipient_id":r["recipient_id"],"message_type":r["message_type"],"error":r["error"],"metadata":json.loads(r["metadata_json"])}) for r in rows]
         next_cursor=(rows[-1]["created_at"],rows[-1]["id"]) if more and rows else None
         return HistoryPage(items,next_cursor)
 
@@ -31,7 +31,7 @@ class HistoryRepository:
         # Messages, immutable audit events, and decision records are first-class activity items.
         sql="""SELECT * FROM (
             SELECT m.id,m.project_id,m.run_id,'message' AS kind,m.created_at,
-                   'participant' AS actor_type,m.sender_id AS actor_id,
+                   m.sender_type AS actor_type,m.sender_id AS actor_id,
                    m.message_type AS summary,m.content,q.state AS status,m.correlation_id,
                    json_object('recipient_id',m.recipient_id,'metadata',m.metadata_json,'error',q.error) AS payload_json
               FROM messages m JOIN message_queue q ON q.message_id=m.id

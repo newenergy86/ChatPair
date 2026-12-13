@@ -67,6 +67,34 @@ class MessageRouter:
                 idempotency_key=idempotency_key, metadata=metadata,
             )
 
+    def enqueue_owner(self, *, project_id: str, run_id: str, conversation_id: str,
+                      recipient_id: str, message_type: MessageType, content: str,
+                      correlation_id: str, idempotency_key: str,
+                      metadata: dict | None = None) -> QueuedMessage:
+        """Queue a message from the authenticated human owner to an enabled participant."""
+        with closing(open_database(self.database_path)) as connection:
+            self._ensure_schema(connection)
+            if connection.execute(
+                "SELECT 1 FROM runs WHERE id=? AND project_id=?", (run_id, project_id)
+            ).fetchone() is None:
+                raise ValueError("run does not belong to project")
+            recipient = connection.execute(
+                "SELECT enabled FROM participants WHERE id=? AND project_id=?",
+                (recipient_id, project_id),
+            ).fetchone()
+            if recipient is None or not recipient["enabled"]:
+                raise ValueError("recipient must be an enabled participant in the project")
+            repo = MessageRepository(connection)
+            existing = repo.get_by_idempotency(project_id, run_id, idempotency_key)
+            if existing is not None:
+                return existing
+            return repo.enqueue(
+                project_id=project_id, run_id=run_id, conversation_id=conversation_id,
+                sender_id=None, sender_type="human_owner", recipient_id=recipient_id,
+                message_type=message_type, content=content, correlation_id=correlation_id,
+                idempotency_key=idempotency_key, metadata=metadata,
+            )
+
     def get(self, message_id: str) -> QueuedMessage | None:
         with closing(open_database(self.database_path)) as connection:
             self._ensure_schema(connection)
@@ -103,9 +131,10 @@ class MessageRouter:
                 return repo.get(envelope.message_id)
             try:
                 TurnController(connection).begin_handoff(
-                    envelope.run_id, reason=f"{envelope.sender_id} -> {envelope.recipient_id}",
+                    envelope.run_id, reason=f"{envelope.sender_type}:{envelope.sender_id or 'owner'} -> {envelope.recipient_id}",
                     message_id=envelope.message_id, sender_id=envelope.sender_id,
-                    recipient_id=envelope.recipient_id, correlation_id=envelope.correlation_id,
+                    sender_type=envelope.sender_type, recipient_id=envelope.recipient_id,
+                    correlation_id=envelope.correlation_id,
                 )
             except (TurnLimitExceeded, TurnCycleDetected):
                 return repo.get(envelope.message_id)
@@ -151,15 +180,30 @@ class MessageRouter:
         # A non-blocking observer wait was persisted atomically with the delivery receipt.
         # A partial response is not a complete ANSWER and must not enter the queue.
         if state == QueueState.DELIVERED and reply is not None:
-            self.enqueue(
-                project_id=envelope.project_id, run_id=envelope.run_id,
-                conversation_id=envelope.conversation_id,
-                sender_id=envelope.recipient_id, recipient_id=envelope.sender_id,
-                message_type=reply.message_type, content=reply.content,
-                correlation_id=envelope.correlation_id,
-                idempotency_key=f"reply:{envelope.message_id}",
-                metadata={"in_reply_to": envelope.message_id},
-            )
+            if envelope.sender_type == "human_owner":
+                with closing(open_database(self.database_path)) as connection:
+                    self._ensure_schema(connection)
+                    with connection:
+                        connection.execute(
+                            """INSERT INTO events(id,project_id,run_id,event_type,actor_type,actor_id,
+                               target_type,target_id,outcome,reason,payload_json,created_at)
+                               VALUES(?,?,?,'OWNER_REPLY_RECEIVED','participant',?,'message',?,'success',?,?,?)""",
+                            (str(__import__("uuid").uuid4()), envelope.project_id, envelope.run_id,
+                             envelope.recipient_id, envelope.message_id, reply.content,
+                             __import__("json").dumps({"in_reply_to": envelope.message_id,
+                                 "message_type": reply.message_type.value}, ensure_ascii=False),
+                             __import__("chatpair.services.state", fromlist=["utc_now"]).utc_now()),
+                        )
+            else:
+                self.enqueue(
+                    project_id=envelope.project_id, run_id=envelope.run_id,
+                    conversation_id=envelope.conversation_id,
+                    sender_id=envelope.recipient_id, recipient_id=envelope.sender_id,
+                    message_type=reply.message_type, content=reply.content,
+                    correlation_id=envelope.correlation_id,
+                    idempotency_key=f"reply:{envelope.message_id}",
+                    metadata={"in_reply_to": envelope.message_id},
+                )
         return result
 
 

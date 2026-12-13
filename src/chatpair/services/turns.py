@@ -28,13 +28,20 @@ class TurnController:
 
     def begin_handoff(self, run_id: str, *, reason: str = "Message handoff",
                       message_id: str | None = None, sender_id: str | None = None,
-                      recipient_id: str | None = None, correlation_id: str | None = None) -> int:
+                      recipient_id: str | None = None, correlation_id: str | None = None,
+                      sender_type: str = "participant") -> int:
         """Reserve a handoff, detect repeated directed edges within one correlation, and start its deadline."""
-        identity = (message_id, sender_id, recipient_id, correlation_id)
+        identity = (message_id, recipient_id, correlation_id)
         if any(value is not None for value in identity) and not all(
             isinstance(value, str) and value.strip() for value in identity
         ):
-            raise ValueError("message_id, sender_id, recipient_id and correlation_id must be supplied together")
+            raise ValueError("message_id, recipient_id and correlation_id must be supplied together")
+        if sender_type not in {"participant", "human_owner"}:
+            raise ValueError("sender_type must be participant or human_owner")
+        if message_id is not None and sender_type == "participant" and (not isinstance(sender_id, str) or not sender_id.strip()):
+            raise ValueError("participant handoffs require sender_id")
+        if sender_type == "human_owner" and sender_id is not None:
+            raise ValueError("owner handoffs must not use a participant sender_id")
         now = self.clock()
         self.connection.execute("BEGIN IMMEDIATE")
         try:
@@ -46,8 +53,8 @@ class TurnController:
             if message_id is not None:
                 repeated = self.connection.execute(
                     """SELECT 1 FROM run_handoffs WHERE run_id=? AND correlation_id=?
-                       AND sender_id=? AND recipient_id=?""",
-                    (run_id, correlation_id, sender_id, recipient_id),
+                       AND sender_type=? AND sender_id IS ? AND recipient_id=?""",
+                    (run_id, correlation_id, sender_type, sender_id, recipient_id),
                 ).fetchone()
                 if repeated is not None:
                     self._transition_locked(run, "PAUSED", "Repeated directed handoff detected within the same correlation", now)
@@ -81,9 +88,9 @@ class TurnController:
             )
             if message_id is not None:
                 self.connection.execute(
-                    """INSERT INTO run_handoffs(id,project_id,run_id,message_id,sender_id,
-                       recipient_id,correlation_id,created_at) VALUES(?,?,?,?,?,?,?,?)""",
-                    (str(uuid4()), run["project_id"], run_id, message_id, sender_id,
+                    """INSERT INTO run_handoffs(id,project_id,run_id,message_id,sender_type,sender_id,
+                       recipient_id,correlation_id,created_at) VALUES(?,?,?,?,?,?,?,?,?)""",
+                    (str(uuid4()), run["project_id"], run_id, message_id, sender_type, sender_id,
                      recipient_id, correlation_id, now),
                 )
             self._event(run, "HANDOFF_STARTED", "RUNNING", "RUNNING", reason, now,

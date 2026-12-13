@@ -127,6 +127,32 @@ def test_run_transition_api_preserves_human_required_gate(client,auth):
     assert client.post(base,headers=auth,json={"status":"HUMAN_REQUIRED","reason":"Fake gate"}).status_code==422
 
 
+def test_owner_message_api_uses_authenticated_owner_and_enabled_recipient(client,auth):
+    project=make_project(client,auth)
+    engineer=make_participant(client,auth,project,"engineer","engineer")
+    customer=make_participant(client,auth,project,"customer","customer")
+    run=make_run(client,auth,project)
+    start_run(client,auth,project,run)
+    path=f"/api/projects/{project['id']}/messages/owner"
+    payload={"run_id":run["id"],"recipient_id":customer["id"],"message_type":"TASK",
+        "content":"Owner request","correlation_id":"owner-api-1","idempotency_key":"owner-api-key"}
+    assert client.post(path,json=payload).status_code==401
+    response=client.post(path,headers=auth,json=payload)
+    assert response.status_code==201,response.text
+    message=response.json()
+    envelope=message["envelope"]
+    assert envelope["sender_type"]=="human_owner"
+    assert envelope["sender_id"] is None
+    assert envelope["recipient_id"]==customer["id"]
+
+    disabled_path=f"/api/projects/{project['id']}/participants/{customer['id']}"
+    disabled=client.put(disabled_path,headers=auth,json={"enabled":False})
+    if disabled.status_code==200:
+        payload["idempotency_key"]="owner-disabled-key"
+        rejected=client.post(path,headers=auth,json=payload)
+        assert rejected.status_code==400
+
+
 def test_workflow_configuration_and_task_evidence_owner_review(client,auth):
     project=make_project(client,auth); engineer=make_participant(client,auth,project,"engineer","engineer")
     run=make_run(client,auth,project); start_run(client,auth,project,run)

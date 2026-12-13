@@ -31,7 +31,7 @@ class MessageEnvelope:
     project_id: str
     run_id: str
     conversation_id: str
-    sender_id: str
+    sender_id: str | None
     recipient_id: str
     message_type: MessageType
     content: str
@@ -39,18 +39,28 @@ class MessageEnvelope:
     created_at: str
     status: QueueState = QueueState.QUEUED
     metadata: dict[str, Any] = field(default_factory=dict)
+    sender_type: str = "participant"
 
     def __post_init__(self) -> None:
-        for name in ("message_id","project_id","run_id","conversation_id","sender_id","recipient_id","correlation_id","created_at"):
+        for name in ("message_id","project_id","run_id","conversation_id","recipient_id","correlation_id","created_at"):
             value = getattr(self, name)
             if not isinstance(value, str) or not value.strip():
                 raise ValueError(f"{name} must be a non-empty string")
+        if self.sender_type not in {"participant", "human_owner"}:
+            raise ValueError("sender_type must be participant or human_owner")
+        if self.sender_type == "participant":
+            if not isinstance(self.sender_id, str) or not self.sender_id.strip():
+                raise ValueError("participant messages require sender_id")
+        elif self.sender_id is not None:
+            raise ValueError("human_owner messages must not use a participant sender_id")
         try:
-            for name in ("message_id","project_id","run_id","sender_id","recipient_id"):
+            for name in ("message_id","project_id","run_id","recipient_id"):
                 UUID(getattr(self, name))
+            if self.sender_id is not None:
+                UUID(self.sender_id)
         except (ValueError, TypeError, AttributeError) as exc:
             raise ValueError("message, project, run and participant IDs must be UUIDs") from exc
-        if self.sender_id == self.recipient_id:
+        if self.sender_id is not None and self.sender_id == self.recipient_id:
             raise ValueError("sender_id and recipient_id must be different")
         if not isinstance(self.message_type, MessageType):
             raise ValueError("message_type must be a MessageType")
@@ -75,4 +85,3 @@ class QueuedMessage:
     enqueued_at: str
     updated_at: str
     error: str | None = None
-

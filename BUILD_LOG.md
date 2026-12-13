@@ -1082,3 +1082,13 @@
 - The authenticated API already identifies the caller as `human_owner`. The UI composer currently requires a participant sender and automatically chooses the other participant as recipient.
 - Adopted D-014: add an explicit `human_owner` sender actor type; never fabricate or reuse an Engineer/Customer identity. Recipient remains a real enabled project participant. Preserve the existing queue/adapter/reply path, make owner-originated handoffs auditable, and retain backward compatibility for existing messages.
 - Next implementation slice: schema migration + typed envelope/repository/router changes, with focused tests for owner-to-Engineer, owner-to-Customer, rejection of invalid recipients, and unchanged participant-to-participant delivery.
+
+
+## C8.2 implementation pass 1 ? owner message path (2026-12-13)
+- Added forward-only SQLite migration 012_owner_message_identity.sql: persisted sender_type on messages and handoffs, nullable participant sender only for human_owner, retained project-scoped recipient foreign keys, rebuilt append-only message triggers and preserved legacy participant rows.
+- Added explicit MessageEnvelope.sender_type, owner enqueue path with project/run/enabled-recipient validation, and handoff actor identity. Owner messages are dispatched through the existing queue and MockAdapter; immediate and delayed participant replies are recorded as owner-reply activity without creating a fake participant or participant-to-participant turn.
+- Added authenticated POST /api/projects/{project_id}/messages/owner; sender identity is server-derived and extra request fields are forbidden.
+- Updated the composer to send as the authenticated owner, select any enabled participant as recipient, and render owner messages distinctly in the unified activity feed.
+- Added router and API regression coverage for owner dispatch, no fake sender, recipient validation, authenticated endpoint access, and persisted sender identity.
+- Verification on DESKTOP / Windows 10 / Python 3.14.6: 228 passed; focused owner API test 1 passed; inline UI JavaScript node --check passed; git diff --check passed after cleanup. Pytest emitted one non-fatal cache warning (WinError 183).
+- Remaining acceptance before closeout: interactive browser verification of owner-to-Engineer and owner-to-Customer sends, queue dispatch, and participant replies; inspect final diff and clean generated test artifacts; then commit and push this logical stage.
