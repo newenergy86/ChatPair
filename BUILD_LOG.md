@@ -1068,3 +1068,10 @@
 - Validation: **225 passed** using `pytest --basetemp .pytest-tmp` (default Windows temp directory caused a separate `PermissionError` under `C:\Users\Admin\AppData\Local\Temp\pytest-of-Admin`); inline JavaScript `node --check` passed; `git diff --check` passed.
 - The current screenshot shows project `Test`, its session, participants, messages and system events rendered with no visible alert. Browser confirmation of pagination with an actual multi-page activity response remains pending.
 - No backend behavior changed. No push performed.
+
+## C8.1 acceptance and closeout (2026-12-13)
+- Browser verification supplied by the owner confirms the selected project and session load, participant cards render, and the chronological conversation shows participant messages and system activity without the previous null-element alerts.
+- Activity pagination was verified through API cursor traversal and UI rendering harnesses; the full regression suite remains at **225 passed**.
+- Local authentication bootstrap, project selection, session loading, conversation activity and the empty-state artwork were verified on Windows 10.
+- C8.1 is closed. Next task is C8.2: introduce an explicit human-owner message origin and send to either participant without impersonating a participant. Live ChatGPT integration remains out of scope and gated.
+- The working branch is `c8.1-unified-conversation-ui`; this closeout is recorded in Git before branching for C8.2.
