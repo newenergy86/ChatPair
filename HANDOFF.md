@@ -41,3 +41,10 @@ Continue the C8.1 unified conversation UI visual redesign. Preserve existing API
 - Frontend render-function smoke harness used the live API and a synthetic decision row (not persisted): verified 2 message cards, 7 event cards, 1 decision card, 2 date dividers, 10 status badges, and matching counters.
 - HTTP 200 confirmed. This does not replace browser visual review; request/inspect a screenshot of the selected `Test` project/run on DESKTOP.
 - Next: visual browser review; then address any layout defects. Also consider explicit pagination/older-newer history navigation because the current UI requests a maximum of 500 activity rows and does not expose the API cursor.
+
+## Latest checkpoint — Visual pass 7 (2026-12-13)
+- Unified activity feed now supports continuation using the existing API cursor contract. The initial page loads up to 500 records; when more exist, a "Показать следующие записи" button appends the next page. Counters accumulate and date dividers persist across pages.
+- Cursor API integration tested against local data: 9 records across 3 pages, 9 unique IDs. UI render harness: 10 fixture records across 4 pages, 2 message cards, 7 event cards, 1 decision card, 2 date dividers; pager appears/disappears correctly and counters match.
+- Regression: 225 passed (one non-fatal pytest cache warning). JavaScript syntax and diff check passed. Server restarted and serves pagination code; UI and hero image both HTTP 200.
+- Still pending: user/browser visual review of selected Test project/run. Current local DB has 2 messages and 7 events, no real decision rows.
+- Next: inspect screenshot after Ctrl+F5, then improve feed spacing/typography or message grouping based on actual rendered result. Consider a newest-first view only if requested; current API ordering is chronological ascending.

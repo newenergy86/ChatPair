@@ -1023,3 +1023,11 @@
 - Confirmed the live local activity API returns 9 chronological records for the existing `Test` project/run: 2 messages and 7 audit events. No real decision records exist in this local test database.
 - Executed the actual UI rendering functions (`loadMessages`, date/status/event renderers) in a Node smoke harness against the live API data, plus one synthetic decision record (UI-only; not written to the database). Result: 2 message cards, 7 system-event cards, 1 decision card, 2 date dividers, 10 status badges; chronological ordering and activity counters verified.
 - Server responds HTTP 200. This is a frontend rendering/API smoke test, not a visual browser screenshot review. Browser visual acceptance remains pending.
+
+### Visual pass 7 (2026-12-13) — activity history pagination
+- Added cursor-based continuation to the unified activity feed using the existing API `next_cursor`, `cursor_created_at`, and `cursor_id` contract. No backend changes.
+- Added a compact "Показать следующие записи" control, loading/disabled state, retry label after failure, append-only rendering, and cumulative activity counters across pages. Date separators continue correctly across page boundaries.
+- Verified API cursor traversal with `limit=3`: 3 pages returned all 9 live records exactly once (9 unique IDs).
+- Verified actual UI rendering functions in a Node harness with a 10-record, 4-page fixture: first page 3 cards and pager visible; after continuation 10 cards, no pager, 2 date dividers, and counters reflect 2 messages / 7 events / 1 decision.
+- Full suite: **225 passed**, one non-fatal pytest cache warning (WinError 183). JavaScript syntax and `git diff --check` passed. Restarted local server; UI HTTP 200, pagination code present in served HTML, hero image HTTP 200.
+- Browser screenshot-level acceptance remains pending.

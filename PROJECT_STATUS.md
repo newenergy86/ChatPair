@@ -498,3 +498,10 @@ C7.10 implementation and Windows verification are complete. One active response-
 - Full suite: **225 passed**; one non-fatal pytest cache warning (existing `.pytest_cache` path / WinError 183).
 - Live local API sample: 9 records (2 messages, 7 events, 0 decisions). UI render-function smoke test against live data plus a synthetic UI-only decision validated expected card counts, status badges, date grouping, and summary counters.
 - Local UI HTTP 200. Browser screenshot-level visual acceptance remains pending.
+
+### Visual pass 7 — activity history pagination (2026-12-13)
+- Added client-side continuation through the existing cursor-paginated activity API; no backend changes. The feed appends subsequent pages and preserves date grouping/cumulative counters.
+- Added "Показать следующие записи" control with loading and retry states.
+- API cursor traversal verified: 9/9 records, 3 pages, no duplicates. UI harness verified 10/10 fixture records across 4 pages, date grouping, and summary counters.
+- Full suite: **225 passed** (one non-fatal pytest cache warning). JS syntax, diff check, HTTP 200, served pagination code, and hero image HTTP 200 verified.
+- Browser visual review remains pending.
