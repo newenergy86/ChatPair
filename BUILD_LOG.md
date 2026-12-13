@@ -1045,3 +1045,10 @@
 - Replaced the silent DOM helper with an explicit missing-element check. If a UI node is absent, the alert now identifies its exact DOM ID (`Элемент интерфейса не найден: #...`) instead of the generic null `innerHTML` exception.
 - This is diagnostic hardening, not yet a confirmed root-cause fix. Need user to reload and reproduce once to identify the missing element; then correct the actual markup/selector.
 - JavaScript syntax check, `git diff --check`, and full regression suite: **225 passed** (pytest cache warning may occur on Windows).
+
+
+## Visual pass 10 ? activity pager DOM fix (2026-12-13)
+- Browser reproduction identified the exact missing node: `#loadMoreActivityBtn`. Root cause: `updateActivityPager()` used the strict required-element helper `$()` to look up an optional, dynamically created button before the first button existed. The diagnostic guard correctly exposed this misuse.
+- Fixed the lookup to use `document.getElementById()`; the pager remains optional and is still removed/recreated as the API cursor requires.
+- Validation on DESKTOP: full suite **225 passed** (one pre-existing Windows pytest cache warning); extracted inline JavaScript passed `node --check`; `git diff --check` passed.
+- Next: restart local server, reload browser, select project `Test`, verify project/session loads without alert and pager appears only when more history exists.

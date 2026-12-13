@@ -61,3 +61,10 @@ Continue the C8.1 unified conversation UI visual redesign. Preserve existing API
 - Added explicit missing-element guard to `$()` helper. Next reproduction will name the missing DOM ID, enabling a targeted correction rather than guessing.
 - Validation: JS syntax, `git diff --check`, 225 tests passed.
 - Next action: reload with Ctrl+F5, select Test, report exact alert text (now expected to identify `#elementId`). Fix that exact missing node/selector and commit/push the correction.
+
+
+## Visual pass 10 ? activity pager DOM fix (2026-12-13)
+- Browser reproduction identified the exact missing node: `#loadMoreActivityBtn`. Root cause: `updateActivityPager()` used the strict required-element helper `$()` to look up an optional, dynamically created button before the first button existed. The diagnostic guard correctly exposed this misuse.
+- Fixed the lookup to use `document.getElementById()`; the pager remains optional and is still removed/recreated as the API cursor requires.
+- Validation on DESKTOP: full suite **225 passed** (one pre-existing Windows pytest cache warning); extracted inline JavaScript passed `node --check`; `git diff --check` passed.
+- Next: restart local server, reload browser, select project `Test`, verify project/session loads without alert and pager appears only when more history exists.

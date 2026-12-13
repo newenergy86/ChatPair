@@ -515,3 +515,10 @@ C7.10 implementation and Windows verification are complete. One active response-
 ### Visual pass 9 — DOM diagnostic guard (2026-12-13)
 - Added explicit null checking to the DOM lookup helper so missing UI elements report their ID. This is diagnostic hardening; the exact absent element still needs to be identified from a fresh browser reproduction.
 - JS syntax and diff checks passed; regression: **225 passed**.
+
+
+## Visual pass 10 ? activity pager DOM fix (2026-12-13)
+- Browser reproduction identified the exact missing node: `#loadMoreActivityBtn`. Root cause: `updateActivityPager()` used the strict required-element helper `$()` to look up an optional, dynamically created button before the first button existed. The diagnostic guard correctly exposed this misuse.
+- Fixed the lookup to use `document.getElementById()`; the pager remains optional and is still removed/recreated as the API cursor requires.
+- Validation on DESKTOP: full suite **225 passed** (one pre-existing Windows pytest cache warning); extracted inline JavaScript passed `node --check`; `git diff --check` passed.
+- Next: restart local server, reload browser, select project `Test`, verify project/session loads without alert and pager appears only when more history exists.
