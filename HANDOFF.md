@@ -48,3 +48,10 @@ Continue the C8.1 unified conversation UI visual redesign. Preserve existing API
 - Regression: 225 passed (one non-fatal pytest cache warning). JavaScript syntax and diff check passed. Server restarted and serves pagination code; UI and hero image both HTTP 200.
 - Still pending: user/browser visual review of selected Test project/run. Current local DB has 2 messages and 7 events, no real decision rows.
 - Next: inspect screenshot after Ctrl+F5, then improve feed spacing/typography or message grouping based on actual rendered result. Consider a newest-first view only if requested; current API ordering is chronological ascending.
+
+## Latest checkpoint — Visual pass 8 (2026-12-13)
+- Corrected ChatPair DOM layout: `#feed` now closes before `.composer`; composer is a fixed sibling flex area beneath the scrollable feed. This addresses the screenshot defect where the composer was clipped at the bottom and moved with the feed.
+- Verified local authenticated APIs (projects, participants, runs, run detail, activity, decisions, memory): HTTP 200. Served HTML has a 43-character bootstrap token (value not recorded) and the feed closes before composer.
+- Tests: 225 passed, one non-fatal pytest cache warning. JS syntax and `git diff --check` passed.
+- Remaining verification: reload browser with Ctrl+F5 and confirm the top connection badge changes from `Ошибка` to `Подключено`. API/bootstrap checks pass, but exact client-side cause of the screenshot status has not been isolated.
+- Current branch: `c8.1-unified-conversation-ui`; latest completed feature commit before this correction: `f647b72`.

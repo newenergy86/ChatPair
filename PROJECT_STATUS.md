@@ -505,3 +505,9 @@ C7.10 implementation and Windows verification are complete. One active response-
 - API cursor traversal verified: 9/9 records, 3 pages, no duplicates. UI harness verified 10/10 fixture records across 4 pages, date grouping, and summary counters.
 - Full suite: **225 passed** (one non-fatal pytest cache warning). JS syntax, diff check, HTTP 200, served pagination code, and hero image HTTP 200 verified.
 - Browser visual review remains pending.
+
+### Visual pass 8 — composer layout correction (2026-12-13)
+- Fixed missing closing `</div>` on `#feed`: composer is now a sibling of the scrollable activity feed, not nested inside it.
+- Authenticated API checks for project/participants/runs/activity/decisions/memory returned HTTP 200; bootstrap token is injected (length checked without exposing value).
+- Regression: **225 passed**; one non-fatal existing pytest cache warning. JS syntax and diff check passed.
+- Browser screenshot showed top status `Ошибка`; API and token checks are healthy, but browser-side cause still needs confirmation after hard refresh.

@@ -1031,3 +1031,11 @@
 - Verified actual UI rendering functions in a Node harness with a 10-record, 4-page fixture: first page 3 cards and pager visible; after continuation 10 cards, no pager, 2 date dividers, and counters reflect 2 messages / 7 events / 1 decision.
 - Full suite: **225 passed**, one non-fatal pytest cache warning (WinError 183). JavaScript syntax and `git diff --check` passed. Restarted local server; UI HTTP 200, pagination code present in served HTML, hero image HTTP 200.
 - Browser screenshot-level acceptance remains pending.
+
+### Visual pass 8 — chat composer layout correction (2026-12-13)
+- Screenshot review found the composer (`Отправитель` / message textarea / send button) nested inside `#feed` because the feed container was missing its closing `</div>`.
+- Corrected the DOM structure so `#feed` and `.composer` are sibling flex children of `.chat`. This prevents the composer from scrolling/clipping as part of the message history.
+- Checked authenticated endpoints for projects, participants, runs, run detail, activity, decisions, and memory: all returned HTTP 200.
+- Verified the served UI receives a non-empty bootstrap token (length 43; token value not logged) and the feed closes before the composer.
+- Full suite: **225 passed**, one existing non-fatal pytest cache warning (WinError 183). JavaScript syntax and `git diff --check` passed.
+- The screenshot's top status showed `Ошибка`; current API and bootstrap checks pass, so the precise browser-side cause is not yet isolated. Confirm status after Ctrl+F5 before considering that issue closed.
