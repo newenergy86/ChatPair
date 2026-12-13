@@ -203,11 +203,15 @@ class ResponseWaitManager:
                         repository = MessageRepository(connection)
                         reply_key = f"reply:{message_id}"
                         if wait["sender_type"] in {"human_owner", "system"}:
+                            original = connection.execute("SELECT metadata_json FROM messages WHERE id=?", (message_id,)).fetchone()
+                            original_metadata = json.loads(original["metadata_json"]) if original else {}
                             self._event(connection,current["project_id"],current["run_id"],
                                 "OWNER_REPLY_RECEIVED" if wait["sender_type"] == "human_owner" else "SYSTEM_REPLY_RECEIVED",snapshot.reply.content,now,
                                 {"message_id":message_id,"in_reply_to":message_id,
                                  "actor_type":"participant","actor_id":wait["recipient_id"],
-                                 "message_type":snapshot.reply.message_type.value})
+                                 "message_type":snapshot.reply.message_type.value,
+                                 "workflow_task_id":original_metadata.get("workflow_task_id"),
+                                 "workflow_stage_id":original_metadata.get("workflow_stage_id")})
                         elif repository.get_by_idempotency(current["project_id"],current["run_id"],reply_key) is None:
                             repository.enqueue_in_transaction(
                                 project_id=current["project_id"],run_id=current["run_id"],

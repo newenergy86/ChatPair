@@ -51,7 +51,7 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 | C7.15 | P1 | Permission Management API/UI | **FROZEN / DEPRIORITIZED** - API and core remain preserved; permission UI is removed from the primary conversation surface until a concrete project operation requires delegated authority |
 | C8.1 | P0 | Unified conversation interface | **COMPLETE — Windows/browser verified** - unified chronological activity feed (messages, audit events, decisions), project/run controls, composer, queue visibility, secondary tools, cursor pagination, local authentication bootstrap and responsive UI; existing APIs and mock-only boundary preserved |
 | C8.2 | P0 | Owner-to-participant message path and conversation UX | **COMPLETE - Windows/browser verified** - authenticated human-owner messages to enabled Engineer/Customer participants, mock queue dispatch, participant replies returned to owner; 229 tests pass; mock-only boundary preserved |
-| C8.3 | P0 | Automated agent orchestration | IMPLEMENTATION IN PROGRESS - background queue dispatch and explicit system actor identity are implemented; next connect Workflow tasks to system-originated participant instructions and response capture, then implement bounded role-aware review/rework; MockAdapter only |
+| C8.3 | P0 | Automated agent orchestration | IMPLEMENTATION IN PROGRESS - background queue dispatch, explicit system actor identity, and scheduler-driven Workflow task dispatch/response traceability are implemented; next implement bounded role-aware review/rework routing and evidence handoff; MockAdapter only |
 | G4.1 | P0 | Validate live MVP relay when and only when integration is authorized | At least 10 alternating handoffs, no manual transfer, no paid model API |
 | G5.1 | P2 | Evaluate third independent Reviewer | Separate proposal and explicit owner approval |
 
@@ -70,4 +70,12 @@ Messages must pass autonomously; manual copy/paste is unacceptable. Paid model-p
 
 ## Current next task
 
-**Current: C8.3 - Automated agent orchestration.** The application scheduler polls completed responses and automatically dispatches queued messages for RUNNING runs, with a bounded 100-message tick and fair project rotation. System-originated messages now have a distinct sender identity and response audit event, without impersonating the owner or a participant. Next connect Workflow tasks to this path and implement bounded role-aware review/rework. MockAdapter only; live integration remains gated. C7.15 permission management is preserved in the API/core but frozen as a secondary capability.
+**Current: C8.3 - Automated agent orchestration.** The application scheduler polls completed responses and automatically dispatches queued messages for RUNNING runs, with a bounded 100-message tick and fair project rotation. System-originated messages now have a distinct sender identity and response audit event, without impersonating the owner or a participant. Workflow tasks now enter this path automatically when assigned, ready, in an active stage, and all required inputs are present; system replies retain task/stage references. Next implement bounded role-aware review/rework routing. MockAdapter only; live integration remains gated. C7.15 permission management is preserved in the API/core but frozen as a secondary capability.
+
+### C8.3.3 ? Workflow task dispatch bridge (IMPLEMENTED; browser acceptance pending)
+- Scheduler automatically converts eligible assigned workflow tasks into idempotent system-originated TASK messages.
+- Eligibility requires RUNNING run, ACTIVE stage, READY/REWORK task, enabled assigned participant, and all required stage inputs. Unassigned tasks are deliberately skipped.
+- Task instructions include objective, description, acceptance criteria, and a clear statement that a reply is not accepted evidence.
+- Immediate and delayed system reply audit events retain workflow task/stage IDs.
+- Windows regression: 232 passed. MockAdapter only; no semantic AI execution, automatic evidence acceptance, or automatic rework decisions.
+- Next: bounded role-aware review/rework routing with explicit evidence and owner gates.

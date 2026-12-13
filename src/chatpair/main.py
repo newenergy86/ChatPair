@@ -35,6 +35,7 @@ from chatpair.models.message import MessageType
 from chatpair.service import prepare_project_adapters
 from chatpair.router import MessageRouter
 from chatpair.services.response_scheduler import ResponsePollingScheduler
+from chatpair.services.workflow_dispatch import enqueue_ready_workflow_tasks
 
 logger=logging.getLogger(__name__)
 
@@ -253,8 +254,10 @@ def create_app(settings: Settings|None=None)->FastAPI:
                 projects_left = len(ordered_ids) - index
                 quota = max(1, (100 - processed + projects_left - 1) // projects_left)
                 try:
+                    router = project_router(project_id)
+                    enqueue_ready_workflow_tasks(cfg.database_path, project_id, router, limit=min(quota, 100))
                     for _ in range(quota):
-                        result = project_router(project_id).dispatch_next(project_id=project_id)
+                        result = router.dispatch_next(project_id=project_id)
                         if result is None:
                             break
                         processed += 1

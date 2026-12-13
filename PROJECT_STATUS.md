@@ -562,3 +562,11 @@ C7.10 implementation and Windows verification are complete. One active response-
 - Added regression coverage for system-originated delivery, handoff identity and reply capture.
 - Windows full suite: 230 passed. MockAdapter only. The system actor is infrastructure, not an AI model and not semantic review.
 - Next: connect Workflow task lifecycle to system messages, then implement bounded Engineer/Customer review and rework routing.
+
+### C8.3.3 ? Workflow task dispatch bridge
+- Implemented scheduler-driven conversion of assigned READY/REWORK workflow tasks into idempotent system-originated TASK messages.
+- Dispatch is limited to enabled assignees, ACTIVE stages, RUNNING runs, and stages whose required inputs are present. Unassigned tasks remain untouched pending an explicit routing policy.
+- Instructions include task/stage context and acceptance criteria. System reply audit payloads retain task/stage references for traceability, for both immediate and delayed responses.
+- The bridge does not change task lifecycle state or treat a reply as evidence; evidence submission and owner verification remain separate gates.
+- Focused tests: 53 passed. Full suite: 232 passed; compileall and diff check passed. One non-fatal pytest cache warning on Windows.
+- Browser acceptance and a real semantic AI agent are not part of this substage. MockAdapter only.

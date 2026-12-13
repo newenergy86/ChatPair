@@ -1141,3 +1141,13 @@
 - Added a system-message dispatch/reply regression test and migration version assertions.
 - Windows full suite: 230 passed, one non-fatal pytest cache warning.
 - No live transport, paid API, browser extraction, or semantic AI review enabled.
+
+### C8.3.3 ? Workflow task dispatch bridge (2026-12-13)
+- Added workflow_dispatch.enqueue_ready_workflow_tasks: scheduler discovers assigned READY/REWORK tasks in ACTIVE stages of RUNNING runs and creates deterministic system-originated TASK messages.
+- Assignment content includes stage objective, task description and acceptance criteria. The message explicitly distinguishes a status reply from submitted/verified acceptance evidence.
+- Required stage inputs and enabled participant status are checked before queueing. Unassigned tasks are intentionally not guessed or auto-routed.
+- Integrated workflow task enqueue into the existing bounded, fair per-project queue scheduler; existing queue dispatch and response observation remain the transport path.
+- Immediate and delayed SYSTEM_REPLY_RECEIVED audit events now retain workflow task/stage references from message metadata.
+- Corrected handoff audit reason so system actor is identified as system, not owner.
+- Focused tests: 53 passed. Full Windows suite: 232 passed, one non-fatal existing pytest cache warning. compileall and git diff --check passed.
+- MockAdapter only. A queued task and mock reply do not mark a workflow task IN_PROGRESS/COMPLETED or constitute acceptance evidence. Semantic review and automatic rework routing remain future work.

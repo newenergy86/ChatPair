@@ -158,8 +158,9 @@ class MessageRouter:
                 )
                 return repo.get(envelope.message_id)
             try:
+                sender_label = envelope.sender_id or ("owner" if envelope.sender_type == "human_owner" else "system")
                 TurnController(connection).begin_handoff(
-                    envelope.run_id, reason=f"{envelope.sender_type}:{envelope.sender_id or 'owner'} -> {envelope.recipient_id}",
+                    envelope.run_id, reason=f"{envelope.sender_type}:{sender_label} -> {envelope.recipient_id}",
                     message_id=envelope.message_id, sender_id=envelope.sender_id,
                     sender_type=envelope.sender_type, recipient_id=envelope.recipient_id,
                     correlation_id=envelope.correlation_id,
@@ -220,7 +221,9 @@ class MessageRouter:
                             (str(__import__("uuid").uuid4()), envelope.project_id, envelope.run_id,
                              event_type, envelope.recipient_id, envelope.message_id, reply.content,
                              __import__("json").dumps({"in_reply_to": envelope.message_id,
-                                 "message_type": reply.message_type.value}, ensure_ascii=False),
+                                 "message_type": reply.message_type.value,
+                                 "workflow_task_id": (envelope.metadata or {}).get("workflow_task_id"),
+                                 "workflow_stage_id": (envelope.metadata or {}).get("workflow_stage_id")}, ensure_ascii=False),
                              __import__("chatpair.services.state", fromlist=["utc_now"]).utc_now()),
                         )
             else:
