@@ -1052,3 +1052,11 @@
 - Fixed the lookup to use `document.getElementById()`; the pager remains optional and is still removed/recreated as the API cursor requires.
 - Validation on DESKTOP: full suite **225 passed** (one pre-existing Windows pytest cache warning); extracted inline JavaScript passed `node --check`; `git diff --check` passed.
 - Next: restart local server, reload browser, select project `Test`, verify project/session loads without alert and pager appears only when more history exists.
+
+
+## Visual pass 11 ? activity event status semantics (2026-12-13)
+- Browser verification after the activity-pager fix: project `Test` and its paused session load successfully; chronological feed shows participant messages and system events.
+- Screenshot review exposed misleading repeated `???????????` badges on `HANDOFF_STARTED` and `RESPONSE_COMPLETED`. The event `outcome` field records the run state, not the event's own completion state.
+- UI now displays outcome badges only for decision records and `RUN_STATE_CHANGED` events; other system events retain their event name, description, actor, and timestamp without a misleading run-state badge. Added Russian label for `INITIALIZING`.
+- Validation: full pytest suite, inline JavaScript syntax check, and `git diff --check`.
+- Next: verify the rendered feed in the browser, then continue with visual hierarchy and responsive layout of activity cards.
